@@ -1,0 +1,71 @@
+data:
+  period:
+    start: 2000-07-01
+    end: 2024-12-31
+  universe:
+    top_k: 1000
+    buffer: 0.10
+    refresh_days: 60
+    dv_window: 20
+    history_window: 30
+    burn_in_rows: 0
+  features:
+    name: v27_f34
+  market_state:
+    name: v27_mkt7
+    params:
+      windows: [1, 5, 20, 60]
+  normalizer:
+    name: rankgauss
+
+inputs:
+  lookback: 60
+  max_missing: 2
+
+splits:
+  test_start: 2010-01-01
+  n_folds: 14
+  val_days: 400
+  embargo: 5
+
+architecture:
+  name: gated_lstm_transformer
+  params:
+    hidden: 64
+    lstm_layers: 2
+    tfm_layers: 2
+    heads: 4
+    dropout: 0.2
+    gate_temp: 5.0
+
+loss:
+  name: soft_rank_spearman
+  params:
+    tau: 0.1
+
+selection:
+  name: ic_plus_tail
+  params:
+    tail_q: 0.05
+    lam: 0.5
+
+calibration:
+  name: cs_zscore
+
+training:
+  target: risk_1d
+  seed: 42
+  n_seeds: 1
+  max_epochs: 20
+  patience: 4
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  batch_dates: 16
+  shuffle: true
+  subsample_stocks: null
+  time_decay_halflife: 1500
+
+evaluation:
+  target: raw_1d
+  tail_q: 0.05

@@ -1,0 +1,27 @@
+# The "v27 fixed" notebook's cells 14-18 (oracles/nb_v27_fixed_298035e) on the three v27pit model roles:
+# point-in-time inputs (score-only rows, fmax+median sigma, f32 ADV, 2-D point-in-time sectors), the 24 base sleeves,
+# the v27 baselines, the ADMM / NTB / projection pool and its ERC ensembles.
+# A frozen notebook recipe: no params; the costs below are the notebook's hard-coded values. Most recipe constants
+# were chosen on 2011-2024 results: those sleeves are flagged oos_tuned.
+models:
+  raw_t1: v27pit_raw_t1
+  risk_t1: v27pit_risk_t1
+  risk_t5: v27pit_risk_t5
+walk_forward:
+  warmup_days: 252
+  purge_days: 6
+costs:
+  baseline_bps: 2.0
+  grid_bps:
+    - 0.0
+    - 2.0
+    - 5.0
+    - 7.5
+    - 10.0
+    - 15.0
+  book_size: 20000000.0
+  borrow_ann: 0.005
+  impact_eta: 0.10
+  financing_spread_ann: 0.005
+strategy:
+  name: v27pit_cost_resilient

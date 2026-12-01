@@ -1,0 +1,29 @@
+# The "v27 fixed" notebook's cells 20-24 (oracles/nb_v27_fixed_298035e) on the three v27pit model roles:
+# point-in-time inputs as v27pit_cost_resilient, its books as references, the causal EWMA-PCA risk factors, the
+# factor-risk L1 ADMM frontier (R1-R5, FAST), the closed-form ceiling and L2 books, the R6 ERC ensembles, the frontier
+# leaderboard, the 14-fold table and the regime forensics.
+# Differs from v27pit_cost_resilient in strategy only. A frozen notebook recipe: no params; the costs below are the
+# notebook's hard-coded values. Every recipe constant, the eras and the stall folds were chosen on 2011-2024 results:
+# every sleeve is flagged oos_tuned. Needs folds fold_07..fold_09 in the out-of-sample rows.
+models:
+  raw_t1: v27pit_raw_t1
+  risk_t1: v27pit_risk_t1
+  risk_t5: v27pit_risk_t5
+walk_forward:
+  warmup_days: 252
+  purge_days: 6
+costs:
+  baseline_bps: 2.0
+  grid_bps:
+    - 0.0
+    - 2.0
+    - 5.0
+    - 7.5
+    - 10.0
+    - 15.0
+  book_size: 20000000.0
+  borrow_ann: 0.005
+  impact_eta: 0.10
+  financing_spread_ann: 0.005
+strategy:
+  name: v27pit_pca_admm

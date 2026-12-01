@@ -1,0 +1,38 @@
+# Hiếu's score-to-position schemes and turnover controls (legacy/notebooks/noshuffle.ipynb), charged v27's costs by
+# the shared simulator. Param values are the notebook's. The leaderboard.* and tables/tab08_* files of this run are
+# qam's evaluation, with no v27 (or notebook) counterpart (meta.json and extras.json say `origin: qam`).
+models:
+  raw_t1: v27_raw_t1
+  risk_t1: v27_risk_t1
+  risk_t5: v27_risk_t5
+walk_forward:
+  warmup_days: 252
+  purge_days: 6
+costs:
+  baseline_bps: 2.0
+  grid_bps:
+    - 0.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 15.0
+  book_size: 20000000.0
+  borrow_ann: 0.005
+  impact_eta: 0.10
+  financing_spread_ann: 0.005
+strategy:
+  name: turnover_control
+  params:
+    roles:
+      - raw_t1
+      - risk_t1
+      - risk_t5
+    schemes:
+      - rank
+      - norm11
+      - top10
+    q: 0.10
+    score_decay_window: 5
+    position_ema: 0.45
+    hump_bps: 1.5
+    target_turnover: 0.30

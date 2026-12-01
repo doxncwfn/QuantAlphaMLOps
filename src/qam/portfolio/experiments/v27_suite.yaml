@@ -1,0 +1,38 @@
+# v27's portfolio suite (run_portfolio_suite): the 24 candidates, methods A-G, the picks, the ablations and the
+# leaderboard with its tables, on the three v27 model roles. Values are v27.yaml's (portfolio:, risk:).
+# A frozen v27 recipe (plan Q9): costs.book_size, borrow_ann, impact_eta and financing_spread_ann run only at
+# these values, since Method B charges the simulator's own defaults whatever v27.yaml says.
+models:
+  raw_t1: v27_raw_t1
+  risk_t1: v27_risk_t1
+  risk_t5: v27_risk_t5
+walk_forward:
+  warmup_days: 252
+  purge_days: 6
+costs:
+  baseline_bps: 2.0
+  grid_bps:
+    - 0.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 15.0
+  book_size: 20000000.0
+  borrow_ann: 0.005
+  impact_eta: 0.10
+  financing_spread_ann: 0.005
+strategy:
+  name: v27_suite
+  params:
+    hold_days: 5
+    # Method G's limits (v27's RiskOverlayConfig; its dd_threshold is dead in v27 and not a key).
+    overlay:
+      target_vol: 0.09
+      vol_scale:
+        min: 0.35
+        max: 1.35
+      max_gross: 1.80
+      max_single_w: 0.025
+      max_abs_beta: 0.08
+      max_sector_net: 0.15
+      max_adv_frac: 0.05

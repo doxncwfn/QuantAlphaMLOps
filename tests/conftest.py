@@ -1,133 +1,253 @@
-"""Synthetic data only (never real CRSP data in tests)."""
-
-from __future__ import annotations
-
-import datetime as dt
 from pathlib import Path
-from typing import Any
 
-import duckdb
-import numpy as np
-import pandas as pd
-import polars as pl
 import pytest
-import yaml
 
-N_STOCKS = 30
-DELISTED = 29  # last record on day DELIST_DAY, with a -50% delisting return
-DELIST_DAY = 300
-NEW_LISTING = 28  # first record on day 200
-GAPPY = 27  # no records on days 250..259
+from tests.fixtures.synth_warehouse import build_synth_warehouse
 
 
-def make_panel(seed: int = 0, start: str = "2019-01-01", days: int = 520) -> pl.DataFrame:
-    rng = np.random.default_rng(seed)
-    dates = pd.bdate_range(start, periods=days)
-    rows = []
-    for s in range(N_STOCKS):
-        sid = 10_000 + s
-        rets = rng.normal(0.0003, 0.02, size=days)
-        price = 50.0 * np.exp(np.cumsum(np.log1p(rets)))
-        volume = (s + 1) * 1e5 * rng.uniform(0.8, 1.2, size=days)
-        for d in range(days):
-            if s == DELISTED and d > DELIST_DAY:
-                break
-            if s == NEW_LISTING and d < 200:
-                continue
-            if s == GAPPY and 250 <= d < 260:
-                continue
-            ret = rets[d] if d > 0 else None  # missing return is NULL, as in the warehouse
-            if s == DELISTED and d == DELIST_DAY:
-                ret = -0.5
-            rows.append((sid, dates[d].date(), price[d], price[d], price[d], price[d], volume[d], price[d], ret))
-    return pl.DataFrame(
-        rows,
-        schema={
-            "security_id": pl.Int64,
-            "date": pl.Date,
-            "open": pl.Float64,
-            "high": pl.Float64,
-            "low": pl.Float64,
-            "close": pl.Float64,
-            "volume": pl.Float64,
-            "adj_close": pl.Float64,
-            "ret_total": pl.Float64,
-        },
-        orient="row",
+def pytest_configure(config):
+    # Labels the one full CLI chain (plan Q12); it runs with the rest of the suite unless deselected (-m "not slow").
+    config.addinivalue_line(
+        "markers",
+        "slow: runs of minutes: the full data -> train x3 -> portfolio chain through the CLI, the long notebook oracle",
     )
 
 
 @pytest.fixture(scope="session")
-def panel() -> pl.DataFrame:
-    return make_panel()
+def synth_warehouse(tmp_path_factory) -> Path:
+    return build_synth_warehouse(tmp_path_factory.mktemp("wh") / "synth.duckdb")
 
 
 @pytest.fixture(scope="session")
-def warehouse(tmp_path_factory, panel) -> Path:
-    path = tmp_path_factory.mktemp("wh") / "synthetic.duckdb"
-    with duckdb.connect(str(path)) as con:
-        con.execute("CREATE SCHEMA silver")
-        con.register("p", panel.to_arrow())
-        con.execute("CREATE TABLE silver.v_prices AS SELECT * FROM p")
-    return path
+def synth_warehouse_wide(tmp_path_factory) -> Path:
+    # More than 100 active ids, so RankGauss sees cross-sections large enough for v27's unstable tie order.
+    return build_synth_warehouse(tmp_path_factory.mktemp("wh_wide") / "synth.duckdb", n_stocks=150)
 
 
-def experiment_dict(warehouse: Path, root: Path) -> dict:
-    return {
-        "name": "synthetic",
-        "seed": 7,
-        "paths": {"warehouse": str(warehouse), "data_root": str(root / "data"), "runs_root": str(root / "runs")},
-        "data_spec": {
-            "dataset_name": "synthetic",
-            "source": {"func": "warehouse_duckdb"},
-            "period": {"start": "2019-04-01", "end": "2020-09-30"},
-            "warmup_days": 120,
-        },
-        "feature_spec": [
-            {"func": "log_ret"},
-            {"func": "vol", "kwargs": {"n": 10}},
-            {"func": "dist_sma", "kwargs": {"n": 10}},
-        ],
-        "filter_spec": {"func": "topk_dollar_volume", "kwargs": {"k": 12, "buffer_ratio": 0.25, "x": 5, "y": 10, "ttl": 10}},
-        "indicator_spec": [{"func": "equal_weight_return"}],
-        "label_spec": {"func": "forward_return", "kwargs": {"h": 5}},
-        "window_spec": {
-            "lookback": 20,
-            "max_missing": 2,
-            "fill": "zero",
-            "transforms": [{"func": "cs_zscore"}, {"func": "clip", "kwargs": {"lo": -3, "hi": 3}}],
-        },
-        "model_spec": {"func": "hybrid_lstm_tfm", "kwargs": {"hidden_dim": 16, "lstm_layers": 1, "tfm_layers": 1, "heads": 2, "ff_dim": 16, "dropout": 0.0}},
-        "loss_spec": {"func": "neg_pearson_rank"},
-        "split_spec": {"func": "purged_walk_forward", "kwargs": {"n_folds": 2, "purge": 5, "embargo": 5, "val_frac": 0.2}},
-        "train_spec": {"max_epochs": 1, "batch_dates": 16, "min_valid_slots": 5, "accelerator": "cpu"},
-        "evaluation_spec": {
-            "metrics": [{"func": "mean_ic", "kwargs": {"min_stocks": 5}}, {"func": "decile_spread", "kwargs": {"n": 3, "min_stocks": 5}}]
-        },
-    }
+@pytest.fixture(scope="session")
+def oracle_trace(request, tmp_path_factory):
+    """oracle_trace(config_id) -> out/dataset_trace dir of a v27 run (ids in parity.TRACE_CONFIGS).
+
+    Each config runs once per session; its warehouse fixture is built only when a test asks for it.
+    """
+    from tests.oracle.parity import TRACE_CONFIGS, trace_overrides
+    from tests.oracle.runner import run_oracle
+
+    cache: dict[str, Path] = {}
+
+    def get(config_id: str) -> Path:
+        if config_id not in cache:
+            warehouse = request.getfixturevalue(TRACE_CONFIGS[config_id].warehouse)
+            cache[config_id] = run_oracle(
+                "dataset_trace",
+                warehouse=warehouse,
+                workdir=tmp_path_factory.mktemp(f"trace_{config_id}"),
+                overrides=trace_overrides(config_id),
+            )
+        return cache[config_id]
+
+    return get
 
 
-@pytest.fixture()
-def config_file(tmp_path, warehouse) -> Path:
-    path = tmp_path / "experiment.yaml"
-    path.write_text(yaml.safe_dump(experiment_dict(warehouse, tmp_path)))
-    return path
+@pytest.fixture(scope="session")
+def oracle_train(request, tmp_path_factory):
+    """oracle_train(config_id) -> out/train dir of a v27 training run (ids in parity.TRAIN_CONFIGS).
+
+    Each config runs once per session (train_wide takes about a minute), pinned to parity.PARITY_THREADS.
+    """
+    from tests.oracle.parity import TRAIN_CONFIGS, run_train
+
+    cache: dict[str, Path] = {}
+
+    def get(config_id: str) -> Path:
+        if config_id not in cache:
+            cache[config_id] = run_train(
+                config_id,
+                warehouse=request.getfixturevalue(TRAIN_CONFIGS[config_id].warehouse),
+                workdir=tmp_path_factory.mktemp(config_id),
+            )
+        return cache[config_id]
+
+    return get
 
 
-def date_of(i: int, start: str = "2019-01-01") -> dt.date:
-    return pd.bdate_range(start, periods=i + 1)[-1].date()
+@pytest.fixture(scope="session")
+def qam_trained(request, tmp_path_factory):
+    """qam_trained(config_id) -> tests.qam_model_env.Trained: `qam data` and Trainer.fit for an oracle train config.
+
+    Each config trains once per session (test_trainer checks the training, test_predictor predicts from it).
+    The caller pins torch threads around it (fit leaves PARITY_THREADS set).
+    The Trained objects are shared by every test of the session: treat them as read-only (copy before changing
+    a run dir, a loader or a doc).
+    """
+    from tests.oracle.parity import TRAIN_CONFIGS
+    from tests.qam_model_env import fit_run
+
+    cache: dict = {}
+
+    def get(config_id: str):
+        if config_id not in cache:
+            warehouse = request.getfixturevalue(TRAIN_CONFIGS[config_id].warehouse)
+            cache[config_id] = fit_run(config_id, tmp_path_factory.mktemp(f"fit_{config_id}"), warehouse)
+        return cache[config_id]
+
+    return get
 
 
-def edit_spec(path: Path, changes: dict[str, Any], name: str) -> Path:
-    """Write a copy of the spec at `path` with dotted keys changed, next to it as <name>.yaml.
-    Tests only: real runs take every parameter from a spec file."""
-    data = yaml.safe_load(path.read_text())
-    for dotted, value in changes.items():
-        *parents, leaf = dotted.split(".")
-        node = data
-        for key in parents:
-            node = node.setdefault(key, {})
-        node[leaf] = value
-    out = path.with_name(f"{name}.yaml")
-    out.write_text(yaml.safe_dump(data))
-    return out
+@pytest.fixture(scope="session")
+def oracle_portfolio(request, tmp_path_factory, oracle_train):
+    """oracle_portfolio(config_id) -> parity.PortfolioOracle: v27's portfolio and cost-resilient stages for a
+    parity.PORTFOLIO_CONFIGS id (portfolio_wide: three oracle trainings, about 2 minutes on a cold session;
+    portfolio_crafted: the dataset stage and crafted predictions). Each config runs once per session."""
+    from tests.oracle.parity import PORTFOLIO_CONFIGS, build_portfolio_oracle
+
+    cache: dict = {}
+
+    def get(config_id: str):
+        if config_id not in cache:
+            cfg = PORTFOLIO_CONFIGS[config_id]
+            train_outs = None
+            if cfg.roles is not None:
+                train_outs = {role: oracle_train(train_id) for role, train_id in cfg.roles.items()}
+            cache[config_id] = build_portfolio_oracle(
+                config_id,
+                warehouse=request.getfixturevalue(cfg.warehouse),
+                workdir=tmp_path_factory.mktemp(config_id),
+                train_outs=train_outs,
+            )
+        return cache[config_id]
+
+    return get
+
+
+@pytest.fixture(scope="session")
+def qam_role_runs(request, tmp_path_factory, oracle_portfolio):
+    """qam_role_runs(config_id) -> tests.qam_model_env.RoleRuns: a real `qam data` run on the config's warehouse
+    and one fabricated `runs/train/<id>/` per role carrying the oracle's predictions (P3 stage parity, plan Q12).
+
+    Call `.env(monkeypatch)` before reading them (latest_done reads QAM_RUNS_ROOT). Shared by the session: read only.
+    """
+    from tests.oracle.parity import PORTFOLIO_CONFIGS, PORTFOLIO_ROLES, TRAIN_CONFIGS
+    from tests.qam_model_env import fabricate_role_runs
+
+    cache: dict = {}
+
+    def get(config_id: str):
+        if config_id not in cache:
+            cfg = PORTFOLIO_CONFIGS[config_id]
+            qh = oracle_portfolio(config_id).qh
+            n_seeds = {r: TRAIN_CONFIGS[t].n_seeds for r, t in cfg.roles.items()} if cfg.roles else None
+            cache[config_id] = fabricate_role_runs(
+                tmp_path_factory.mktemp(f"roles_{config_id}"),
+                request.getfixturevalue(cfg.warehouse),
+                dict(cfg.overrides),
+                {role: qh / f"predictions_{role}.parquet" for role in PORTFOLIO_ROLES},
+                prefix=config_id,
+                n_seeds=n_seeds,
+            )
+        return cache[config_id]
+
+    return get
+
+
+# --- the "v27 fixed" notebook oracle (tests/oracle/nb298.py; notes-p5 §8.3) ------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def synth_warehouse_nb298(tmp_path_factory) -> Path:
+    """synth_warehouse_wide plus the notebook's opt-in cases: a low-vol id and the SIC-history cases."""
+    from tests.oracle.nb298 import NB298_WAREHOUSE
+
+    return build_synth_warehouse(tmp_path_factory.mktemp("wh_nb298") / "synth.duckdb", **NB298_WAREHOUSE)
+
+
+@pytest.fixture(scope="session")
+def synth_warehouse_long(tmp_path_factory) -> Path:
+    from tests.oracle.nb298 import LONG_WAREHOUSE
+
+    return build_synth_warehouse(tmp_path_factory.mktemp("wh_long") / "synth.duckdb", **LONG_WAREHOUSE)
+
+
+def _nb_data(request, tmp_path_factory, setup_id: str) -> Path:
+    from tests.oracle.nb298 import NB_SETUPS, run_nb_data
+
+    warehouse = request.getfixturevalue(NB_SETUPS[setup_id].warehouse)
+    return run_nb_data(setup_id, warehouse, tmp_path_factory.mktemp(setup_id))
+
+
+@pytest.fixture(scope="session")
+def nb_aligned(request, tmp_path_factory) -> Path:
+    """out/nb_data of the notebook on the aligned setup (START 2016-07-01: first_idx 390, burn-in from row 90)."""
+    return _nb_data(request, tmp_path_factory, "nb_aligned")
+
+
+@pytest.fixture(scope="session")
+def nb_unaligned(request, tmp_path_factory) -> Path:
+    """out/nb_data of the notebook with START 2015-11-02 (pit_start_idx = Y_WIN + 1)."""
+    return _nb_data(request, tmp_path_factory, "nb_unaligned")
+
+
+@pytest.fixture(scope="session")
+def nb_pf_crafted(request, tmp_path_factory):
+    """tests.oracle.nb298.NbPortfolio: cells 14-24 on the nb_aligned data and crafted predictions (about 30 s)."""
+    from tests.oracle.nb298 import NB_SETUPS, build_nb_portfolio, setup_case_ids
+
+    setup = NB_SETUPS["nb_pf_crafted"]
+    return build_nb_portfolio(
+        "nb_pf_crafted",
+        request.getfixturevalue(setup.warehouse),
+        tmp_path_factory.mktemp("nb_pf_crafted"),
+        low_vol_id=setup_case_ids("nb_pf_crafted")["low_vol"],
+    )
+
+
+@pytest.fixture(scope="session")
+def nb_pf_long(request, tmp_path_factory):
+    """tests.oracle.nb298.NbPortfolio on 15 synthetic years (every era and fold populated; about 2 minutes)."""
+    from tests.oracle.nb298 import NB_SETUPS, build_nb_portfolio
+
+    return build_nb_portfolio(
+        "nb_pf_long", request.getfixturevalue(NB_SETUPS["nb_pf_long"].warehouse), tmp_path_factory.mktemp("nb_pf_long")
+    )
+
+
+@pytest.fixture(scope="session")
+def nb_train3(request, tmp_path_factory) -> Path:
+    """out/nb_train of the notebook's run_experiment for the three roles on nb_aligned data (minutes; P5 Task 6)."""
+    from tests.oracle.nb298 import NB_SETUPS, NB_TRAIN3_SEEDS, run_nb_train
+
+    return run_nb_train(
+        "nb_train3",
+        request.getfixturevalue(NB_SETUPS["nb_train3"].warehouse),
+        tmp_path_factory.mktemp("nb_train3"),
+        NB_TRAIN3_SEEDS,
+    )
+
+
+@pytest.fixture(scope="session")
+def qam_nb_role_runs(request, tmp_path_factory):
+    """qam_nb_role_runs(setup_id) -> tests.qam_model_env.RoleRuns for "nb_pf_crafted" or "nb_pf_long": per role, a
+    real `qam data v27pit_<role>` with the setup's overrides on the setup's warehouse and a fabricated train run
+    carrying the predictions the notebook's portfolio stage read (NbPortfolio.preds, converted to qam's schema).
+
+    Call `.env(monkeypatch)` before reading them. Shared by the session: read only."""
+    from tests.oracle.nb298 import NB_ROLES, NB_SETUPS
+    from tests.qam_model_env import fabricate_nb_role_runs, nb_predictions_as_qam
+
+    cache: dict = {}
+
+    def get(setup_id: str):
+        if setup_id not in cache:
+            nb = request.getfixturevalue(setup_id)
+            root = tmp_path_factory.mktemp(f"nb_roles_{setup_id}")
+            preds = {}
+            for role in NB_ROLES:
+                src = nb.preds / f"predictions_{role}.parquet"
+                preds[role] = nb_predictions_as_qam(src, root / "preds" / f"{role}.parquet")
+            setup = NB_SETUPS[setup_id]
+            cache[setup_id] = fabricate_nb_role_runs(
+                root, request.getfixturevalue(setup.warehouse), dict(setup.overrides), preds, prefix=setup_id
+            )
+        return cache[setup_id]
+
+    return get
