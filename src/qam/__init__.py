@@ -1,3 +1,1 @@
-"""QuantAlphaMLOps platform. See docs/PLATFORM.md."""
-
-__version__ = "0.1.0"
+"""qam: cross-sectional stock ranking for a long–short strategy (see docs/PLATFORM.md)."""

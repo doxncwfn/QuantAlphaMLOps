@@ -1,0 +1,12 @@
+# Overrides that shrink v27 to the synthetic warehouse (60 stocks, 2015-01-02 + 1100 business days).
+# Every key not listed here keeps the value of the frozen oracles/v27_a5ad0d9/config/v27.yaml.
+data:
+  start_date: "2016-07-01"
+  test_start: "2017-09-01"
+  test_end: "2019-03-01"
+  n_folds: 2
+  top_k: 40
+
+train:
+  max_epochs: 2
+  val_days: 100

@@ -1,6 +1,6 @@
 [project]
 name = "qam"
-version = "0.1.0"
+version = "0.2.0"
 description = "QuantAlphaMLOps: config-driven platform for cross-sectional equity ranking"
 requires-python = ">=3.11"
 dependencies = [
@@ -13,10 +13,11 @@ dependencies = [
     "pyyaml>=6",
     "torch>=2.2",
     "pytorch-lightning>=2.2",
+    "scipy>=1.12",  # qam portfolio: SLSQP / HiGHS allocation and the statistics
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "scipy>=1.12"]  # scipy: legacy parity tests
+dev = ["pytest>=8"]
 tracking = ["wandb>=0.16"]
 modal = ["modal==1.5.3"]
 
@@ -32,3 +33,4 @@ packages = ["src/qam"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["legacy", "oracles", ".superpowers"]

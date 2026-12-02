@@ -1,0 +1,28 @@
+# v27's turnover-reduction and cost-resilient suite (run_cost_resilient) on the three v27 model roles.
+# A frozen v27 recipe (plan Q9): it takes no params, every entry is backtested at 2 and 5 bps with the simulator's
+# defaults, its cost grid is fixed and P3C walks forward 252 / 6 rows; the costs below must be v27's.
+# walk_forward is honoured as v27 honours its YAML here: F's schedules and the tables' OOS rows.
+# Outputs: v27's own CR tables are tables/tab01-tab07. The leaderboard.* and tables/tab08_* files of this run are
+# qam's evaluation of the same sleeves, with no v27 counterpart (meta.json and extras.json say `origin: qam`).
+models:
+  raw_t1: v27_raw_t1
+  risk_t1: v27_risk_t1
+  risk_t5: v27_risk_t5
+walk_forward:
+  warmup_days: 252
+  purge_days: 6
+costs:
+  baseline_bps: 2.0
+  grid_bps:
+    - 0.0
+    - 2.0
+    - 5.0
+    - 7.5
+    - 10.0
+    - 15.0
+  book_size: 20000000.0
+  borrow_ann: 0.005
+  impact_eta: 0.10
+  financing_spread_ann: 0.005
+strategy:
+  name: cost_resilient
