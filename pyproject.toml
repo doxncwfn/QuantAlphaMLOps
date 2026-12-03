@@ -20,6 +20,7 @@ dependencies = [
 dev = ["pytest>=8"]
 tracking = ["wandb>=0.16"]
 modal = ["modal==1.5.3"]
+web = ["fastapi>=0.115", "uvicorn[standard]>=0.32", "orjson>=3.10"]
 
 [project.scripts]
 qam = "qam.cli:main"

@@ -66,3 +66,8 @@ runs/
 *.duckdb.wal
 .pytest_cache/
 *.egg-info/
+
+# Web frontend
+web/frontend/node_modules/
+web/frontend/dist/
+web/frontend/*.tsbuildinfo
