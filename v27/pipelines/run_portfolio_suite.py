@@ -192,14 +192,14 @@ def main() -> None:
     res_e = build_method_e_dynamic(bundle, cand_weights, net_df, ortho_cols, bt_cfg)
     res_f = build_method_f_hierarchical(bundle, cand_weights, net_df, bt_cfg)
 
-    def _oos_sh(res_item: dict) -> float:
-        r = res_item["bt"]["net"].iloc[bt_cfg.warmup_days :]
+    def _warmup_sh(res_item: dict) -> float:
+        r = res_item["bt"]["net"].iloc[: bt_cfg.warmup_days]
         return float(r.mean() / (r.std(ddof=1) + 1e-12) * math.sqrt(bt_cfg.ann_days))
 
-    f_best = max(res_f, key=_oos_sh)
+    f_best = max(res_f, key=_warmup_sh)
     d_ortho = next((x for x in res_d if x["name"] == "D2_ExpERC_LW_Ortho"), res_d[0])
-    b_best = max(res_b, key=_oos_sh)
-    e_best = max(res_e, key=_oos_sh)
+    b_best = max(res_b, key=_warmup_sh)
+    e_best = max(res_e, key=_warmup_sh)
 
     print(
         f"[5/7] Applying Method G risk overlays ({f_best['name']}, {d_ortho['name']}, {b_best['name']}, {e_best['name']})..."

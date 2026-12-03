@@ -95,14 +95,18 @@ def compute_ff6_and_sector_exposure(
 
     ff_rows = []
     sec_rows = []
-    uniq_secs = sorted(set(bundle.sectors))
-    sec_masks = {s: (bundle.sectors == s) for s in uniq_secs}
+    sec_arr = np.asarray(bundle.sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = sorted(np.unique(sec_arr).tolist())
+    sec_oos = sec_arr[warmup_days:] if sec_is_2d else None
+    sec_masks = None if sec_is_2d else {s: (sec_arr == s) for s in uniq_secs}
+    rf_oos = ff6_oos["rf"].to_numpy(dtype=np.float64)
 
     for fn in focus_names:
         if fn not in all_entries:
             continue
         ent = all_entries[fn]
-        r_oos = ent["bt"]["net"].iloc[warmup_days:].to_numpy(dtype=np.float64)
+        r_oos = ent["bt"]["net"].iloc[warmup_days:].to_numpy(dtype=np.float64) - rf_oos
         ols = newey_west_ols(r_oos, X_ff, max_lag=5)
         ff_rows.append(
             {
@@ -123,10 +127,17 @@ def compute_ff6_and_sector_exposure(
         if W_mat is not None:
             W_oos = W_mat[warmup_days:]
             row_s: dict[str, Any] = {"Strategy": fn}
-            for sname, smask in sec_masks.items():
-                row_s[sname] = round(
-                    float(W_oos[:, smask].sum(axis=1).mean() * 100.0), 2
-                )
+            for sname in uniq_secs:
+                if sec_is_2d:
+                    sec_mean = float(
+                        np.where(sec_oos == sname, W_oos, 0.0).sum(axis=1).mean()
+                        * 100.0
+                    )
+                else:
+                    sec_mean = float(
+                        W_oos[:, sec_masks[sname]].sum(axis=1).mean() * 100.0
+                    )
+                row_s[sname] = round(sec_mean, 2)
             sec_rows.append(row_s)
 
     ff_df = pd.DataFrame(ff_rows)

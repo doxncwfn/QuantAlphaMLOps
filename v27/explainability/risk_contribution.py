@@ -34,7 +34,10 @@ def compute_risk_contribution_and_exposures(
     B60_np = np.nan_to_num(bundle.beta60_df.to_numpy(dtype=np.float64), nan=1.0)
     S60_np = np.nan_to_num(bundle.sigma_prev_df.to_numpy(dtype=np.float64), nan=0.02)
     M252_np = np.nan_to_num(bundle.mom252_df.to_numpy(dtype=np.float64), nan=0.0)
-    sec_masks = [bundle.sectors == s for s in np.unique(bundle.sectors)]
+    sec_arr = np.asarray(bundle.sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = np.unique(sec_arr)
+    sec_masks = None if sec_is_2d else [sec_arr == s for s in uniq_secs]
     tail_dep = tail_dep_df.to_numpy(dtype=np.float64)
 
     rows = []
@@ -54,9 +57,18 @@ def compute_risk_contribution_and_exposures(
         port_b60 = float(np.mean(np.einsum("ti,ti->t", W_c, B60_np)))
         port_vol_exp = float(np.mean(np.einsum("ti,ti->t", W_c, S60_np)) * 100.0)
         port_mom_exp = float(np.mean(np.einsum("ti,ti->t", W_c, M252_np)) * 100.0)
-        max_sec_net = float(
-            max(np.abs(W_c[:, sm].sum(axis=1)).mean() for sm in sec_masks) * 100.0
-        )
+        if sec_is_2d:
+            max_sec_net = float(
+                max(
+                    np.abs(np.where(sec_arr == s, W_c, 0.0).sum(axis=1)).mean()
+                    for s in uniq_secs
+                )
+                * 100.0
+            )
+        else:
+            max_sec_net = float(
+                max(np.abs(W_c[:, sm].sum(axis=1)).mean() for sm in sec_masks) * 100.0
+            )
         rows.append(
             {
                 "Candidate": cid,

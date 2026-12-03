@@ -29,9 +29,9 @@ def backtest_weights_daily(
     drifted = np.zeros_like(W_c)
     drifted[1:] = (W_c[:-1] * (1.0 + R[:-1])) / np.maximum(1.0 + gross[:-1, None], 1e-6)
     delta_w = np.abs(W_c - drifted)
+    if inception_zero_trade and T > 0:
+        delta_w[0] = 0.0
     traded = delta_w.sum(axis=1)
-    if inception_zero_trade:
-        traded[0] = 0.0
 
     long_exp = np.maximum(W_c, 0.0).sum(axis=1)
     short_exp = np.maximum(-W_c, 0.0).sum(axis=1)

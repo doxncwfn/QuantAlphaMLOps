@@ -166,11 +166,15 @@ def solve_admm_tail_l1(
     """
     S_raw = score_df.to_numpy(dtype=np.float64)
     T, N = S_raw.shape
-    uniq_secs = np.unique(sectors)
+    sec_arr = np.asarray(sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = np.unique(sec_arr)
     K_sec = len(uniq_secs)
-    sec_idx = np.searchsorted(uniq_secs, sectors)
-    S_onehot = np.zeros((K_sec, N), dtype=np.float64)
-    S_onehot[sec_idx, np.arange(N)] = 1.0
+    sec_idx = np.searchsorted(uniq_secs, sec_arr)
+    S_onehot = None
+    if not sec_is_2d:
+        S_onehot = np.zeros((K_sec, N), dtype=np.float64)
+        S_onehot[sec_idx, np.arange(N)] = 1.0
 
     l1_cost = l1_cost_bps / 1e4
     max_dw_mat = None
@@ -221,6 +225,7 @@ def solve_admm_tail_l1(
         act = np.isfinite(sc_t)
         n_act = int(act.sum())
         if n_act < 20:
+            W[t] = w_dr_full
             continue
 
         z_sc = sc_t[act]
@@ -249,7 +254,11 @@ def solve_admm_tail_l1(
 
         c_rows = []
         if neutralize_sectors:
-            Sa = S_onehot[:, act]
+            if sec_is_2d:
+                Sa = np.zeros((K_sec, n_act), dtype=np.float64)
+                Sa[sec_idx[t, act], np.arange(n_act)] = 1.0
+            else:
+                Sa = S_onehot[:, act]
             non_empty = Sa.sum(axis=1) > 0
             c_rows.append(Sa[non_empty])
         else:
@@ -329,11 +338,15 @@ def solve_admm_turnover_projection(
 ) -> np.ndarray:
     """Turnover-penalized projection: min 0.5||w - W_tar||_2^2 + l1*||w - w_drift||_1 s.t. Cw=0, box, ADV."""
     T, N = W_tar.shape
-    uniq_secs = np.unique(sectors)
+    sec_arr = np.asarray(sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = np.unique(sec_arr)
     K_sec = len(uniq_secs)
-    sec_idx = np.searchsorted(uniq_secs, sectors)
-    S_onehot = np.zeros((K_sec, N), dtype=np.float64)
-    S_onehot[sec_idx, np.arange(N)] = 1.0
+    sec_idx = np.searchsorted(uniq_secs, sec_arr)
+    S_onehot = None
+    if not sec_is_2d:
+        S_onehot = np.zeros((K_sec, N), dtype=np.float64)
+        S_onehot[sec_idx, np.arange(N)] = 1.0
 
     max_dw_mat = None
     if adv_np is not None:
@@ -356,13 +369,18 @@ def solve_admm_turnover_projection(
         act = (np.abs(wt_full) > 1e-10) | (np.abs(w_dr_full) > 1e-10)
         n_act = int(act.sum())
         if n_act < 15:
+            W[t] = w_dr_full
             continue
 
         wt = wt_full[act]
         w0 = w_dr_full[act]
         beta = np.nan_to_num(beta_np[t, act], nan=1.0)
         if neutralize_sectors:
-            Sa = S_onehot[:, act]
+            if sec_is_2d:
+                Sa = np.zeros((K_sec, n_act), dtype=np.float64)
+                Sa[sec_idx[t, act], np.arange(n_act)] = 1.0
+            else:
+                Sa = S_onehot[:, act]
             non_empty = Sa.sum(axis=1) > 0
             C = np.vstack([Sa[non_empty], (beta - beta.mean()).reshape(1, -1)])
         else:

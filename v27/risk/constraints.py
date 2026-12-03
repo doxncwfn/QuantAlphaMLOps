@@ -28,29 +28,53 @@ def apply_portfolio_constraints(
         W = np.clip(W, -max_single_w, max_single_w)
 
     if max_sector_net is not None and sectors is not None:
-        for sec in np.unique(sectors):
-            sm = sectors == sec
-            sec_net = W[:, sm].sum(axis=1)
-            over_p = sec_net > max_sector_net
-            if np.any(over_p):
-                ex = sec_net[over_p] - max_sector_net
-                sub = W[over_p][:, sm]
-                pos = np.maximum(sub, 0.0)
-                W[np.ix_(over_p, sm)] = (
-                    sub
-                    - (pos / np.maximum(pos.sum(axis=1, keepdims=True), 1e-12))
-                    * ex[:, None]
-                )
-            over_n = sec_net < -max_sector_net
-            if np.any(over_n):
-                ex = (-sec_net[over_n]) - max_sector_net
-                sub = W[over_n][:, sm]
-                neg = np.maximum(-sub, 0.0)
-                W[np.ix_(over_n, sm)] = (
-                    sub
-                    + (neg / np.maximum(neg.sum(axis=1, keepdims=True), 1e-12))
-                    * ex[:, None]
-                )
+        sec_arr = np.asarray(sectors)
+        is_2d = sec_arr.ndim == 2
+        for sec in np.unique(sec_arr):
+            if is_2d:
+                sm_2d = sec_arr == sec
+                sec_net = np.where(sm_2d, W, 0.0).sum(axis=1)
+                over_p = sec_net > max_sector_net
+                if np.any(over_p):
+                    ex = sec_net[over_p] - max_sector_net
+                    pos = np.where(sm_2d[over_p], np.maximum(W[over_p], 0.0), 0.0)
+                    W[over_p] = (
+                        W[over_p]
+                        - (pos / np.maximum(pos.sum(axis=1, keepdims=True), 1e-12))
+                        * ex[:, None]
+                    )
+                over_n = sec_net < -max_sector_net
+                if np.any(over_n):
+                    ex = (-sec_net[over_n]) - max_sector_net
+                    neg = np.where(sm_2d[over_n], np.maximum(-W[over_n], 0.0), 0.0)
+                    W[over_n] = (
+                        W[over_n]
+                        + (neg / np.maximum(neg.sum(axis=1, keepdims=True), 1e-12))
+                        * ex[:, None]
+                    )
+            else:
+                sm = sec_arr == sec
+                sec_net = W[:, sm].sum(axis=1)
+                over_p = sec_net > max_sector_net
+                if np.any(over_p):
+                    ex = sec_net[over_p] - max_sector_net
+                    sub = W[over_p][:, sm]
+                    pos = np.maximum(sub, 0.0)
+                    W[np.ix_(over_p, sm)] = (
+                        sub
+                        - (pos / np.maximum(pos.sum(axis=1, keepdims=True), 1e-12))
+                        * ex[:, None]
+                    )
+                over_n = sec_net < -max_sector_net
+                if np.any(over_n):
+                    ex = (-sec_net[over_n]) - max_sector_net
+                    sub = W[over_n][:, sm]
+                    neg = np.maximum(-sub, 0.0)
+                    W[np.ix_(over_n, sm)] = (
+                        sub
+                        + (neg / np.maximum(neg.sum(axis=1, keepdims=True), 1e-12))
+                        * ex[:, None]
+                    )
 
     if max_abs_beta is not None and beta60_np is not None:
         B = np.nan_to_num(beta60_np, nan=1.0)

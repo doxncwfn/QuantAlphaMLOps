@@ -317,7 +317,10 @@ def evaluate_and_save_all(
 
     # 5. FF6 Factor Attribution & 12-Sector Exposures (both Net2 & Net5 Alpha)
     ff_rows = []
-    uniq_secs = sorted(set(bundle.sectors.tolist()))
+    sec_arr = np.asarray(bundle.sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = sorted(np.unique(sec_arr).tolist())
+    sec_oos = sec_arr[sl] if sec_is_2d else None
     for nm in focus_names:
         r2_ex = (
             entries[nm]["bt2"]["net"].iloc[sl].to_numpy(dtype=np.float64) - ff_rf_oos
@@ -329,10 +332,18 @@ def evaluate_and_save_all(
         ols5 = newey_west_ols(r5_ex, X_ff, max_lag=5)
         b2, t2 = ols2["beta"], ols2["tstat"]
         W_oos = entries[nm]["weights"][sl]
-        max_sec_abs = max(
-            abs(float(W_oos[:, bundle.sectors == s].sum(axis=1).mean() * 100.0))
-            for s in uniq_secs
-        )
+        if sec_is_2d:
+            max_sec_abs = max(
+                abs(
+                    float(np.where(sec_oos == s, W_oos, 0.0).sum(axis=1).mean() * 100.0)
+                )
+                for s in uniq_secs
+            )
+        else:
+            max_sec_abs = max(
+                abs(float(W_oos[:, sec_arr == s].sum(axis=1).mean() * 100.0))
+                for s in uniq_secs
+            )
         ff_rows.append(
             {
                 "Strategy": nm,

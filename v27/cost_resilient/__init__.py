@@ -2,4 +2,4 @@
 
 from __future__ import annotations
 
-__all__ = ["optimizers", "pipeline", "reporting", "signals"]
+__all__ = ["factor_risk_opt", "optimizers", "pipeline", "reporting", "signals"]

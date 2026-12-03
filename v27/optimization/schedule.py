@@ -39,7 +39,7 @@ def causal_wf_schedule(
 
     for t in range(warmup, T):
         if t == warmup or ((t - warmup) % rebal_freq == 0):
-            end_idx = max(t - purge, 20)
+            end_idx = max(t - purge, 0)
             st_idx = 0 if roll_window is None else max(0, end_idx - roll_window)
             W_hist = R[st_idx:end_idx]
             if len(W_hist) >= 20:

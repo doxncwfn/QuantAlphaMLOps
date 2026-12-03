@@ -17,23 +17,19 @@ def classify_market_regimes(bundle: V7DataBundle) -> dict[str, np.ndarray]:
     mkt = bundle.factors_3f["MKT"]
     mkt_nav = (1.0 + mkt).cumprod()
     is_bear = (
-        mkt_nav.shift(1).bfill()
-        < mkt_nav.rolling(200, min_periods=40).mean().shift(1).bfill()
-    ) & (
+        mkt_nav.shift(1) < mkt_nav.rolling(200, min_periods=40).mean().shift(1)
+    ).fillna(False) & (
         ((1.0 + mkt).rolling(63, min_periods=20).apply(np.prod, raw=True) - 1.0)
         .shift(1)
         .fillna(0.0)
         < 0.0
     )
-    vol20_l = mkt.rolling(20, min_periods=5).std().shift(1).bfill()
-    br_l = (
-        (bundle.ret1d_df > 0)
-        .mean(axis=1)
-        .rolling(20, min_periods=5)
-        .mean()
-        .shift(1)
-        .bfill()
-    )
+    vol20_l = mkt.rolling(20, min_periods=5).std().shift(1)
+    br_l = (bundle.ret1d_df > 0).mean(axis=1).rolling(20, min_periods=5).mean().shift(1)
+    vol_q33 = vol20_l.expanding(min_periods=20).quantile(1 / 3)
+    vol_q67 = vol20_l.expanding(min_periods=20).quantile(2 / 3)
+    br_q33 = br_l.expanding(min_periods=20).quantile(1 / 3)
+    br_q67 = br_l.expanding(min_periods=20).quantile(2 / 3)
     mom_l = (
         bundle.factors_3f["MOM"].rolling(63, min_periods=20).sum().shift(1).fillna(0.0)
     )
@@ -41,10 +37,10 @@ def classify_market_regimes(bundle: V7DataBundle) -> dict[str, np.ndarray]:
     return {
         "Bull": np.asarray(~is_bear, dtype=bool),
         "Bear": np.asarray(is_bear, dtype=bool),
-        "Vol_Low": np.asarray(vol20_l <= vol20_l.quantile(1 / 3), dtype=bool),
-        "Vol_High": np.asarray(vol20_l >= vol20_l.quantile(2 / 3), dtype=bool),
-        "Breadth_Low": np.asarray(br_l <= br_l.quantile(1 / 3), dtype=bool),
-        "Breadth_High": np.asarray(br_l >= br_l.quantile(2 / 3), dtype=bool),
+        "Vol_Low": np.asarray((vol20_l <= vol_q33).fillna(False), dtype=bool),
+        "Vol_High": np.asarray((vol20_l >= vol_q67).fillna(False), dtype=bool),
+        "Breadth_Low": np.asarray((br_l <= br_q33).fillna(False), dtype=bool),
+        "Breadth_High": np.asarray((br_l >= br_q67).fillna(False), dtype=bool),
         "Mom_Pos": np.asarray(mom_l > 0.0, dtype=bool),
         "Mom_Neg": np.asarray(mom_l <= 0.0, dtype=bool),
         "Euro_2011": np.asarray(

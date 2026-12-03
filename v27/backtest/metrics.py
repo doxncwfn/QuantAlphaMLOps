@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
-from v27.data.bundle import V7DataBundle
+if TYPE_CHECKING:
+    from v27.data.bundle import V7DataBundle
 
 
 def lo_hac_sharpe(r: pd.Series, ann_days: float = 252.0, max_lag: int = 5) -> float:

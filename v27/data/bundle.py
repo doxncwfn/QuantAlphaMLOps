@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pandas as pd
@@ -13,6 +15,9 @@ import torch
 
 from v27.config import EXPERIMENTS_V7, DataConfig, PathConfig, TrainConfig
 from v27.portfolio.neutralization import renorm_legs
+
+if TYPE_CHECKING:
+    from v27.backtest.execution import ExecutionReturnPanels
 
 
 @dataclass
@@ -122,13 +127,47 @@ def _scatter_panel(
     return pd.DataFrame(mat, index=dates, columns=sec_ids, copy=False)
 
 
+def load_canonical_return_panel(
+    warehouse_path: Path,
+    dates: pd.DatetimeIndex,
+    security_ids: np.ndarray,
+    horizons: tuple[int, ...] = (1, 5, 10),
+) -> ExecutionReturnPanels:
+    """Load canonical date-and-security-keyed execution return panels from DuckDB.
+
+    Uses ``silver.v_prices`` and ``silver.delisting`` across the full union of
+    requested ``security_ids`` so no model or cross-stage weight alignment can
+    inherit another stage's missing-label mask.
+    """
+    if not warehouse_path.exists():
+        raise FileNotFoundError(
+            f"Canonical return panel requires DuckDB warehouse at {warehouse_path}"
+        )
+    from v27.backtest.execution import build_execution_return_panels
+
+    return build_execution_return_panels(
+        warehouse_path=warehouse_path,
+        dates=dates,
+        security_ids=security_ids,
+        horizons=horizons,
+    )
+
+
 def load_v7_data_bundle(
     qh_dir: Path | None = None,
     warehouse_path: Path | None = None,
     min_stocks: int | None = None,
     vol_floor: float | None = None,
+    extra_pred_paths: Sequence[Path] | None = None,
+    return_source: Literal["raw_t1_label", "warehouse"] = "raw_t1_label",
 ) -> V7DataBundle:
-    """Load OOS predictions via Polars, strictly lagged (t-1) risk matrices, 3F/FF6 factors, and sectors."""
+    """Load OOS predictions via Polars, strictly lagged (t-1) risk matrices, 3F/FF6 factors, and sectors.
+
+    When ``return_source='warehouse'`` (required for cross-stage evaluation),
+    ``ret1d_df`` is loaded directly from ``silver.v_prices.ret_total`` keyed on
+    ``(date, security_id)`` across the full union of securities (including any
+    ``extra_pred_paths``), eliminating the cross-stage young-stock zeroing bug.
+    """
     paths_cfg = PathConfig()
     qh_dir = qh_dir or paths_cfg.qh_v7_dir
     warehouse_path = warehouse_path or paths_cfg.warehouse_path
@@ -139,8 +178,8 @@ def load_v7_data_bundle(
     preds_map = {
         e: (
             pl.read_parquet(qh_dir / f"predictions_{e}.parquet")
-            .drop_nulls(subset=["score", "label"])
-            .filter(pl.col("score").is_not_nan() & pl.col("label").is_not_nan())
+            .drop_nulls(subset=["score"])
+            .filter(pl.col("score").is_not_nan())
             .with_columns(pl.col("date").cast(pl.Datetime("ns")))
         )
         for e in EXPERIMENTS_V7
@@ -152,7 +191,22 @@ def load_v7_data_bundle(
     )
     valid_dates_ns = counts["date"].to_numpy()
     dates = pd.DatetimeIndex(valid_dates_ns)
-    sec_ids = np.sort(base_pl["security_id"].unique().to_numpy()).astype(np.int64)
+
+    sid_sets: list[np.ndarray] = [
+        df_pl["security_id"].unique().to_numpy().astype(np.int64)
+        for df_pl in preds_map.values()
+    ]
+    if extra_pred_paths:
+        for ep in extra_pred_paths:
+            if ep.exists():
+                ep_sids = (
+                    pl.read_parquet(ep, columns=["security_id"])["security_id"]
+                    .unique()
+                    .to_numpy()
+                    .astype(np.int64)
+                )
+                sid_sets.append(ep_sids)
+    sec_ids = np.sort(np.unique(np.concatenate(sid_sets))).astype(np.int64)
 
     fold_df_pl = base_pl.group_by("date").agg(pl.col("fold").first()).sort("date")
     fold_ser = pd.Series(
@@ -160,14 +214,25 @@ def load_v7_data_bundle(
         index=pd.DatetimeIndex(fold_df_pl["date"].to_numpy()),
     ).reindex(dates)
 
-    ret1d_df = _scatter_panel(
-        base_pl["date"].to_numpy(),
-        base_pl["security_id"].to_numpy(),
-        base_pl["label"].to_numpy().astype(np.float64),
-        valid_dates_ns,
-        sec_ids,
-        dates,
-    )
+    if return_source == "warehouse":
+        exec_panels = load_canonical_return_panel(
+            warehouse_path=warehouse_path,
+            dates=dates,
+            security_ids=sec_ids,
+            horizons=(1, 5),
+        )
+        ret1d_df = pd.DataFrame(
+            exec_panels.ret_moc_1d, index=dates, columns=sec_ids, copy=False
+        )
+    else:
+        ret1d_df = _scatter_panel(
+            base_pl["date"].to_numpy(),
+            base_pl["security_id"].to_numpy(),
+            base_pl["label"].to_numpy().astype(np.float64),
+            valid_dates_ns,
+            sec_ids,
+            dates,
+        )
 
     scores: dict[str, pd.DataFrame] = {}
     for exp_name, df_pl in preds_map.items():
@@ -180,9 +245,15 @@ def load_v7_data_bundle(
             dates,
         )
 
-    pt = torch.load(
-        qh_dir / PathConfig.cache_filename, map_location="cpu", weights_only=False
-    )
+    cache_path = qh_dir / PathConfig.cache_filename
+    if not cache_path.exists():
+        pit_matches = sorted(qh_dir.glob("dataset_top1000_f34*cache*.pt"))
+        if not pit_matches:
+            raise FileNotFoundError(
+                f"No v27 dataset cache found in {qh_dir} (expected {PathConfig.cache_filename} or dataset_top1000_f34*cache*.pt)"
+            )
+        cache_path = pit_matches[0]
+    pt = torch.load(cache_path, map_location="cpu", weights_only=False)
     cal = pd.to_datetime(pt["calendar"]).to_numpy()
     active_ids = pt["active_ids"]
     feats = pt["FEATURES"]
@@ -200,7 +271,46 @@ def load_v7_data_bundle(
     vol20_df = _lag_feat("vol_20")
     vol60_df = _lag_feat("vol_60")
     sigma_prev_df = np.maximum(np.maximum(vol20_df, vol60_df), vol_floor)
-    beta60_df = _lag_feat("beta_60")
+
+    # Compute strictly point-in-time lagged beta_60 using PIT mem[t] from slots (no future active_ids union leak)
+    slots_pt = pt.get("slots")
+    if slots_pt is not None:
+        d_all_pt, n_all_pt = Y.shape
+        mem_pt = np.zeros((d_all_pt, n_all_pt), dtype=bool)
+        rr_pt = np.repeat(np.arange(d_all_pt), slots_pt.shape[1])
+        cc_pt = slots_pt.reshape(-1)
+        ok_pt = cc_pt >= 0
+        mem_pt[rr_pt[ok_pt], cc_pt[ok_pt]] = True
+        lr_pt = np.log1p(np.clip(Y.astype(np.float64), -0.9999, None))
+        with np.errstate(all="ignore"):
+            r_mkt_pit = np.nanmean(np.where(mem_pt, lr_pt, np.nan), axis=1)
+        r_mkt_2d = np.broadcast_to(r_mkt_pit[:, None], (d_all_pt, n_all_pt))
+        vb = np.isfinite(lr_pt) & np.isfinite(r_mkt_2d)
+        xv = np.where(vb, lr_pt, 0.0)
+        yv = np.where(vb, r_mkt_2d, 0.0)
+        z0 = np.zeros((1, n_all_pt), dtype=np.float64)
+        c0 = np.zeros((1, n_all_pt), dtype=np.int32)
+        cs_x = np.vstack([z0, np.cumsum(xv, axis=0)])
+        cs_y = np.vstack([z0, np.cumsum(yv, axis=0)])
+        cs_yy = np.vstack([z0, np.cumsum(yv * yv, axis=0)])
+        cs_xy = np.vstack([z0, np.cumsum(xv * yv, axis=0)])
+        cnt_b = np.vstack([c0, np.cumsum(vb.astype(np.int32), axis=0)])
+        n_b = 60
+        ok_b = (cnt_b[n_b:] - cnt_b[:-n_b]) == n_b
+        mx = (cs_x[n_b:] - cs_x[:-n_b]) / n_b
+        my = (cs_y[n_b:] - cs_y[:-n_b]) / n_b
+        cov = (cs_xy[n_b:] - cs_xy[:-n_b]) / n_b - mx * my
+        vy = np.maximum((cs_yy[n_b:] - cs_yy[:-n_b]) / n_b - my * my, 0.0)
+        b_val = np.clip(cov / (vy + 1e-12), -5.0, 5.0)
+        beta_pit_full = np.vstack(
+            [np.full((n_b - 1, n_all_pt), np.nan), np.where(ok_b, b_val, np.nan)]
+        )
+        beta60_df = pd.DataFrame(
+            beta_pit_full[np.ix_(cal_idx - 1, id_idx)], index=dates, columns=sec_ids
+        )
+    else:
+        beta60_df = _lag_feat("beta_60")
+
     mom252_df = _lag_feat("mom_252_20")
     log_dv20_df = _lag_feat("log_dollar_volume_20")
     adv20_df = np.expm1(log_dv20_df.clip(lower=0.0, upper=28.0)).clip(lower=1e6)
@@ -216,14 +326,15 @@ def load_v7_data_bundle(
 
     ew_mkt_1d = ret1d_df.mean(axis=1).fillna(0.0)
     r_clean = ret1d_df.fillna(0.0)
-    v_rk = sigma_prev_df.where(ret1d_df.notna()).rank(axis=1, pct=True)
+    base_act = scores["raw_t1"].notna()
+    v_rk = sigma_prev_df.where(base_act).rank(axis=1, pct=True)
     vol_fac = (
         renorm_legs(
             ((v_rk > 0.80).astype(float) - (v_rk <= 0.20).astype(float)).fillna(0.0)
         )
         * r_clean
     ).sum(axis=1)
-    m_rk = mom252_df.where(ret1d_df.notna()).rank(axis=1, pct=True)
+    m_rk = mom252_df.where(base_act).rank(axis=1, pct=True)
     mom_fac = (
         renorm_legs(
             ((m_rk > 0.80).astype(float) - (m_rk <= 0.20).astype(float)).fillna(0.0)
@@ -234,7 +345,7 @@ def load_v7_data_bundle(
         {"MKT": ew_mkt_1d, "VOL": vol_fac, "MOM": mom_fac}, index=dates
     )
 
-    sectors = np.array(["Other_Services"] * len(sec_ids), dtype=object)
+    sectors = np.full((len(dates), len(sec_ids)), "Other_Services", dtype=object)
     ff6_df = pd.DataFrame(
         0.0, index=dates, columns=["mktrf", "smb", "hml", "rmw", "cma", "umd", "rf"]
     )
@@ -258,18 +369,32 @@ def load_v7_data_bundle(
                 .fillna(0.0)
             )
 
+            # Strictly point-in-time SCD2 sector lookup: last interval with valid_from <= date_t
             df_sec_pl = con.sql(
-                "SELECT security_id, siccd FROM ("
-                "  SELECT security_id, siccd, ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY valid_to DESC) AS rn "
-                "  FROM silver.security_history"
-                ") WHERE rn = 1"
+                "SELECT security_id, valid_from, siccd "
+                "FROM silver.security_history "
+                "WHERE valid_from IS NOT NULL "
+                "ORDER BY security_id, valid_from"
             ).pl()
-            sec_map = {
-                int(sid): sic_to_sector12(sic) for sid, sic in df_sec_pl.iter_rows()
-            }
-            sectors = np.array(
-                [sec_map.get(int(s), "Other_Services") for s in sec_ids], dtype=object
-            )
+            dates_d = dates.to_numpy().astype("datetime64[D]")
+            id_to_col = {int(sid): idx for idx, sid in enumerate(sec_ids)}
+            h_sids = df_sec_pl["security_id"].to_numpy()
+            h_vf = df_sec_pl["valid_from"].to_numpy().astype("datetime64[D]")
+            h_sic = df_sec_pl["siccd"].to_list()
+            uniq_h, st_i = np.unique(h_sids, return_index=True)
+            en_i = np.append(st_i[1:], len(h_sids))
+            for u_sid, s_i, e_i in zip(uniq_h, st_i, en_i):
+                col = id_to_col.get(int(u_sid))
+                if col is None:
+                    continue
+                vf_arr = h_vf[s_i:e_i]
+                sec_arr = np.array(
+                    [sic_to_sector12(x) for x in h_sic[s_i:e_i]], dtype=object
+                )
+                pos = np.searchsorted(vf_arr, dates_d, side="right") - 1
+                ok_p = pos >= 0
+                if ok_p.any():
+                    sectors[ok_p, col] = sec_arr[pos[ok_p]]
         finally:
             con.close()
 

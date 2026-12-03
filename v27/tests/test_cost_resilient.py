@@ -5,6 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from v27.cost_resilient.factor_risk_opt import (
+    precompute_causal_ewma_pca,
+    solve_closed_form_l2_pca,
+    solve_constrained_ntb_admm,
+    solve_factor_risk_admm,
+)
 from v27.cost_resilient.optimizers import (
     apply_l1_no_trade_band,
     apply_partial_rebalance,
@@ -167,3 +173,168 @@ def test_v27_pillar2_ntb_gp_and_throttle_exact_mechanics():
     )
     daily_1way = 0.5 * np.abs(np.diff(W_th, axis=0)).sum(axis=1)
     assert float(daily_1way.max()) <= cap + 1e-9
+
+
+def test_v27_causal_ewma_pca_and_factor_risk_admm_strict_causality():
+    """Verify bit-exact causality even when day t_cut return and all future returns/scores are perturbed."""
+    _, scores, sigma, beta, sectors, r1, adv = _synthetic_panel(T=55, N=50, seed=19)
+    z = xs_zscore(scores)
+    ldv = np.log1p(adv)
+    t_cut = 38
+
+    z_pert = z.copy()
+    z_pert.iloc[t_cut + 1 :] = -3.0 * z_pert.iloc[t_cut + 1 :] + 1.5
+    r1_pert = r1.copy()
+    # Corrupt day t_cut return itself as well as all future returns (> t_cut)
+    r1_pert[t_cut:] = 0.08
+    ldv_pert = ldv.copy()
+    ldv_pert[t_cut + 1 :] = 10.0
+
+    pca_a = precompute_causal_ewma_pca(r1, n_pca=5, window=20, rebal=5, halflife=10.0)
+    pca_b = precompute_causal_ewma_pca(
+        r1_pert, n_pca=5, window=20, rebal=5, halflife=10.0
+    )
+    for t in range(t_cut + 1):
+        if pca_a[0][t] is None:
+            assert pca_b[0][t] is None
+        else:
+            np.testing.assert_array_equal(pca_a[0][t], pca_b[0][t])
+            np.testing.assert_array_equal(pca_a[1][t], pca_b[1][t])
+
+    W_a = solve_factor_risk_admm(
+        z,
+        sigma,
+        beta,
+        sectors,
+        r1,
+        adv_np=adv,
+        pca_cache=pca_a,
+        n_pca=5,
+        pca_risk_mult=0.50,
+        idio_var_frac=0.70,
+        extra_neutral_mats=[ldv],
+        l1_cost_bps=4.0,
+        vol_target_ann=0.05,
+        max_single_w=0.05,
+        max_gross=2.20,
+        n_iter=35,
+    )
+    W_b = solve_factor_risk_admm(
+        z_pert,
+        sigma,
+        beta,
+        sectors,
+        r1_pert,
+        adv_np=adv,
+        pca_cache=pca_b,
+        n_pca=5,
+        pca_risk_mult=0.50,
+        idio_var_frac=0.70,
+        extra_neutral_mats=[ldv_pert],
+        l1_cost_bps=4.0,
+        vol_target_ann=0.05,
+        max_single_w=0.05,
+        max_gross=2.20,
+        n_iter=35,
+    )
+    np.testing.assert_allclose(W_a[: t_cut + 1], W_b[: t_cut + 1], rtol=0.0, atol=1e-12)
+
+    # Verify box, gross, dollar, beta, sector, and size neutrality on converged days
+    assert float(np.max(np.abs(W_a))) <= 0.05 + 1e-9
+    assert float(np.max(np.abs(W_a).sum(axis=1))) <= 2.20 + 1e-9
+    assert float(np.max(np.abs(W_a[25:].sum(axis=1)))) < 0.02
+    assert float(np.max(np.abs(np.einsum("ij,ij->i", W_a[25:], beta[25:])))) < 0.04
+    for s in np.unique(sectors):
+        assert float(np.max(np.abs(W_a[25:, sectors == s].sum(axis=1)))) < 0.03
+    ldv_z = (ldv - ldv.mean(axis=1, keepdims=True)) / np.maximum(
+        ldv.std(axis=1, keepdims=True), 1e-6
+    )
+    assert float(np.max(np.abs(np.einsum("ij,ij->i", W_a[25:], ldv_z[25:])))) < 0.05
+
+
+def test_v27_closed_form_l2_pca_causality_and_neutrality():
+    _, scores, sigma, beta, sectors, r1, _ = _synthetic_panel(T=45, N=50, seed=23)
+    z = xs_zscore(scores)
+    t_cut = 30
+    z_pert = z.copy()
+    z_pert.iloc[t_cut + 1 :] *= -2.0
+    r1_pert = r1.copy()
+    r1_pert[t_cut:] = -0.05
+
+    pca_a = precompute_causal_ewma_pca(r1, n_pca=5, window=20, rebal=5, halflife=10.0)
+    pca_b = precompute_causal_ewma_pca(
+        r1_pert, n_pca=5, window=20, rebal=5, halflife=10.0
+    )
+    Wa = solve_closed_form_l2_pca(
+        z,
+        sigma,
+        beta,
+        sectors,
+        r1,
+        pca_cache=pca_a,
+        n_pca=5,
+        pca_risk_mult=1.0,
+        idio_var_frac=0.5,
+        l2_mult=4.0,
+        max_single_w=0.05,
+        max_gross=2.0,
+    )
+    Wb = solve_closed_form_l2_pca(
+        z_pert,
+        sigma,
+        beta,
+        sectors,
+        r1_pert,
+        pca_cache=pca_b,
+        n_pca=5,
+        pca_risk_mult=1.0,
+        idio_var_frac=0.5,
+        l2_mult=4.0,
+        max_single_w=0.05,
+        max_gross=2.0,
+    )
+    np.testing.assert_allclose(Wa[: t_cut + 1], Wb[: t_cut + 1], rtol=0.0, atol=1e-12)
+    assert float(np.max(np.abs(Wa))) <= 0.05 + 1e-9
+    assert float(np.max(np.abs(Wa).sum(axis=1))) <= 2.0 + 1e-9
+
+
+def test_constrained_ntb_admm_causality_neutrality_and_turnover():
+    _, scores, sigma, beta, sectors, r1, _ = _synthetic_panel(T=45, N=50, seed=31)
+    z = xs_zscore(scores)
+    W_tgt = solve_factor_risk_admm(
+        z, sigma, beta, sectors, r1, l1_cost_bps=1.0, max_single_w=0.05, max_gross=2.0
+    )
+    t_cut = 30
+    W_tgt_pert = W_tgt.copy()
+    W_tgt_pert[t_cut + 1 :] *= -1.5
+    r1_pert = r1.copy()
+    r1_pert[t_cut:] = -0.06
+    sig_pert = sigma.copy()
+    sig_pert[t_cut + 1 :] = 0.09
+    bet_pert = beta.copy()
+    bet_pert[t_cut + 1 :] = 0.5
+
+    Wa = solve_constrained_ntb_admm(
+        W_tgt, r1, sigma, beta, sectors, tau_bps=50.0, rho=2.5, n_iter=25
+    )
+    Wb = solve_constrained_ntb_admm(
+        W_tgt_pert,
+        r1_pert,
+        sig_pert,
+        bet_pert,
+        sectors,
+        tau_bps=50.0,
+        rho=2.5,
+        n_iter=25,
+    )
+    np.testing.assert_allclose(Wa[: t_cut + 1], Wb[: t_cut + 1], rtol=0.0, atol=1e-12)
+
+    # Verify exact neutrality and strict turnover compression vs target weights
+    assert float(np.max(np.abs(Wa.sum(axis=1)))) < 1e-10
+    for s in np.unique(sectors):
+        assert float(np.max(np.abs(Wa[:, sectors == s].sum(axis=1)))) < 1e-10
+    beta_c = beta - beta.mean(axis=1, keepdims=True)
+    assert float(np.max(np.abs(np.einsum("ij,ij->i", Wa, beta_c)))) < 1e-10
+    to_tgt = float(np.abs(np.diff(W_tgt[10:], axis=0)).sum(axis=1).mean())
+    to_ntb = float(np.abs(np.diff(Wa[10:], axis=0)).sum(axis=1).mean())
+    assert to_ntb < to_tgt * 0.90

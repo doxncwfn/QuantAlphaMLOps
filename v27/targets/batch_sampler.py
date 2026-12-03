@@ -20,20 +20,28 @@ def iter_batches(
     max_missing: int = 2,
     shuffle: bool = False,
     sub_k: int | None = None,
+    batch_device: torch.device | str | None = None,
 ) -> Iterator[dict[str, torch.Tensor]]:
-    """Yield chronological or shuffled date mini-batches with causal lookback windows."""
+    """Yield chronological or shuffled date mini-batches with causal lookback windows.
+
+    Supports CPU-staged ``ds`` with on-the-fly mini-batch transfer to
+    ``batch_device`` (avoiding loading the entire dataset into GPU VRAM).
+    """
     idx = np.array(indices, copy=True)
     if shuffle:
         np.random.shuffle(idx)
-    dev = ds.Xn_g.device
+    store_dev = ds.Xn_g.device
+    out_dev = store_dev if batch_device is None else torch.device(batch_device)
+    non_blocking = out_dev.type == "cuda" and store_dev.type == "cpu"
+
     yt_g = ds.Y_map[target_key]
     ye_g = ds.Y_map[eval_key]
     y1_g = ds.Y_map["raw_1d"]
     for i in range(0, len(idx), batch_size):
-        t_t = torch.as_tensor(idx[i : i + batch_size], dtype=torch.long, device=dev)
+        t_t = torch.as_tensor(idx[i : i + batch_size], dtype=torch.long, device=store_dev)
         cols = ds.slots_g[t_t]
         if sub_k is not None and sub_k < cols.shape[1]:
-            cols = cols[:, torch.randperm(cols.shape[1], device=dev)[:sub_k]]
+            cols = cols[:, torch.randperm(cols.shape[1], device=store_dev)[:sub_k]]
         safe = cols.clamp(min=0)
         real = cols >= 0
         miss = (
@@ -50,7 +58,7 @@ def iter_batches(
         yt = torch.where(real, yt_g[t_t[:, None], safe], float("nan"))
         ye = torch.where(real, ye_g[t_t[:, None], safe], float("nan"))
         y1 = torch.where(real, y1_g[t_t[:, None], safe], float("nan"))
-        yield {
+        batch = {
             "x": xw,
             "mask": mask,
             "y_train": torch.nan_to_num(yt, nan=0.0),
@@ -63,3 +71,8 @@ def iter_batches(
             "date_index": t_t,
             "cols": cols,
         }
+        if out_dev != store_dev:
+            batch = {
+                k: v.to(out_dev, non_blocking=non_blocking) for k, v in batch.items()
+            }
+        yield batch

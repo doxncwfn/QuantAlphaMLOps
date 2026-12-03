@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -14,8 +14,10 @@ from scipy.stats import norm
 from v27.backtest.metrics import compute_full_metrics_row
 from v27.backtest.simulator import backtest_weights_daily
 from v27.config import PortfolioBacktestConfig
-from v27.data.bundle import V7DataBundle
 from v27.explainability.factor_exposure import newey_west_ols
+
+if TYPE_CHECKING:
+    from v27.data.bundle import V7DataBundle
 
 
 def ledoit_wolf_sharpe_test(
@@ -300,7 +302,10 @@ def evaluate_and_export_tables(
     )
     ff_names = ["Alpha_Ann(%)", "MKT", "SMB", "HML", "RMW", "CMA", "MOM"]
     ff_rows, sec_rows = [], []
-    uniq_secs = sorted(set(bundle.sectors.tolist()))
+    sec_arr = np.asarray(bundle.sectors)
+    sec_is_2d = sec_arr.ndim == 2
+    uniq_secs = sorted(np.unique(sec_arr).tolist())
+    sec_oos = sec_arr[wu:] if sec_is_2d else None
     for nm in top_names:
         r_ex = (all_entries[nm]["bt"]["net"].iloc[wu:] - ff_oos["rf"]).to_numpy(
             dtype=np.float64
@@ -320,9 +325,13 @@ def evaluate_and_export_tables(
         W_oos = all_entries[nm]["weights"][wu:]
         s_row: dict[str, Any] = {"Strategy": nm}
         for sec in uniq_secs:
-            s_row[sec] = round(
-                float(W_oos[:, bundle.sectors == sec].sum(axis=1).mean() * 100.0), 2
-            )
+            if sec_is_2d:
+                sec_mean = float(
+                    np.where(sec_oos == sec, W_oos, 0.0).sum(axis=1).mean() * 100.0
+                )
+            else:
+                sec_mean = float(W_oos[:, sec_arr == sec].sum(axis=1).mean() * 100.0)
+            s_row[sec] = round(sec_mean, 2)
         sec_rows.append(s_row)
     ff_table = pd.DataFrame(ff_rows)
     pl.DataFrame(ff_rows).write_csv(tab_dir / "tab08_factor_attribution_ff6.csv")

@@ -26,7 +26,7 @@ def compute_decile_monotonicity(
     dec_rets = np.full((T, n_deciles), np.nan, dtype=np.float64)
 
     for t in range(T):
-        v = np.isfinite(S[t]) & np.isfinite(R[t])
+        v = np.isfinite(S[t])
         if v.sum() < n_deciles * 2:
             continue
         sv, rv = S[t, v], R[t, v]
@@ -34,7 +34,7 @@ def compute_decile_monotonicity(
         bins = np.floor(ranks * n_deciles / len(sv)).astype(int)
         bins = np.clip(bins, 0, n_deciles - 1)
         for d in range(n_deciles):
-            m = bins == d
+            m = (bins == d) & np.isfinite(rv)
             if m.any():
                 dec_rets[t, d] = float(rv[m].mean())
 
