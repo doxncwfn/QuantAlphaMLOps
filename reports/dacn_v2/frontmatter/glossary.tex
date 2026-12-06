@@ -1,0 +1,137 @@
+% Bảng thuật ngữ Việt--Anh (quy ước D6). \glossentry trong thân bài không in gì;
+% mọi thuật ngữ mới phải được thêm bằng tay vào bảng dưới đây, đúng nhóm,
+% theo thứ tự chữ cái. Có thể đối chiếu bằng: grep GLOSSENTRY <build>/main.log
+\frontchapter{Bảng thuật ngữ}
+
+Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong báo cáo, chia thành hai nhóm. Nhóm thứ nhất gồm các thuật ngữ giữ nguyên tiếng Anh, in nghiêng trong câu tiếng Việt. Nhóm thứ hai gồm các thuật ngữ dịch sang tiếng Việt; lần dùng đầu tiên ghi kèm thuật ngữ tiếng Anh trong ngoặc. Danh mục viết tắt liệt kê riêng các từ viết tắt.
+
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}p{0.27\linewidth}p{0.20\linewidth}p{0.47\linewidth}@{}}
+\caption*{Bảng thuật ngữ Việt--Anh}\\
+\toprule
+\textbf{Tiếng Anh} & \textbf{Tiếng Việt} & \textbf{Giải thích} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tiếng Anh} & \textbf{Tiếng Việt} & \textbf{Giải thích} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textbf{Thuật ngữ giữ nguyên tiếng Anh}} \\
+\midrule
+\eng{ablation} & giữ nguyên & Thí nghiệm bỏ hoặc thay từng thành phần để đo đóng góp của thành phần đó. \\
+\eng{alpha} & giữ nguyên & Phần lợi suất vượt trội không giải thích được bởi rủi ro thị trường chung. \\
+\eng{attention pooling} & giữ nguyên & Gộp chuỗi trạng thái ẩn thành một vector bằng trọng số chú ý học được. \\
+\eng{backtest} & giữ nguyên & Mô phỏng một chiến lược trên dữ liệu lịch sử để ước lượng hiệu quả. \\
+\eng{baseline} & giữ nguyên & Phương án tham chiếu đơn giản dùng để so sánh. \\
+\eng{benchmark} & giữ nguyên & Chuẩn so sánh (chỉ số hoặc danh mục) để đánh giá hiệu quả tương đối. \\
+\eng{bootstrap} & giữ nguyên & Lấy mẫu lại có hoàn lại để ước lượng phân phối của một thống kê. \\
+\eng{commit} & giữ nguyên & Một phiên bản mã nguồn được ghi nhận trong hệ quản lý phiên bản git. \\
+\eng{cost-resilient} & giữ nguyên & Bền vững trước chi phí; tên chiến lược danh mục giữ được Sharpe ròng khi phí tăng. \\
+\eng{cross-section} & giữ nguyên & Tập các cổ phiếu được quan sát tại cùng một thời điểm. \\
+\eng{drawdown} & giữ nguyên & Mức sụt giảm của giá trị danh mục so với đỉnh gần nhất trước đó. \\
+\eng{dropout} & giữ nguyên & Tắt ngẫu nhiên một phần nơ-ron khi huấn luyện để điều chuẩn. \\
+\eng{embargo} & giữ nguyên & Khoảng dữ liệu bỏ qua giữa các tập để chặn rò rỉ do tự tương quan. \\
+\eng{embedding} & giữ nguyên & Biểu diễn một đối tượng hoặc một chuỗi bằng vector số thực. \\
+\eng{end-to-end} & giữ nguyên & Học một mô hình duy nhất từ dữ liệu đầu vào tới quyết định cuối, thay cho chuỗi bước tối ưu tách rời. \\
+\eng{epoch} & giữ nguyên & Một lượt duyệt toàn bộ dữ liệu huấn luyện. \\
+\eng{fold} & giữ nguyên & Một lần chia huấn luyện, kiểm định và kiểm tra trong lược đồ kiểm chứng. \\
+\eng{gating} & giữ nguyên & Cơ chế nhân trọng số (cổng) để khuếch đại hoặc làm yếu từng đặc trưng. \\
+\eng{head} & giữ nguyên & Một nhánh chú ý độc lập trong cơ chế chú ý nhiều đầu. \\
+\eng{learning-to-rank} & giữ nguyên & Họ phương pháp học trực tiếp thứ tự giữa các đối tượng thay vì giá trị. \\
+\eng{long--short} & giữ nguyên & Danh mục mua các mã xếp hạng cao và bán khống các mã xếp hạng thấp. \\
+\eng{look-ahead} & giữ nguyên & Việc dùng thông tin chưa có tại thời điểm ra quyết định. \\
+\eng{loss} & giữ nguyên & Hàm mục tiêu được cực tiểu hóa khi huấn luyện mô hình. \\
+LSTM & giữ nguyên & Mạng hồi quy có các cổng điều khiển bộ nhớ dài--ngắn hạn cho dữ liệu chuỗi. \\
+MLOps & giữ nguyên & Tập thực hành vận hành vòng đời mô hình học máy, từ dữ liệu tới huấn luyện và kiểm thử. \\
+\eng{out-of-sample} & giữ nguyên & Dữ liệu không được dùng trong huấn luyện hay lựa chọn mô hình. \\
+\eng{overfitting} & giữ nguyên & Mô hình khớp cả nhiễu của dữ liệu huấn luyện nên tổng quát hóa kém. \\
+\eng{permutation-equivariant} & giữ nguyên & Tính chất hoán vị đầu vào thì đầu ra hoán vị theo đúng cách đó. \\
+\eng{pipeline} & giữ nguyên & Chuỗi các bước xử lý nối tiếp từ dữ liệu thô tới kết quả. \\
+\eng{point-in-time} & giữ nguyên & Dữ liệu đúng như những gì đã biết tại từng thời điểm lịch sử. \\
+\eng{positional encoding} & giữ nguyên & Mã hóa vị trí cộng vào \eng{embedding} để mô hình biết thứ tự phần tử. \\
+\eng{pre-norm} & giữ nguyên & Cách đặt chuẩn hóa theo lớp trước mỗi khối con của Transformer. \\
+\eng{purge} & giữ nguyên & Loại các mẫu huấn luyện có nhãn chồng lấn thời gian với tập kế tiếp. \\
+RankGauss & giữ nguyên & Đổi giá trị thành hạng phân vị trong ngày rồi ánh xạ qua hàm phân phối ngược của phân phối chuẩn tắc. \\
+\eng{scaled dot-product attention} & giữ nguyên & Chú ý dựa trên tích vô hướng giữa truy vấn và khóa, chia cho căn bậc hai số chiều. \\
+\eng{seed} & giữ nguyên & Giá trị khởi tạo của bộ sinh số ngẫu nhiên. \\
+\eng{self-attention} & giữ nguyên & Cơ chế mỗi phần tử tổng hợp thông tin từ các phần tử khác theo độ tương đồng. \\
+\eng{soft ranking} & giữ nguyên & Phép xấp xỉ khả vi của toán tử xếp hạng. \\
+\eng{softmax} & giữ nguyên & Biến một vector số thực thành phân phối xác suất tỷ lệ với hàm mũ của từng thành phần. \\
+\eng{token} & giữ nguyên & Một phần tử đầu vào của Transformer; ở đây là biểu diễn của một mã cổ phiếu trong ngày. \\
+Transformer & giữ nguyên & Kiến trúc mạng nơ-ron dựa trên \eng{self-attention} nhiều đầu. \\
+\eng{turnover} & giữ nguyên & Tỷ lệ giá trị danh mục được mua bán trong một kỳ tái cân bằng. \\
+\eng{universe} & giữ nguyên & Tập cổ phiếu đủ điều kiện được xếp hạng tại mỗi ngày. \\
+\eng{walk-forward} & giữ nguyên & Lược đồ huấn luyện trên quá khứ, kiểm tra trên giai đoạn kế tiếp rồi trượt tới. \\
+\eng{z-score} & giữ nguyên & Giá trị đã trừ trung bình và chia cho độ lệch chuẩn. \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Thuật ngữ dịch sang tiếng Việt}} \\
+\midrule
+append-stability & ổn định khi nối thêm dữ liệu & Kéo dài ngày kết thúc dữ liệu không làm đổi các giá trị quá khứ đã tính. \\
+attention & cơ chế chú ý & Tổng hợp thông tin từ nhiều phần tử theo trọng số học được. \\
+beta-neutral & trung tính beta & Danh mục có tổng tỷ trọng nhân beta bằng 0, không phụ thuộc tuyến tính vào lợi suất thị trường. \\
+borrow cost & phí vay bán khống & Phí trả cho việc vay cổ phiếu để bán khống, tính theo năm trên chân bán. \\
+breadth & độ rộng & Số cược gần độc lập mỗi năm trong định luật cơ bản của quản lý chủ động. \\
+buffer & vùng đệm & Khoảng hạng cho phép mã đang nắm giữ ở lại dù đã rơi khỏi ngưỡng vào. \\
+burn-in & giai đoạn khởi động & Các lần chạy trước ngày bắt đầu để trạng thái ban đầu ổn định. \\
+cell state & trạng thái ô nhớ & Vector bộ nhớ dài hạn của LSTM, cập nhật cộng tính. \\
+configuration & cấu hình & Tập tham số khai báo cách hệ thống chạy, tách khỏi mã nguồn. \\
+covariance & hiệp phương sai & Đại lượng đo mức cùng biến động giữa hai biến ngẫu nhiên. \\
+data leakage & rò rỉ dữ liệu & Thông tin của tương lai hoặc của tập kiểm tra lọt vào quá trình huấn luyện. \\
+deadzone & vùng chết & Khoảng giá trị quanh 0 bị đặt về 0. \\
+delisting & hủy niêm yết & Việc mã chứng khoán bị rút khỏi sàn giao dịch. \\
+dollar-neutral & trung tính tiền & Danh mục có tổng vị thế mua bằng tổng vị thế bán. \\
+drifted portfolio & danh mục trôi & Danh mục hôm trước sau khi tỷ trọng thay đổi theo giá. \\
+early stopping & dừng sớm & Dừng huấn luyện khi điểm kiểm định không cải thiện sau một số epoch. \\
+executor & bộ thực thi & Thành phần chạy một tác vụ theo luồng cố định. \\
+feature & đặc trưng & Biến đầu vào của mô hình. \\
+feed-forward & mạng truyền thẳng & Mạng nơ-ron hai lớp áp dụng riêng trên từng token. \\
+financing cost & chi phí vốn & Lãi trả cho phần chân mua vượt vốn tự có. \\
+gross / net & gộp / ròng & Trước / sau chi phí giao dịch. \\
+gross exposure & đòn bẩy gộp & Tổng trị tuyệt đối các tỷ trọng của danh mục. \\
+hash & giá trị băm & Chuỗi ngắn tính tất định từ nội dung, dùng để định danh nội dung đó. \\
+hidden state & trạng thái ẩn & Vector đầu ra của mạng hồi quy tại mỗi bước. \\
+information ratio & tỷ số thông tin & Lợi suất vượt trội chia cho độ lệch chuẩn của nó. \\
+inverse volatility & nghịch đảo biến động & Quy tắc gán tỷ trọng tỷ lệ nghịch với độ lệch chuẩn. \\
+key / query / value & khóa / truy vấn / giá trị & Ba phép chiếu của token trong cơ chế chú ý. \\
+label & nhãn & Giá trị mục tiêu mà mô hình học để dự báo. \\
+layer normalization & chuẩn hóa theo lớp & Chuẩn hóa vector đặc trưng của từng token về trung bình 0, phương sai 1. \\
+learning rate & tốc độ học & Hệ số nhân của bước cập nhật tham số theo gradient. \\
+listwise / pairwise / pointwise & theo danh sách / theo cặp / theo điểm & Ba họ hàm loss của learning-to-rank. \\
+market impact & tác động giá & Biến động giá bất lợi do chính lệnh giao dịch gây ra. \\
+market regime & chế độ thị trường & Trạng thái chung của thị trường trong một giai đoạn. \\
+mask & mặt nạ & Vector 0/1 đánh dấu phần tử hợp lệ, loại phần tử đệm khỏi phép tính. \\
+metadata & siêu dữ liệu & Thông tin mô tả một lần chạy: thời điểm, trạng thái, phiên bản, thiết bị. \\
+midrank & hạng giữa & Trung bình của hạng thấp nhất và cao nhất mà một giá trị trùng có thể nhận. \\
+module & mô-đun & Đơn vị mã nguồn đảm nhiệm một chức năng xác định. \\
+multi-head attention & chú ý nhiều đầu & Nhiều phép chú ý song song trên các không gian con rồi ghép lại. \\
+multiple testing & đa kiểm định & Thử nhiều cấu hình trên cùng dữ liệu, làm tăng xác suất kết quả tốt do ngẫu nhiên. \\
+no-trade region & vùng không giao dịch & Vùng tỷ trọng mà trong đó giữ nguyên vị thế tối ưu hơn giao dịch. \\
+normalization & chuẩn hóa & Phép biến đổi đưa giá trị về một thang đo chung. \\
+overlapping tranches & lớp gối đầu & Các phần danh mục lập ở các ngày khác nhau và nắm giữ chồng lấn. \\
+portfolio & danh mục & Tập các vị thế cùng tỷ trọng nắm giữ. \\
+provenance & nguồn gốc & Thông tin truy một kết quả về mã, cấu hình, dữ liệu và môi trường đã sinh ra nó. \\
+registry & sổ đăng ký & Bảng ánh xạ tên biến thể tới lớp hiện thực. \\
+reproducibility & tái lập & Khả năng chạy lại quy trình và thu được đúng kết quả cũ. \\
+return & lợi suất & Tỷ lệ thay đổi giá trị của tài sản trong một kỳ. \\
+risk overlay & lớp phủ rủi ro & Bước co giãn và ràng buộc áp lên một danh mục đã có. \\
+sector neutrality & trung hòa ngành & Ràng buộc tổng tỷ trọng của mỗi ngành trong danh mục bằng 0. \\
+shrinkage & co rút & Kéo ước lượng mẫu về một mục tiêu có cấu trúc để giảm sai số ước lượng. \\
+slot & vị trí & Một trong K chỗ đầu vào của mô hình mỗi ngày, chứa một mã hoặc để trống. \\
+soft thresholding & ngưỡng mềm & Toán tử co về 0 một lượng $\kappa$: $\operatorname{sign}(v)\max(|v|-\kappa, 0)$. \\
+statistical arbitrage & kinh doanh chênh lệch giá thống kê & Khai thác độ lệch tạm thời của giá so với mô hình thống kê, thường bằng danh mục long--short. \\
+survivorship bias & thiên lệch sống sót & Sai lệch do chỉ giữ lại các mã còn tồn tại tới cuối giai đoạn. \\
+synthetic data & dữ liệu tổng hợp & Dữ liệu sinh nhân tạo theo lược đồ của dữ liệu thật, dùng cho kiểm thử. \\
+tail IC & IC đuôi & Tương quan hạng tính trên các mã ở $q$ cao nhất và $q$ thấp nhất của điểm. \\
+technical debt & nợ kỹ thuật & Chi phí bảo trì tích lũy do các lựa chọn thiết kế tạm thời. \\
+temperature & nhiệt độ & Tham số chia logit, điều khiển độ sắc của softmax hoặc sigmoid. \\
+testing & kiểm thử & Kiểm tra tự động tính đúng đắn của mã nguồn. \\
+threats to validity & mối đe dọa đến tính hợp lệ & Đặc điểm thiết kế có thể làm kết quả lệch khỏi hiệu quả thực tế. \\
+transaction cost & chi phí giao dịch & Chi phí phát sinh khi mua bán, gồm phí và trượt giá. \\
+variant & biến thể & Một lựa chọn nghiên cứu hiện thực thành một lớp riêng, chọn bằng tên trong cấu hình. \\
+volatility & biến động & Độ lệch chuẩn của lợi suất trong một khoảng thời gian. \\
+weight decay & suy giảm trọng số & Phạt độ lớn tham số khi cập nhật để điều chuẩn. \\
+\end{longtable}
+}

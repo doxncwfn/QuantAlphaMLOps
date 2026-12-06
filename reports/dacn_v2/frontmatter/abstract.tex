@@ -1,0 +1,15 @@
+% Tóm tắt
+\frontchapter{Tóm tắt}
+
+Đề tài xây dựng một hệ thống xếp hạng cổ phiếu Mỹ theo \eng{cross-section} và chuyển thứ hạng thành danh mục \eng{long--short} được đánh giá sau chi phí giao dịch. Ràng buộc xuyên suốt là tính \eng{point-in-time}: mọi đại lượng tại ngày quyết định chỉ dùng dữ liệu đã có trước ngày đó.
+
+Dữ liệu gồm giá ngày giai đoạn 2000--2024 của mọi cổ phiếu từng thuộc chỉ số Russell 1000, lấy từ CRSP qua WRDS và gồm cả các mã đã hủy niêm yết. Mỗi ngày, tối đa 1000 mã thanh khoản nhất được chấm điểm từ cửa sổ 60 phiên của 34 đặc trưng giá--khối lượng và một vector trạng thái thị trường 28 chiều.
+
+Mô hình xếp hạng gồm bốn khối: cổng đặc trưng điều khiển bởi trạng thái thị trường, LSTM với \eng{attention pooling} trên từng mã, Transformer theo \eng{cross-section} không có \eng{positional encoding}, và hàm \eng{loss} Spearman dựa trên \eng{soft ranking}. Ba mô hình học ba nhãn lợi suất (thô một ngày, chia rủi ro một ngày và năm ngày) và được kiểm chứng bằng \eng{walk-forward} 14 \eng{fold} trên 2010--2024, có \eng{purge} và \eng{embargo}. Tầng danh mục gồm 24 danh mục cơ sở, chiến lược \eng{cost-resilient} làm mượt tín hiệu và tối ưu có phạt L1 giải bằng ADMM, và tối ưu trên mô hình rủi ro nhân tố PCA. Bộ mô phỏng tính cả phí vay bán khống, chi phí vốn và tác động giá.
+
+Quy trình được hiện thực trong hệ thống MLOps \texttt{qam}, với tham số nằm trong tệp cấu hình và 511 hàm kiểm thử trên dữ liệu tổng hợp, gồm kiểm thử \eng{look-ahead} và kiểm chứng trùng khớp từng bit với một cài đặt tham chiếu độc lập.
+
+Báo cáo cố định trước khung đánh giá: \eng{baseline}, hai nhóm cấu hình báo cáo tách riêng và các kiểm định độ tin cậy. Kết quả tín hiệu và danh mục trên dữ liệu thật sẽ được bổ sung ở giai đoạn sau \todo{Cần bổ sung số liệu}.
+
+\vspace{0.5em}
+\noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.

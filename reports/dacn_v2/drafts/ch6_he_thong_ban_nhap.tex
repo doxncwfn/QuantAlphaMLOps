@@ -1,0 +1,169 @@
+% Chương 6. Hiện thực hệ thống
+\chapter{Hiện thực hệ thống}\label{ch:system}
+
+Chương này trình bày hệ thống \texttt{qam}, phần hiện thực hóa toàn bộ phương pháp của Chương~\ref{ch:data} và Chương~\ref{ch:method} thành một \eng{pipeline} có thể chạy lại. Hệ thống được thiết kế quanh ba yêu cầu \ac{MLOps}: mỗi bước xử lý có đầu vào và đầu ra tường minh, mọi tham số nằm trong tệp cấu hình tách khỏi mã nguồn, và mỗi kết quả truy được về mã, dữ liệu và môi trường đã sinh ra nó. Ba mục của chương lần lượt trình bày kiến trúc ba tác vụ trao đổi dữ liệu qua tệp, mẫu thiết kế mô-đun (module) cùng tệp cấu hình, và bộ kiểm thử cùng cách kiểm chứng tái lập.
+\glossentry{pipeline}{chuỗi các bước xử lý nối tiếp}
+
+% ---------------------------------------------------------------------------
+\section{Kiến trúc hệ thống}\label{sec:sys-architecture}
+
+Hệ thống chia quy trình thành ba tác vụ độc lập, ứng với ba lệnh \texttt{qam data}, \texttt{qam train} và \texttt{qam portfolio}; các tác vụ chỉ giao tiếp với nhau qua tệp trên đĩa. Hình~\ref{fig:sys-architecture} minh họa luồng dữ liệu. Tác vụ dữ liệu đọc kho dữ liệu DuckDB chứa dữ liệu \ac{CRSP} và một tệp cấu hình thí nghiệm mô hình, rồi ghi ra hai bảng: bảng đặc trưng và bảng nhãn. Tác vụ huấn luyện đọc hai bảng này qua lần chạy dữ liệu gần nhất đã hoàn tất của cùng thí nghiệm. Tác vụ này huấn luyện theo lược đồ \eng{walk-forward} của mục~\ref{sec:method-training}, dự báo trên các khối kiểm tra và tính các độ đo tín hiệu. Tác vụ danh mục đọc một tệp cấu hình thí nghiệm danh mục; tệp này chỉ định một thí nghiệm mô hình cho mỗi vai trò tín hiệu. Từ dự báo của các vai trò, tác vụ này xây dựng danh mục, mô phỏng giao dịch có chi phí và tính các độ đo hiệu quả.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  task/.style={draw, thick, rounded corners=2pt, fill=blue!8, align=center,
+               minimum width=4.2cm, minimum height=1.25cm},
+  file/.style={draw, fill=gray!8, align=left, minimum width=4.6cm,
+               minimum height=1.05cm, font=\footnotesize},
+  cfg/.style={draw, dashed, fill=orange!8, align=center, minimum width=3.3cm,
+              minimum height=1.0cm, font=\footnotesize},
+  flow/.style={-{Stealth[length=2.2mm]}, thick},
+  read/.style={-{Stealth[length=2mm]}, dashed}
+]
+  % Tác vụ
+  \node[task] (data)  at (0, 0)    {\texttt{qam data}\\[-1pt]\footnotesize DataProcessor};
+  \node[task] (train) at (0, -2.4) {\texttt{qam train}\\[-1pt]\footnotesize Trainer $\to$ Predictor $\to$ Evaluator};
+  \node[task] (pf)    at (0, -4.8) {\texttt{qam portfolio}\\[-1pt]\footnotesize Simulator};
+  % Tệp
+  \node[file] (wh)     at (6.6, 1.5)  {Kho dữ liệu DuckDB\\(dữ liệu CRSP, ngoài kho mã)};
+  \node[file] (tables) at (6.6, -0.9) {\texttt{data/features/<khóa>/}\\\texttt{data/targets/<khóa>/}};
+  \node[file] (pred)   at (6.6, -3.3) {\texttt{runs/train/<id>/}\\mô hình, dự báo, độ đo tín hiệu};
+  \node[file] (res)    at (6.6, -5.9) {\texttt{runs/portfolio/<id>/}\\tỷ trọng, lãi lỗ, bảng xếp hạng};
+  % Cấu hình
+  \node[cfg] (cfgm) at (-4.6, -1.2) {\texttt{model/experiments/}\\\texttt{<thí nghiệm>.yaml}};
+  \node[cfg] (cfgp) at (-4.6, -4.8) {\texttt{portfolio/experiments/}\\\texttt{<thí nghiệm>.yaml}};
+  % Luồng
+  \draw[flow] (wh.west) -| (data.north);
+  \draw[flow] (data.east) -- ++(0.6,0) |- (tables.west);
+  \draw[flow] (tables.south) |- ([yshift=2.5mm]train.east);
+  \draw[flow] ([yshift=-2.5mm]train.east) -- ++(0.9,0) |- (pred.west);
+  \draw[flow] (pred.south) |- (pf.east);
+  \draw[flow] (pf.south) |- (res.west);
+  \draw[read] (cfgm.north) |- (data.west);
+  \draw[read] (cfgm.south) |- (train.west);
+  \draw[read] (cfgp.east) -- (pf.west);
+\end{tikzpicture}
+\caption{Ba tác vụ của hệ thống \texttt{qam} và các tệp mà chúng trao đổi. Mũi tên liền là luồng dữ liệu, mũi tên nét đứt là tệp cấu hình được đọc. Tác vụ danh mục còn đọc kho dữ liệu để lấy lãi suất phi rủi ro, các nhân tố Fama--French và phân ngành. Mỗi lần chạy của mỗi tác vụ ghi thêm một thư mục riêng dưới \texttt{runs/<tác vụ>/}.}
+\label{fig:sys-architecture}
+\end{figure}
+
+Việc giao tiếp qua tệp thay vì qua bộ nhớ chung mang lại ba lợi ích. Thứ nhất, mỗi tác vụ chạy lại được độc lập: thay đổi chiến lược danh mục chỉ cần chạy lại tác vụ cuối, không phải huấn luyện lại mô hình. Thứ hai, mọi kết quả trung gian đều kiểm tra được trên đĩa, nên không có trạng thái ẩn giữa các bước. Thứ ba, ranh giới giữa các bước trùng với ranh giới thông tin: tác vụ danh mục chỉ thấy điểm số đã hiệu chỉnh của mô hình, không thấy trọng số mạng hay dữ liệu huấn luyện. Thiết kế này tránh loại nợ kỹ thuật do phụ thuộc dữ liệu ngầm và mã nối ghép mà \citet{Sculley2015} mô tả ở các hệ thống học máy. Nó cũng khắc phục tình trạng khó tái lập của mã dạng sổ tay tương tác mà \citet{Pimentel2019} ghi nhận. So với nền tảng Qlib \citep{Yang2020}, \texttt{qam} hẹp hơn về phạm vi nhưng đặt kiểm chứng \eng{point-in-time} và tái lập từng bit làm yêu cầu bắt buộc.
+
+\paragraph{Bảng khóa bằng giá trị băm.} Hai bảng của tác vụ dữ liệu được định danh bằng một khóa là giá trị băm (hash) của mọi thứ quyết định nội dung bảng. Với bảng đặc trưng, khóa được tính theo
+\begin{equation}
+  \text{khóa} = H\big(\text{mục \texttt{data:} của cấu hình} \,\|\, \text{định danh kho dữ liệu} \,\|\, \text{mã nguồn sinh bảng}\big),
+  \label{eq:sys-table-key}
+\end{equation}
+trong đó định danh kho dữ liệu là kích thước và thời điểm sửa đổi của tệp kho. Mã nguồn sinh bảng gồm nội dung byte của các tệp xử lý giá, chọn \eng{universe}, chuẩn hóa, bộ thực thi dữ liệu, tệp trạng thái thị trường và mọi tệp tập đặc trưng trong chuỗi kế thừa. Bảng nhãn có khóa riêng, chỉ phụ thuộc giai đoạn, cấu hình \eng{universe}, độ dài khởi động của tập đặc trưng, kho dữ liệu và mã sinh nhãn. Cùng đầu vào luôn cho cùng khóa, nên một bảng chỉ tính một lần rồi dùng lại: ba thí nghiệm mô hình ứng với ba nhãn có chung mục \texttt{data:} nên dùng chung một bảng đặc trưng và một bảng nhãn. Ngược lại, chỉ cần sửa một dòng mã sinh bảng là khóa đổi và bảng được tính lại, nên không thể vô tình dùng một bảng cũ sinh bởi mã khác. Bảng chỉ xuất hiện khi đã ghi xong (ghi vào thư mục tạm rồi đổi tên). Tệp \texttt{manifest.json} kèm theo ghi lần chạy đã sinh bảng, hai giá trị băm cấu thành khóa, định danh kho dữ liệu và phiên bản thư viện.
+
+\paragraph{Thư mục lần chạy.} Mỗi lệnh tạo một thư mục mới, không bao giờ ghi đè, theo mẫu
+\begin{center}\texttt{runs/<tác vụ>/<thời điểm UTC>\_<thí nghiệm>\_<băm6>/}\end{center}
+với \texttt{<thời điểm UTC>} là thời điểm tạo theo giờ \ac{UTC} và \texttt{<băm6>} là sáu ký tự đầu của giá trị băm cấu hình đã phân giải. Thư mục chứa ba tệp chung. Tệp \texttt{experiment.resolved.yaml} là cấu hình sau khi áp các giá trị dòng lệnh, đủ để chạy lại; \texttt{meta.json} là siêu dữ liệu (metadata) của lần chạy; \texttt{run.log} là nhật ký chi tiết. Trạng thái của lần chạy (\texttt{running}, \texttt{done} hoặc \texttt{failed}) được ghi trong \texttt{meta.json}, và một lần chạy thất bại giữ lại thư mục cùng dấu vết lỗi. Khi một tác vụ cần đầu ra của tác vụ trước, hệ thống chọn lần chạy mới nhất có trạng thái \texttt{done}, hoặc một mã lần chạy được ghi cố định trong cấu hình. Trước khi tạo thư mục, tác vụ danh mục kiểm tra ba điều: mọi vai trò dùng cùng bảng dữ liệu và cùng giai đoạn, nhãn huấn luyện của mỗi vai trò khớp với vai trò đó, và kho dữ liệu chính là tệp đã sinh các bảng. Lỗi cấu hình vì thế được báo trước khi có bất kỳ thư mục nào và không để lại lần chạy dở dang. Các con số kết quả luôn được ghi ra tệp parquet hoặc JSON, không bao giờ được đọc ngược từ nhật ký.
+
+% ---------------------------------------------------------------------------
+\section{Thiết kế mô-đun và cấu hình}\label{sec:sys-modules-config}
+
+Mỗi tác vụ được tổ chức theo cùng một mẫu gồm ba loại tệp: một bộ thực thi (executor) với luồng cố định, các tệp hàm dùng chung, và các thư mục biến thể (variant) chứa những lựa chọn nghiên cứu. Bộ thực thi của ba tác vụ lần lượt là \texttt{DataProcessor}, \texttt{Trainer} và \texttt{Simulator}. Mỗi bộ thực thi khai báo lược đồ cấu hình của mình, nhận cấu hình đã kiểm tra và trả về thư mục lần chạy. Luồng xử lý bên trong không đổi giữa các thí nghiệm: tác vụ dữ liệu luôn chọn \eng{universe}, tính đặc trưng, chuẩn hóa, tính trạng thái thị trường rồi tính nhãn; tác vụ huấn luyện luôn chia \eng{fold}, huấn luyện, chọn \eng{epoch}, dự báo rồi đánh giá. Các tệp hàm dùng chung (chọn \eng{universe}, nạp lô dữ liệu, phân bổ, đo hiệu quả\ldots) được đặt tên theo nội dung và không được chọn bằng tên trong cấu hình.
+
+Phần thay đổi giữa các thí nghiệm nằm trong các thư mục biến thể, mỗi thư mục ứng với một họ được liệt kê ở Bảng~\ref{tab:sys-families}. Mỗi họ là một lớp trừu tượng; mỗi biến thể là một lớp con đặt thuộc tính \texttt{name} và nằm trong một tệp cùng tên. Lớp con tự đăng ký vào sổ đăng ký (registry) của họ theo tên đó, và một tên khai báo hai lần gây lỗi ngay khi nạp. Tệp khởi tạo của mỗi thư mục tự nhập mọi tệp trong thư mục, nên thêm một biến thể chỉ là thêm một tệp, không sửa luồng chính hay bất kỳ tệp nào khác. Tham số của biến thể được kiểm tra theo chữ ký hàm khởi tạo của nó. Mọi tham số phải liệt kê theo tên; tham số lạ hay thiếu tham số bắt buộc đều bị từ chối kèm danh sách tham số hợp lệ. Một số giá trị chỉ tồn tại lúc chạy, như kích thước đầu vào của mô hình hay độ dài giai đoạn khởi đầu của chiến lược, được bộ thực thi truyền vào và không bao giờ được ghi trong cấu hình.
+
+\begin{table}[htbp]
+\centering
+\caption{Bảy họ biến thể và giao diện mà mỗi biến thể phải hiện thực.}
+\label{tab:sys-families}
+\small
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Họ} & \textbf{Tác vụ} & \textbf{Giao diện và vai trò} \\
+\midrule
+\texttt{FeatureSet}  & dữ liệu    & Tính ma trận đặc trưng thô $[D, N, F]$ từ bảng giá; hàng $t$ chỉ dùng dữ liệu đến hết phiên $t$ (mục~\ref{sec:data-features}). \\
+\texttt{MarketState} & dữ liệu    & Tính trạng thái thị trường $[D, M]$; hàng $t$ chỉ dùng dữ liệu đến $t-1$. \\
+\texttt{Model}       & huấn luyện & Cho điểm $[B, K]$ từ một lô cửa sổ đặc trưng và trạng thái thị trường; vị trí đệm nhận điểm 0 (mục~\ref{sec:method-architecture}). \\
+\texttt{Loss}        & huấn luyện & Tính hàm \eng{loss} trong từng ngày rồi lấy trung bình theo ngày (mục~\ref{sec:method-training}). \\
+\texttt{Selector}    & huấn luyện & Cho điểm một \eng{epoch} trên tập kiểm định; điểm cao hơn là tốt hơn. \\
+\texttt{Calibrator}  & huấn luyện & Hiệu chỉnh điểm số theo từng ngày trước khi lấy trung bình qua các \eng{seed}. \\
+\texttt{Strategy}    & danh mục   & Biến điểm số thành ma trận tỷ trọng; tỷ trọng tại $t$ chỉ dùng lợi suất đến $t-1$ (mục~\ref{sec:method-portfolio}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Tham số chỉ nằm trong tệp cấu hình.} Mọi tham số của một thí nghiệm nằm trong đúng một tệp \ac{YAML}, tách khỏi mã nguồn. Hệ thống có hai thư mục cấu hình: \texttt{model/experiments/} cho thí nghiệm mô hình, được \texttt{qam data} và \texttt{qam train} đọc, và \texttt{portfolio/experiments/} cho thí nghiệm danh mục, được \texttt{qam portfolio} đọc. Tham số dòng lệnh duy nhất là \texttt{-{}-start} và \texttt{-{}-end} của \texttt{qam data}; khi khác giá trị trong tệp, chúng được ghi cảnh báo và giá trị thực dùng được lưu vào cấu hình đã phân giải. Biến môi trường chỉ chứa đường dẫn và công tắc phụ thuộc máy (vị trí kho dữ liệu, thư mục bảng và thư mục lần chạy, thiết bị tính toán, số luồng CPU, bật ghi nhận thí nghiệm lên dịch vụ ngoài). Chúng không bao giờ đi vào cấu hình hay giá trị băm. Một tệp là một thí nghiệm: không có kế thừa giữa các tệp và không có lớp cấu hình theo môi trường, nên đọc một tệp là biết đầy đủ thí nghiệm đó.
+
+Lược đồ cấu hình được kiểm tra chặt và đóng băng. Khóa không có trong lược đồ, hoặc một khóa xuất hiện hai lần trong cùng một khối, bị từ chối ngay khi nạp, kèm danh sách khóa hợp lệ. Sau khi nạp, mọi giá trị, kể cả tham số lồng nhau của biến thể, đều bất biến, nên một lần chạy không thể lệch khỏi cấu hình đã phân giải của nó. Các đại lượng suy ra được, như số phiên \eng{purge}, kích thước đầu vào của mô hình hay ngày cuối của giai đoạn kiểm tra, không phải là khóa: tệp nào khai báo chúng đều bị từ chối, vì chúng được tính từ các khóa khác. Các chiến lược tái hiện một công thức cố định khai báo các giá trị chi phí bị đóng băng; một cấu hình đặt giá trị khác bị từ chối, để một lần chạy không thể mang tên công thức đó trong khi tính chi phí khác. Đoạn trích dưới đây cho thấy dạng khối của một thí nghiệm mô hình; mỗi lựa chọn biến thể có dạng một tên kèm khối tham số.
+
+\begin{verbatim}
+inputs:
+  lookback: 60
+  max_missing: 2
+splits:
+  test_start: 2010-01-01
+  n_folds: 14
+  val_days: 400
+  embargo: 5
+loss:
+  name: soft_rank_spearman
+  params:
+    tau: 0.1
+training:
+  target: raw_1d
+  seed: 42
+  n_seeds: 1
+  max_epochs: 20
+  patience: 4
+\end{verbatim}
+
+Quy tắc phân loại giá trị quyết định giá trị nào thuộc cấu hình. Giá trị mà người nghiên cứu thay đổi, quét hoặc làm \eng{ablation} nằm trong YAML và không có giá trị mặc định. Giá trị mà khi đổi sẽ tạo ra một đối tượng khác tên, ví dụ độ dài khởi động của một tập đặc trưng, là hằng số của tệp biến thể. Các hằng số số học như epsilon, ngưỡng cắt và kiểu dữ liệu là hằng số của mô-đun. Nhờ quy tắc này, một cấu hình mới luôn là một tệp YAML mới với chú thích đầu tệp nêu điểm khác biệt, còn một hành vi mới luôn là một tệp biến thể mới.
+
+% ---------------------------------------------------------------------------
+\section{Kiểm thử và tái lập}\label{sec:sys-testing-repro}
+
+Tính đúng đắn của hệ thống được kiểm bằng một bộ kiểm thử tự động chỉ chạy trên dữ liệu tổng hợp (synthetic data). Bộ kiểm thử gồm 511 hàm kiểm thử trong 50 tệp\footnote{Đếm bằng \texttt{grep -c "def test\_" -r tests/}; số trường hợp thực chạy lớn hơn do có kiểm thử tham số hóa.} và chạy trọn trong khoảng 25 phút trên CPU. Các kiểm thử chậm (chạy cả chuỗi ba lệnh) được đánh dấu để bỏ qua được khi phát triển. Dữ liệu tổng hợp được sinh thành một kho DuckDB có đúng lược đồ của kho thật nhưng không chứa dữ liệu thật. Kho này cố ý chứa các tình huống biên của dữ liệu thị trường: mã niêm yết muộn, mã hủy niêm yết, khoảng trống trong chuỗi giá, ngày khối lượng bằng 0 và mã đổi phân ngành giữa chừng. Ngoài kho mặc định còn có một kho rộng 150 mã và một kho dài 100 mã bắt đầu từ năm 2008, đủ để phủ cả 14 \eng{fold} của giai đoạn kiểm tra. Bộ kiểm thử chia thành năm nhóm.
+
+\begin{itemize}
+  \item \textbf{Kiểm thử đơn vị} cho từng hàm dùng chung: chọn \eng{universe}, công thức đặc trưng, chuẩn hóa, nhãn, chia \eng{fold}, hàm \eng{loss}, độ đo, mô phỏng giao dịch, đọc cấu hình.
+  \item \textbf{Kiểm thử hợp đồng} chạy tự động cho mọi biến thể đã đăng ký: đủ phương thức trừu tượng, tên tệp trùng tên biến thể, khai báo đủ hằng số của họ.
+  \item \textbf{Kiểm thử \eng{look-ahead}} cho các chiến lược danh mục.
+  \item \textbf{Kiểm thử ổn định khi nối thêm dữ liệu} (append-stability)\glossentry{append-stability}{ổn định khi nối thêm dữ liệu} cho tập đặc trưng.
+  \item \textbf{Kiểm thử trùng khớp từng bit} với một cài đặt tham chiếu độc lập, và kiểm thử chuỗi chạy qua giao diện dòng lệnh.
+\end{itemize}
+\glossentry{look-ahead}{dùng thông tin chưa có tại thời điểm quyết định}
+
+\paragraph{Kiểm thử \eng{look-ahead} và kiểm thử ổn định khi nối thêm dữ liệu.} Hai loại kiểm thử này kiểm yêu cầu \eng{point-in-time} R1 (mục~\ref{sec:intro-objectives}) theo hai cách bổ sung cho nhau. Kiểm thử \eng{look-ahead} của một chiến lược chọn một ngày $t_0$, thay đổi điểm số và lợi suất từ $t_0$ trở đi, rồi kiểm rằng mọi ma trận tỷ trọng $W[t]$ với $t < t_0$ không đổi một bit nào. Phép kiểm này phủ mọi danh mục mà chiến lược tạo ra. Phạm vi của nó có giới hạn: dữ liệu bị thay đổi chỉ gồm điểm số và lợi suất, chưa gồm biến động, hệ số beta, khối lượng giao dịch bình quân và phân ngành. Kiểm thử ổn định khi nối thêm dữ liệu áp dụng cho tập đặc trưng. Phép kiểm tính bảng đặc trưng với hai ngày kết thúc $T_1 < T_2$, rồi kiểm rằng lợi suất thị trường, đặc trưng thô và đặc trưng đã chuẩn hóa trên các hàng và các mã chung trùng nhau từng bit. Một tập đặc trưng dùng thông tin tương lai, chẳng hạn lấy trung bình lợi suất thị trường trên cả những mã chỉ gia nhập \eng{universe} về sau, sẽ không qua được phép kiểm này, và bộ kiểm thử có một ca kiểm chứng đúng điều đó. Trạng thái thị trường chỉ được kiểm ở mức sai số tương đối $10^{-4}$, vì thứ tự cộng trên các cột thay đổi khi kéo dài giai đoạn. Tập đặc trưng và trạng thái thị trường chưa có kiểm thử \eng{look-ahead} riêng; đây là một hạng mục của giai đoạn 2 (mục~\ref{sec:concl-phase2-tasks}).
+
+\paragraph{Kiểm chứng trùng khớp từng bit.} Để xác nhận \texttt{qam} tính đúng phương pháp đã mô tả, kết quả của nó được so với một cài đặt tham chiếu độc lập của cùng phương pháp. Cài đặt tham chiếu được giữ nguyên trạng, chạy trong một tiến trình con riêng trên cùng kho dữ liệu tổng hợp, và ghi ra mọi đại lượng trung gian. Phép so dùng đẳng thức chính xác, không có dung sai nào cho các đại lượng sinh ra từ huấn luyện. Mảng số phải bằng nhau từng phần tử với cùng kiểu dữ liệu (giá trị thiếu ở cùng vị trí), trọng số mạng phải bằng nhau từng tensor, và bảng kết quả phải bằng nhau cả nội dung lẫn lược đồ. Phạm vi so khớp phủ cả ba tác vụ:
+\begin{itemize}
+  \item tác vụ dữ liệu: các lần làm mới \eng{universe}, lợi suất thị trường, 34 đặc trưng thô và đã chuẩn hóa, trạng thái thị trường, các nhãn;
+  \item tác vụ huấn luyện: lịch sử từng \eng{epoch}, \eng{epoch} được chọn, mọi tensor trọng số, dự báo và trọng số cổng theo đặc trưng;
+  \item tác vụ danh mục: mọi ma trận tỷ trọng, mọi chuỗi lợi suất mô phỏng và mọi bảng thống kê của hai chiến lược;
+  \item cả chuỗi ba lệnh chạy qua giao diện dòng lệnh.
+\end{itemize}
+Trùng khớp từng bit chỉ đạt được trong ba điều kiện: chạy trên CPU, cố định số luồng tính toán của PyTorch (bốn luồng trong bộ kiểm thử) và cố định phiên bản thư viện. Các phiên bản dùng khi kiểm chứng là Python 3.12, PyTorch 2.14, NumPy 2.5, pandas 3.0, Polars 2.1, DuckDB 1.5 và SciPy 1.18. Điều kiện về số luồng là cần thiết vì các phép tính song song trên CPU cộng theo thứ tự khác nhau khi số luồng khác nhau. Trên dữ liệu tổng hợp, đổi từ 1 sang 6 luồng làm điểm số lệch tới 0,55 đơn vị z-score. Huấn luyện trên \ac{GPU} dùng số thực nửa độ chính xác và các nhân tính toán không tất định, nên không tái lập được từng bit. Kiểm chứng hiện mới thực hiện trên dữ liệu tổng hợp; lần chạy đầy đủ trên kho dữ liệu thật chưa được đối chiếu với cài đặt tham chiếu \todo{Cần bổ sung số liệu: kết quả đối chiếu trên dữ liệu thật}.
+
+\paragraph{Nguồn gốc của mỗi lần chạy.} Mỗi kết quả truy được về đầy đủ các yếu tố quyết định nó (provenance). Bảng~\ref{tab:sys-provenance} liệt kê các thông tin được ghi và nơi ghi. Nhờ đó, một bảng số liệu trong Chương~\ref{ch:experiments} luôn gắn được với một mã lần chạy, và từ mã lần chạy truy được \eng{commit}, cấu hình, \eng{seed}, thiết bị và bảng dữ liệu đã dùng.
+
+\begin{table}[htbp]
+\centering
+\caption{Thông tin nguồn gốc được ghi cho mỗi lần chạy.}
+\label{tab:sys-provenance}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Thông tin} & \textbf{Nơi ghi} \\
+\midrule
+Mã nguồn & \texttt{meta.json}: giá trị băm của \eng{commit} và cờ cho biết thư mục làm việc có thay đổi chưa \eng{commit} hay không \\
+Cấu hình & \texttt{experiment.resolved.yaml}: cấu hình sau khi áp giá trị dòng lệnh, gồm cả \eng{seed} và số \eng{seed} \\
+Dữ liệu & \texttt{meta.json}: khóa của bảng đặc trưng và bảng nhãn, mã lần chạy dữ liệu; \texttt{manifest.json} của bảng: định danh kho dữ liệu \\
+Môi trường & \texttt{meta.json} và \texttt{model.json}: phiên bản thư viện, thiết bị (CPU hoặc GPU), số luồng \\
+Liên kết giữa các tác vụ & \texttt{meta.json} của lần chạy danh mục: mã lần chạy huấn luyện của từng vai trò \\
+Trạng thái & \texttt{meta.json}: thời điểm bắt đầu, kết thúc, trạng thái và dấu vết lỗi nếu có \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Dữ liệu có bản quyền.} Dữ liệu \ac{CRSP} được truy cập qua \ac{WRDS} theo giấy phép, nên không được lưu vào kho mã và không được phân phối lại. Kho dữ liệu DuckDB, các bảng đặc trưng và nhãn, và mọi đầu ra của lần chạy (dự báo, tỷ trọng, chuỗi lãi lỗ) đều nằm trong các thư mục bị loại khỏi hệ quản lý phiên bản. Bộ kiểm thử chỉ dùng kho tổng hợp sinh từ lược đồ, không đọc kho thật, nên chạy được trên mọi máy mà không cần quyền truy cập dữ liệu. Khóa truy cập các dịch vụ ngoài được lấy từ biến môi trường hoặc kho bí mật của nền tảng chạy, không bao giờ ghi trong mã. Người muốn chạy lại thực nghiệm trên dữ liệu thật cần có quyền truy cập \ac{WRDS} riêng; các bước dựng lại kho được trình bày ở Phụ lục~\ref{ch:app-reproduce}.
+
+\section*{Tóm tắt chương}
+
+Hệ thống \texttt{qam} hiện thực phương pháp thành ba tác vụ dữ liệu, huấn luyện và danh mục, giao tiếp với nhau chỉ qua tệp. Bảng dữ liệu được khóa bằng giá trị băm của cấu hình, kho dữ liệu và mã nguồn, nên được dùng lại khi đầu vào không đổi và tự tính lại khi mã thay đổi. Mỗi lần chạy có thư mục riêng ghi cấu hình đã phân giải và siêu dữ liệu nguồn gốc. Mỗi tác vụ gồm một bộ thực thi có luồng cố định, các hàm dùng chung và các họ biến thể đăng ký theo tên; mọi tham số nằm trong tệp YAML được kiểm tra chặt. Bộ kiểm thử 511 hàm trên dữ liệu tổng hợp kiểm tính \eng{point-in-time} bằng kiểm thử \eng{look-ahead} và kiểm thử ổn định khi nối thêm dữ liệu. Bộ kiểm thử cũng kiểm chứng kết quả trùng khớp từng bit với một cài đặt tham chiếu độc lập khi chạy trên CPU với số luồng cố định.

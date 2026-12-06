@@ -1,0 +1,98 @@
+% Phụ lục A. Danh mục đặc trưng
+\chapter{Danh mục đặc trưng}\label{ch:app-features}
+
+Phụ lục này liệt kê đầy đủ 34 đặc trưng của mỗi cổ phiếu và 28 chiều của trạng thái thị trường mà mục~\ref{sec:data-features} tóm tắt. Mọi đặc trưng tại hàng $t$ chỉ dùng dữ liệu đến hết phiên $t$; cửa sổ đầu vào của mô hình kết thúc tại $t-1$.
+
+\paragraph{Ký hiệu.} Với mỗi cổ phiếu và mỗi phiên, $O, H, \mathit{Lo}, C, V$ lần lượt là giá mở cửa, cao nhất, thấp nhất, đóng cửa (chưa điều chỉnh) và khối lượng; $P$ là giá đóng cửa đã điều chỉnh và $R$ là lợi suất tổng. Hai loại lợi suất log được dùng và không thay thế được cho nhau:
+\begin{equation}
+  \ell_t = \ln\big(1 + \max(R_t, -0{,}9999)\big), \qquad
+  \ell^{c}_t = \clip\big(\ell_t,\ \ln 0{,}8,\ \ln 1{,}2\big).
+  \label{eq:app-logret}
+\end{equation}
+Cửa sổ trượt đếm theo hàng của bảng giá: một hàng thiếu trong cửa sổ làm giá trị bị thiếu. $\mathrm{mean}_n$ và $\mathrm{std}_n$ là trung bình và độ lệch chuẩn mẫu trên $n$ hàng gần nhất kết thúc tại $t$; tương quan, beta và độ lệch dùng mô-men tổng thể; $\max_n$, $\min_n$ là cực trị trên $n$ hàng; $\Delta P_t = P_t - P_{t-1}$, $x^{+} = \max(x, 0)$, $x^{-} = \max(-x, 0)$.
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.22\linewidth} >{\raggedright\arraybackslash}p{0.385\linewidth} c >{\raggedright\arraybackslash}p{0.19\linewidth}@{}}
+\caption{Ba mươi tư đặc trưng của mỗi cổ phiếu.}\label{tab:app-features}\\
+\toprule
+\textbf{\#} & \textbf{Đặc trưng} & \textbf{Công thức} & \textbf{Cửa sổ} & \textbf{Ý nghĩa} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Đặc trưng} & \textbf{Công thức} & \textbf{Cửa sổ} & \textbf{Ý nghĩa} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{5}{@{}l}{\textit{Giá và động lượng ngắn hạn (12)}} \\
+1  & \texttt{log\_ret}       & $\ell^{c}_t$ & 1 & Lợi suất log trong ngày, cắt ở $\pm 20\%$ \\
+2  & \texttt{mom\_5}         & $P_t / P_{t-5} - 1$ & 5 & Động lượng một tuần \\
+3  & \texttt{mom\_10}        & $P_t / P_{t-10} - 1$ & 10 & Động lượng hai tuần \\
+4  & \texttt{mom\_20}        & $P_t / P_{t-20} - 1$ & 20 & Động lượng một tháng \\
+5  & \texttt{mom\_60}        & $P_t / P_{t-60} - 1$ & 60 & Động lượng một quý \\
+6  & \texttt{dist\_sma\_5}   & $P_t / \mathrm{mean}_5(P) - 1$ & 5 & Khoảng cách tới trung bình động \\
+7  & \texttt{dist\_sma\_10}  & $P_t / \mathrm{mean}_{10}(P) - 1$ & 10 & Khoảng cách tới trung bình động \\
+8  & \texttt{dist\_sma\_20}  & $P_t / \mathrm{mean}_{20}(P) - 1$ & 20 & Khoảng cách tới trung bình động \\
+9  & \texttt{dist\_sma\_60}  & $P_t / \mathrm{mean}_{60}(P) - 1$ & 60 & Khoảng cách tới trung bình động \\
+10 & \texttt{dist\_high\_20} & $P_t / \max_{20}(P) - 1$ & 20 & Khoảng cách tới đỉnh một tháng \\
+11 & \texttt{dist\_low\_20}  & $P_t / \min_{20}(P) - 1$ & 20 & Khoảng cách tới đáy một tháng \\
+12 & \texttt{rsi\_14}        & $100\, a / (a + b + 10^{-12})$, với $a = \mathrm{mean}_{14}(\Delta P^{+})$, $b = \mathrm{mean}_{14}(\Delta P^{-})$ & 14 & Chỉ số sức mạnh tương đối \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Biến động (5)}} \\
+13 & \texttt{vol\_5}            & $\mathrm{std}_5(\ell)$ & 5 & Biến động một tuần \\
+14 & \texttt{vol\_20}           & $\mathrm{std}_{20}(\ell)$ & 20 & Biến động một tháng \\
+15 & \texttt{vol\_60}           & $\mathrm{std}_{60}(\ell)$ & 60 & Biến động một quý \\
+16 & \texttt{vol\_ratio\_5\_60} & $\mathrm{vol}_5 / (\mathrm{vol}_{60} + 10^{-8})$ & 5, 60 & Biến động ngắn hạn so với dài hạn \\
+17 & \texttt{parkinson\_\allowbreak vol\_20} & $\sqrt{\mathrm{mean}_{20}(u^2) / (4 \ln 2)}$, với $u = \ln \max\big(H / \max(\mathit{Lo}, 10^{-6}),\, 1\big)$ & 20 & Biến động ước lượng từ biên độ cao--thấp \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Giá và khối lượng (6)}} \\
+18 & \texttt{vol\_ratio\_20}         & $V_t / (\mathrm{mean}_{20}(V) + 10^{-9})$ & 20 & Khối lượng bất thường \\
+19 & \texttt{log\_dollar\_\allowbreak volume\_20} & $\ln\big(1 + \mathrm{mean}_{20}(C V)^{+}\big)$ & 20 & Thanh khoản theo giá trị giao dịch \\
+20 & \texttt{amihud\_20}            & $\ln\big(1 + \mathrm{mean}_{20}(a)^{+}\big)$, với $a = \lvert\ell\rvert \,/\, (\max(CV, 1) / 10^{6})$ & 20 & Độ kém thanh khoản Amihud \\
+21 & \texttt{corr\_pv\_20}          & $\Corr_{20}\big(P,\ \ln(1 + V^{+})\big)$ & 20 & Tương quan mức giá và khối lượng \\
+22 & \texttt{clv}                   & $\dfrac{(C_t - \mathit{Lo}_t) - (H_t - C_t)}{H_t - \mathit{Lo}_t + 10^{-8}}$ & 1 & Vị trí giá đóng cửa trong biên độ ngày \\
+23 & \texttt{cmf\_20}               & $\clip(m, -1, 1)$, với $m = \mathrm{mean}_{20}(\mathrm{clv} \cdot V) / \big(\mathrm{mean}_{20}(V) + 10^{-8}\big)$ & 20 & Dòng tiền Chaikin \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Động lượng chậm và chất lượng (3)}} \\
+24 & \texttt{mom\_120\_20} & $P_{t-20} / P_{t-120} - 1$ & 120 & Động lượng nửa năm, bỏ tháng gần nhất \\
+25 & \texttt{mom\_252\_20} & $P_{t-20} / P_{t-252} - 1$ & 252 & Động lượng một năm, bỏ tháng gần nhất \\
+26 & \texttt{sharpe\_60}   & $\mathrm{mean}_{60}(\ell) / (\mathrm{std}_{60}(\ell) + 10^{-8})$ & 60 & Lợi suất điều chỉnh rủi ro một quý \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Rủi ro, đuôi phân phối và vi cấu trúc (8)}} \\
+27 & \texttt{beta\_60}     & $\clip(b, -5, 5)$, với $b = \Cov_{60}(\ell_i, r^{\text{mkt}}) / \big(\Var_{60}(r^{\text{mkt}}) + 10^{-12}\big)$ & 60 & Độ nhạy với thị trường \\
+28 & \texttt{idio\_vol\_20} & $\mathrm{std}_{20}\big(\ell_{i,s} - \beta_{60,i,s}\, r^{\text{mkt}}_s\big)$ & 20 & Biến động riêng của mã \\
+29 & \texttt{max\_ret\_20}  & $\max_{20}(\ell)$ & 20 & Lợi suất ngày cao nhất trong tháng \\
+30 & \texttt{skew\_20}      & $\clip(k, -10, 10)$, với $k = m_{3,20}(\ell^{c}) / \big(\Var_{20}(\ell^{c})^{3/2} + 10^{-12}\big)$ & 20 & Độ lệch của phân phối lợi suất \\
+31 & \texttt{hl\_range}     & $(H_t - \mathit{Lo}_t) / (C_t + 10^{-8})$ & 1 & Biên độ trong ngày \\
+32 & \texttt{close\_open}   & $C_t / (O_t + 10^{-8}) - 1$ & 1 & Lợi suất trong phiên \\
+33 & \texttt{gap}          & $\clip\big(O_t / (C_{t-1} + 10^{-8}) - 1,\ -0{,}5,\ 0{,}5\big)$ & 1 & Lợi suất qua đêm \\
+34 & \texttt{overnight\_vs\_\allowbreak intraday\_20} & $\mathrm{mean}_{20}(\text{\#33}) - \mathrm{mean}_{20}(\text{\#32})$ & 20 & Chênh lệch qua đêm và trong phiên \\
+\end{longtable}
+}
+
+Chỉ \texttt{log\_ret} và \texttt{skew\_20} dùng lợi suất log đã cắt $\ell^{c}$; các đặc trưng biến động, \texttt{amihud\_20}, \texttt{sharpe\_60}, \texttt{beta\_60}, \texttt{idio\_vol\_20} và \texttt{max\_ret\_20} dùng lợi suất log thô $\ell$. Đặc trưng \texttt{mom\_252\_20} cần 252 hàng lịch sử, nên mô hình che một mã mới vào \eng{universe} trong khoảng một năm đầu.
+
+\paragraph{Lợi suất thị trường.} Hai đặc trưng \texttt{beta\_60} và \texttt{idio\_vol\_20} dùng lợi suất thị trường $r^{\text{mkt}}$ của~\eqref{eq:data-rmkt}, tính \eng{point-in-time} trên các mã đang giữ một vị trí trong \eng{universe}. Ba mươi hai đặc trưng còn lại được tính riêng cho từng mã và không phụ thuộc vào tập mã khác. Sau khi tính, mọi đặc trưng được chuẩn hóa theo RankGauss hạng giữa trên các thành viên trong ngày (mục~\ref{sec:data-features}).
+
+\paragraph{Trạng thái thị trường.} Bảng~\ref{tab:app-market-state} liệt kê bảy chuỗi theo \eng{cross-section} tạo nên trạng thái thị trường, tính trên các thành viên trong ngày từ đặc trưng thô chưa chuẩn hóa. Mỗi chuỗi được làm trơn với bốn cửa sổ, trễ một phiên và chuẩn hóa theo lịch sử mở rộng theo~\eqref{eq:data-mkt-roll}--\eqref{eq:data-mkt-z}, cho $7 \times 4 = 28$ cột.
+
+\begin{table}[htbp]
+\centering
+\caption{Bảy chuỗi của trạng thái thị trường.}
+\label{tab:app-market-state}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Chuỗi} & \textbf{Định nghĩa} & \textbf{Ý nghĩa} \\
+\midrule
+\texttt{mkt\_ret} & trung bình của \texttt{log\_ret} & Lợi suất thị trường \\
+\texttt{disp}     & độ lệch chuẩn tổng thể của \texttt{log\_ret} & Độ phân tán lợi suất giữa các mã \\
+\texttt{breadth}  & tỷ lệ thành viên có \texttt{log\_ret} $> 0$ & Độ rộng của thị trường \\
+\texttt{vol20}    & trung bình của \texttt{vol\_20} & Mức biến động chung \\
+\texttt{vratio}   & trung bình của \texttt{vol\_ratio\_20} & Hoạt động giao dịch bất thường \\
+\texttt{mom20}    & trung bình của \texttt{mom\_20} & Động lượng chung \\
+\texttt{hl}       & trung bình của \texttt{hl\_range} & Biên độ trong ngày chung \\
+\bottomrule
+\end{tabular}
+\end{table}

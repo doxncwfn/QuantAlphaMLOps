@@ -1,0 +1,100 @@
+% Phụ lục C. Kết quả chi tiết
+\chapter{Kết quả chi tiết}\label{ch:app-results}
+
+Phụ lục này dựng sẵn bốn bảng kết quả chi tiết bổ sung cho Chương~\ref{ch:experiments}: biến thiên của \ac{IC} do \eng{seed} (Bảng~\ref{tab:app-results-seed}), \ac{IC} đuôi và tỷ lệ ngày có \ac{IC} dương theo \eng{fold} (Bảng~\ref{tab:app-results-tail}), độ nhạy của Sharpe theo mức chi phí (Bảng~\ref{tab:app-results-cost}) và phân rã lợi suất theo sáu nhân tố (Bảng~\ref{tab:app-results-ff6}). Mọi ô sẽ được điền sau lần chạy đầy đủ ở giai đoạn 2, và mỗi bảng ghi kèm mã lần chạy sinh ra nó (mục~\ref{sec:sys-testing-repro}). Số \eng{seed} $S$ được chốt ở giai đoạn 2 \todo{Cần bổ sung số liệu: số seed}.
+
+\begin{table}[htbp]
+\centering
+\caption{\ac{IC} hạng theo \eng{fold} và theo \eng{seed} (tín hiệu lợi suất chia rủi ro 1 ngày). Mã lần chạy: \tbd.}
+\label{tab:app-results-seed}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Fold} & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{Seed 3} & \textbf{\ldots} & \textbf{Seed $S$} & \textbf{Trung bình $\pm$ độ lệch chuẩn} \\
+\midrule
+1  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+2  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+3  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+4  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+5  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+6  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+7  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+8  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+9  & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+10 & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+11 & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+12 & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+13 & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+14 & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+\midrule
+Toàn giai đoạn & \tbd & \tbd & \tbd & & \tbd & \tbd \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\ac{IC} đuôi 5\% và tỷ lệ ngày có \ac{IC} dương theo \eng{fold}. Mã lần chạy: \tbd.}
+\label{tab:app-results-tail}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Thô 1 ngày}} & \multicolumn{2}{c}{\textbf{Rủi ro 1 ngày}} & \multicolumn{2}{c}{\textbf{Rủi ro 5 ngày}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+\textbf{Fold} & IC đuôi & Hit & IC đuôi & Hit & IC đuôi & Hit \\
+\midrule
+1  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+2  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+3  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+4  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+5  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+6  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+7  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+8  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+9  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+10 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+11 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+12 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+13 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+14 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\midrule
+Toàn giai đoạn & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Sharpe ròng theo mức chi phí tuyến tính mỗi chiều (\ac{bps}), giai đoạn \eng{out-of-sample} 2011--2024. $^\dagger$: hằng số chọn trên giai đoạn kiểm tra. Mã lần chạy: \tbd.}
+\label{tab:app-results-cost}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Danh mục} & \textbf{0} & \textbf{2} & \textbf{5} & \textbf{7,5} & \textbf{10} & \textbf{15} \\
+\midrule
+Tổ hợp đồng tỷ trọng 24 danh mục cơ sở & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+Danh mục cơ sở, trung vị của 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\midrule
+\eng{Cost-resilient}, tổ hợp \ac{ERC} hai tầng$^\dagger$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+Tối ưu nhân tố rủi ro, tổ hợp \ac{ERC} bốn danh mục$^\dagger$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Phân rã lợi suất ròng ở 5~\ac{bps} theo sáu nhân tố, sai số chuẩn Newey--West 5 bậc trễ. MKT, SMB, HML, RMW, CMA, UMD: hệ số trên các nhân tố thị trường, quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng. $^\dagger$: hằng số chọn trên giai đoạn kiểm tra. Mã lần chạy: \tbd.}
+\label{tab:app-results-ff6}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Danh mục} & \textbf{\eng{Alpha} năm} & \textbf{$t$(\eng{alpha})} & \textbf{MKT} & \textbf{SMB} & \textbf{HML} & \textbf{RMW} & \textbf{CMA} & \textbf{UMD} \\
+\midrule
+Tổ hợp đồng tỷ trọng 24 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\eng{Cost-resilient}$^\dagger$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+Nhân tố rủi ro$^\dagger$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+\bottomrule
+\end{tabular}
+\end{table}

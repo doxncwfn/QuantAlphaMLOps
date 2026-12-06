@@ -1,0 +1,480 @@
+% Chương 5. Phương pháp đề xuất
+\chapter{Phương pháp đề xuất}\label{ch:method}
+
+Chương này trình bày phương pháp của đề tài như một hệ thống hai tầng: tầng tín hiệu xếp hạng cổ phiếu theo \eng{cross-section}, và tầng danh mục biến điểm xếp hạng thành trọng số giao dịch có tính chi phí. Mục~\ref{sec:method-overview} mô tả luồng tổng thể; mục~\ref{sec:method-architecture} và~\ref{sec:method-training} trình bày mô hình và cách huấn luyện; mục~\ref{sec:method-portfolio} xây dựng danh mục chịu phí và bộ mô phỏng. Mục~\ref{sec:method-alternatives} so sánh các phương án thay thế, và mục~\ref{sec:method-challenges} đối chiếu phương pháp với các thách thức ở mục~\ref{sec:intro-challenges}.
+
+% =====================================================================
+\section{Tổng quan phương pháp}\label{sec:method-overview}
+
+Phương pháp gồm ba khối nối tiếp: dữ liệu \eng{point-in-time} của Chương~\ref{ch:data}, ba mô hình xếp hạng cùng kiến trúc nhưng khác nhãn huấn luyện, và tầng danh mục kết hợp ba tín hiệu thành danh mục \eng{long--short} sau chi phí (Hình~\ref{fig:method-overview}). Tại mỗi ngày quyết định $t$, mỗi mô hình nhận cửa sổ đặc trưng $\mathbf{X}_t$, mặt nạ $\mathbf{m}_t$ và trạng thái thị trường $\mathbf{q}_t$, rồi xuất một điểm cho mỗi vị trí hợp lệ. Điểm chỉ so sánh được trong cùng một ngày; sắp xếp điểm cho ra bảng xếp hạng. Tầng danh mục đọc điểm của ngày $t$ cùng lợi suất đến phiên $t-1$ để đặt trọng số $\mathbf{w}_t$, và bộ mô phỏng trừ chi phí khỏi lãi lỗ của phiên $t$.
+
+\begin{figure}[htbp]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=Stealth,font=\footnotesize,
+  box/.style={draw,rounded corners,align=center,minimum height=1.1cm,text width=2.5cm},
+  sig/.style={draw,rounded corners,fill=yellow!15,align=center,minimum height=0.6cm,text width=1.7cm}]
+  \node[box,fill=blue!6] (d) at (0,0) {Dữ liệu \eng{point-in-time}\\\eng{universe}, 34 đặc trưng,\\$\mathbf{q}_t$, nhãn\\(Chương~\ref{ch:data})};
+  \node[box,fill=green!8] (m) at (3.6,0) {Ba mô hình xếp hạng\\cùng kiến trúc\\(mục~\ref{sec:method-architecture}, \ref{sec:method-training})};
+  \node[sig] (s1) at (6.6,0.95) {$s^{\text{raw}}_{1}$};
+  \node[sig] (s2) at (6.6,0) {$s^{\text{risk}}_{1}$};
+  \node[sig] (s3) at (6.6,-0.95) {$s^{\text{risk}}_{5}$};
+  \node[box,fill=orange!10] (p) at (9.7,0) {Tầng danh mục\\24 ứng viên, chiến lược\\chịu phí (mục~\ref{sec:method-portfolio})};
+  \node[box,fill=red!6] (b) at (9.7,-2.4) {Mô phỏng giao dịch\\và chi phí\\(mục~\ref{sec:method-simulation})};
+  \node[box,fill=gray!10] (e) at (5.2,-2.4) {Đánh giá tín hiệu\\và danh mục\\(Chương~\ref{ch:experiments})};
+  \draw[->,thick] (d) -- (m);
+  \draw[->,thick] (m.east) -- (s1.west); \draw[->,thick] (m.east) -- (s2.west); \draw[->,thick] (m.east) -- (s3.west);
+  \draw[->,thick] (s1.east) -- (p.west); \draw[->,thick] (s2.east) -- (p.west); \draw[->,thick] (s3.east) -- (p.west);
+  \draw[->,thick] (p) -- (b); \draw[->,thick] (b) -- (e);
+  \draw[->,thick,dashed] (m.south) |- (e.west);
+\end{tikzpicture}}%
+\caption[Tổng quan phương pháp]{Tổng quan phương pháp: dữ liệu \eng{point-in-time} đi qua ba mô hình xếp hạng; ba tín hiệu được tầng danh mục kết hợp thành danh mục chịu phí; tín hiệu và danh mục được đánh giá ở Chương~\ref{ch:experiments}.}
+\label{fig:method-overview}
+\end{figure}
+
+\paragraph{Ba tín hiệu.} Ba mô hình dùng chung kiến trúc, hàm \eng{loss} và quy trình huấn luyện; chúng chỉ khác nhãn huấn luyện và nhãn chọn mô hình (Bảng~\ref{tab:method-signals}). Hai tín hiệu chia rủi ro được chọn theo lợi suất thô cùng kỳ hạn, vì danh mục kiếm tiền từ lợi suất thô. Khoảng \eng{purge} của mỗi mô hình suy ra từ kỳ hạn dài nhất trong hai nhãn của nó (mục~\ref{sec:method-training}).
+
+\begin{table}[htbp]\centering\small
+\caption{Ba mô hình xếp hạng và nhãn tương ứng (định nghĩa nhãn ở mục~\ref{sec:data-labels}).}
+\label{tab:method-signals}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Tín hiệu} & \textbf{Nhãn huấn luyện} & \textbf{Nhãn chọn mô hình} & \textbf{Kỳ hạn $h$} & \textbf{\eng{Purge} $P = h+1$} \\\midrule
+$s^{\text{raw}}_{1}$ & $y^{(1)}$ & $y^{(1)}$ & 1 & 2 \\
+$s^{\text{risk}}_{1}$ & $y^{(2)}$ & $y^{(1)}$ & 1 & 2 \\
+$s^{\text{risk}}_{5}$ & $y^{(3)}$ & $R^{(5)}$ & 5 & 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lý do kết hợp kỳ hạn một ngày và năm ngày.} Hai kỳ hạn bù trừ cho nhau giữa sức dự báo và \eng{turnover}. Tín hiệu một ngày nắm bắt các hiện tượng ngắn hạn như đảo chiều, nhưng thứ hạng thay đổi nhanh giữa các ngày nên phải giao dịch nhiều; tín hiệu năm ngày bền hơn nên giao dịch ít hơn. Gârleanu và Pedersen~\cite{GarleanuPedersen2013} chỉ ra rằng khi có chi phí giao dịch, danh mục tối ưu dịch dần về một danh mục mục tiêu, trong đó tín hiệu suy giảm chậm nhận trọng số lớn hơn. Tầng danh mục áp dụng nguyên lý này bằng cách pha trộn và làm mượt ba tín hiệu (mục~\ref{sec:method-cost-resilient}).
+
+% =====================================================================
+\section{Kiến trúc mô hình xếp hạng}\label{sec:method-architecture}
+
+Mô hình xếp hạng gồm năm khối nối tiếp: cổng thị trường, bộ mã hóa thời gian trên từng mã, bộ mã hóa \eng{cross-section} giữa các mã, đầu ra, và bước chuẩn hóa điểm theo ngày (Hình~\ref{fig:method-arch}). Thiết kế theo hướng của MASTER~\cite{Li2024MASTER}, kết hợp mô hình hóa theo thời gian với chú ý giữa các cổ phiếu có điều kiện theo thị trường. Khác với MASTER, thông tin thị trường đi vào qua một cổng trên đặc trưng thay vì thành \eng{token} (phần tử đầu vào của Transformer)\glossentry{token}{phần tử đầu vào của Transformer, ở đây là biểu diễn của một mã}.
+
+\begin{figure}[htbp]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=Stealth,font=\scriptsize,
+  blk/.style={draw,rounded corners,align=center,minimum height=1.0cm,text width=2.1cm,fill=blue!6},
+  io/.style={draw,align=center,minimum height=0.8cm,text width=1.9cm,fill=gray!10}]
+  % hàng trên: nhánh thời gian
+  \node[io] (x) at (0,0) {$\mathbf{X}_t$\\$K{\times}60{\times}34$};
+  \node[circle,draw,inner sep=1pt] (mul) at (1.75,0) {$\odot$};
+  \node[blk] (emb) at (3.55,0) {Tuyến tính\\$34 \to 64$ + GELU};
+  \node[blk] (lstm) at (6.15,0) {LSTM 2 lớp\\ẩn 64, \eng{dropout} 0{,}2};
+  \node[blk] (pool) at (8.75,0) {\eng{Attention pooling}\\$[\mathbf{h}_L;\, \mathbf{p}] \to 64$, LN};
+  \node[io] (e) at (11.25,0) {$\mathbf{e}_{i,t}$\\$K{\times}64$};
+  % cổng
+  \node[io] (q) at (0,2.0) {$\mathbf{q}_t \in \mathbb{R}^{28}$};
+  \node[blk,fill=orange!12,text width=3.3cm] (gate) at (3.2,2.0) {$F\cdot\softmax\!\big(\tfrac{\mathbf{W}_g\mathbf{q}_t+\mathbf{b}_g}{\tau_g}\big)$};
+  \draw[->] (q) -- (gate);
+  \draw[->] (gate.south) -- node[right]{$\bm{\psi}_t \in \mathbb{R}^{34}$} (1.75,0.25) -- (mul);
+  \draw[->] (x) -- (mul); \draw[->] (mul) -- (emb); \draw[->] (emb) -- (lstm); \draw[->] (lstm) -- (pool); \draw[->] (pool) -- (e);
+  % hàng dưới: cross-section
+  \node[blk,fill=green!8,text width=3.0cm] (tfm) at (9.6,-2.3) {Transformer 2 lớp, 4 \eng{head},\\\eng{pre-norm}, FFN 128,\\không \eng{positional encoding}};
+  \node[blk] (head) at (6.1,-2.3) {Đầu ra\\$[\mathbf{e};\mathbf{z}] \to 64 \to 1$};
+  \node[blk,fill=yellow!15] (cal) at (3.0,-2.3) {Chuẩn hóa z-score\\theo \eng{cross-section}};
+  \node[io] (s) at (0.4,-2.3) {$\hat{s}_{i,t}$\\$K$ điểm};
+  \node[io,text width=1.4cm] (m) at (12.4,-2.3) {mặt nạ\\$\mathbf{m}_t$};
+  \draw[->] (e.south) |- (tfm.east);
+  \draw[->] (m) -- (tfm);
+  \draw[->] (tfm) -- node[above]{$\mathbf{z}_{i,t}$} (head);
+  \draw[->] (e.south) ++(-0.4,0) -- ++(0,-0.95) -| node[pos=0.25,above]{nối tắt $\mathbf{e}_{i,t}$} (head.north);
+  \draw[->] (head) -- node[above]{$s_{i,t}$} (cal); \draw[->] (cal) -- (s);
+\end{tikzpicture}}%
+\caption[Kiến trúc mô hình xếp hạng]{Kiến trúc mô hình xếp hạng: cổng thị trường nhân trọng số vào 34 đặc trưng; LSTM và \eng{attention pooling} nén lịch sử của từng mã; Transformer theo \eng{cross-section} trao đổi thông tin giữa $K$ mã trong ngày; đầu ra nhận cả biểu diễn riêng $\mathbf{e}_{i,t}$ và biểu diễn ngữ cảnh $\mathbf{z}_{i,t}$.}
+\label{fig:method-arch}
+\end{figure}
+
+\paragraph{(1) Cổng thị trường.} Khối đầu tiên là cổng~\eqref{eq:bg-gate} của mục~\ref{sec:bg-market-gating}, với $F = 34$ đặc trưng, $\mathbf{q}_t \in \mathbb{R}^{28}$, $\mathbf{W}_g \in \mathbb{R}^{F \times 28}$ và nhiệt độ $\tau_g = 5$; trọng số $\bm{\psi}_t$ nhân vào mọi hàng $\ell = 1, \dots, L$ của cửa sổ, $\tilde{\mathbf{x}}_{i,t,\ell} = \bm{\psi}_t \odot \mathbf{x}_{i,t,\ell}$. Nhiệt độ này làm phép \eng{softmax}\glossentry{softmax}{hàm biến một vector số thực thành phân phối xác suất, tỷ lệ với hàm mũ của từng thành phần} mượt hơn, nên khi các logit còn nhỏ lúc khởi tạo, $\bm{\psi}_t$ gần vector toàn số 1 và mô hình xuất phát gần với phiên bản không có cổng.
+
+\paragraph{(2) Bộ mã hóa thời gian.} Mỗi hàng của cửa sổ được chiếu lên không gian ẩn $H = 64$ chiều, rồi đi qua mạng LSTM hai lớp với \eng{dropout}\glossentry{dropout}{kỹ thuật điều chuẩn tắt ngẫu nhiên một phần nơ-ron khi huấn luyện} $0{,}2$ giữa hai lớp:
+\begin{equation}
+  \mathbf{u}_{\ell} = \GELU\big(\mathbf{W}_e \tilde{\mathbf{x}}_{i,t,\ell} + \mathbf{b}_e\big), \qquad
+  [\mathbf{h}_1, \dots, \mathbf{h}_L] = \mathrm{LSTM}(\mathbf{u}_1, \dots, \mathbf{u}_L).
+  \label{eq:method-lstm}
+\end{equation}
+Mọi mã của mọi ngày trong lô chạy như các chuỗi độc lập, nên dùng chung một bộ trọng số LSTM. Trạng thái ẩn cuối $\mathbf{h}_L$ đóng vai trò truy vấn của \eng{attention pooling}~\eqref{eq:bg-attn-pool}, cho \eng{embedding} theo thời gian $\mathbf{e}_{i,t} \in \mathbb{R}^{H}$ của mã $i$, kết hợp trạng thái cuối với một bản tóm tắt có chọn lọc của 60 phiên.
+
+\paragraph{(3) Bộ mã hóa cross-section.} Các vector $\mathbf{e}_{i,t}$ của $K$ vị trí trong cùng ngày tạo thành dãy \eng{token} $\mathbf{E}_t \in \mathbb{R}^{K \times H}$, đi qua hai lớp mã hóa Transformer~\cite{Vaswani2017} (mục~\ref{sec:bg-self-attention}). Mỗi lớp có dạng \eng{pre-norm}\glossentry{pre-norm}{cách đặt chuẩn hóa theo lớp trước mỗi khối con của Transformer}, tức chuẩn hóa theo lớp đặt trước mỗi khối con. Mỗi lớp gồm 4 \eng{head}\glossentry{head}{một nhánh chú ý độc lập trong cơ chế chú ý nhiều đầu} (nhánh chú ý độc lập) và mạng truyền thẳng $2H = 128$ chiều với GELU và \eng{dropout} $0{,}2$; sau hai lớp là một lớp chuẩn hóa cuối:
+\begin{equation}
+  \mathbf{Z}_t = \LN\big(\mathrm{TFM}(\mathbf{E}_t;\ \neg\mathbf{m}_t)\big), \qquad \mathbf{z}_{i,t} \in \mathbb{R}^{H}.
+  \label{eq:method-tfm}
+\end{equation}
+Bộ mã hóa \emph{không có} \eng{positional encoding}. Mặt nạ $\neg\mathbf{m}_t$ đánh dấu các vị trí bị che là khóa đệm, nên một mã hợp lệ không bao giờ lấy thông tin từ vị trí trống hay từ mã có cửa sổ thiếu dữ liệu.
+
+\paragraph{(4) Đầu ra.} Biểu diễn riêng $\mathbf{e}_{i,t}$ (lịch sử của chính mã) và biểu diễn ngữ cảnh $\mathbf{z}_{i,t}$ (mã đó trong tương quan với các mã khác) được nối lại:
+\begin{equation}
+  s_{i,t} = \mathbf{w}_2^\top \,\mathrm{Dropout}\Big(\GELU\big(\mathbf{W}_1 [\mathbf{e}_{i,t};\ \mathbf{z}_{i,t}] + \mathbf{b}_1\big)\Big) + b_2,
+  \label{eq:method-head}
+\end{equation}
+với $\mathbf{W}_1 \in \mathbb{R}^{H \times 2H}$; vị trí bị che nhận $s_{i,t} = 0$. Đường nối tắt từ $\mathbf{e}_{i,t}$ cho phép đầu ra tiếp tục dùng thông tin riêng của từng mã khi tín hiệu từ cơ chế chú ý yếu.
+
+\paragraph{(5) Chuẩn hóa điểm theo cross-section.} Hàm \eng{loss} tương quan ở mục~\ref{sec:method-training} không ràng buộc thang đo của điểm, nên thang đo có thể khác nhau giữa các \eng{fold}. Điểm trên tập kiểm tra được chuẩn hóa z-score theo từng ngày trên các vị trí hợp lệ $\mathcal{V}_t$, với độ lệch chuẩn tổng thể:
+\begin{equation}
+  \hat{s}_{i,t} = \frac{s_{i,t} - \bar{s}_t}{\sqrt{\Var_t(s) + 10^{-8}}}, \qquad i \in \mathcal{V}_t.
+  \label{eq:method-zscore}
+\end{equation}
+Bước này đưa điểm của 14 \eng{fold} về cùng một thang trước khi nối các đoạn kiểm tra thành một chuỗi \eng{out-of-sample} liên tục, và cho tầng danh mục một đại lượng có ý nghĩa về độ lớn chứ không chỉ về thứ tự. Khi huấn luyện với nhiều \eng{seed}, điểm chuẩn hóa của các \eng{seed} được lấy trung bình.
+
+\paragraph{Tính \eng{permutation-equivariant}.} Toàn bộ mô hình giữ tính chất của Mệnh đề~\ref{prop:bg-equivariance}, vì từng khối giữ tính chất đó. Cổng nhân cùng một vector vào mọi vị trí; khối (2) và khối (4) áp dụng cùng một hàm lên từng vị trí; khối (3) là \eng{self-attention} không có \eng{positional encoding}; trung bình và phương sai trong~\eqref{eq:method-zscore} là hàm đối xứng của tập điểm. Do đó, với mọi ma trận hoán vị $\mathbf{\Pi}$ tác động lên chiều vị trí, vector điểm thỏa $f(\mathbf{\Pi}\mathbf{X}, \mathbf{\Pi}\mathbf{m}, \mathbf{q}) = \mathbf{\Pi} f(\mathbf{X}, \mathbf{m}, \mathbf{q})$. Hệ quả là một mã đổi vị trí giữa hai lần làm mới \eng{universe} (mục~\ref{sec:data-universe}) không làm đổi điểm của nó. Mô hình cũng không dùng \eng{embedding} định danh mã, vì \eng{embedding} như vậy cho phép ghi nhớ từng mã (mục~\ref{sec:bg-self-attention}) và không tổng quát hóa sang mã mới. Bảng~\ref{tab:method-hparams} tổng hợp siêu tham số của kiến trúc và của quá trình huấn luyện ở mục~\ref{sec:method-training}.
+
+\begin{table}[htbp]\centering\small
+\caption{Siêu tham số của mô hình và của quá trình huấn luyện (đơn vị thời gian: hàng của lịch giao dịch).}
+\label{tab:method-hparams}
+\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{\hspace{0.6cm}}ll@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Dữ liệu và mô hình}} & \multicolumn{2}{l@{}}{\textbf{Huấn luyện}} \\\midrule
+Số vị trí $K$ & 1000 & Bộ tối ưu & AdamW \\
+Cửa sổ $L$ / số đặc trưng $F$ & 60 / 34 & Tốc độ học / suy giảm trọng số & $3 \cdot 10^{-4}$ / $10^{-4}$ \\
+Trạng thái thị trường / nhiệt độ $\tau_g$ & 28 / 5 & Lô & 16 ngày \\
+Chiều ẩn $H$ & 64 & Số \eng{epoch} tối đa / dừng sớm & 20 / 4 \\
+LSTM & 2 lớp & Giảm tốc độ học & $\times 0{,}5$ sau 2 \eng{epoch}, $\ge 10^{-5}$ \\
+Transformer & 2 lớp, 4 \eng{head} & Cắt chuẩn gradient & 1{,}0 \\
+Mạng truyền thẳng / \eng{dropout} & 128 / 0{,}2 & Nhiệt độ \eng{soft ranking} $\tau$ & 0{,}1 \\
+Số mã tối thiểu mỗi ngày & 20 & Chu kỳ bán rã trọng số thời gian & 1500 \\
+Mặt nạ: số hàng thiếu tối đa & 2 & \eng{Purge} / \eng{embargo} / kiểm định & 2 hoặc 6 / 5 / 400 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% =====================================================================
+\section{Huấn luyện và lựa chọn mô hình}\label{sec:method-training}
+
+Mô hình được huấn luyện trực tiếp cho mục tiêu xếp hạng bằng một xấp xỉ khả vi của tương quan Spearman. \eng{Epoch} được chọn theo chất lượng xếp hạng trên toàn bộ \eng{cross-section} lẫn hai đuôi, và kết quả được kiểm chứng bằng \eng{walk-forward} 14 \eng{fold} có \eng{purge} và \eng{embargo}. Mọi \eng{loss} và độ đo được tính trong từng ngày rồi mới lấy trung bình, không bao giờ gộp các mã của nhiều ngày vào một phép tính. Nếu gộp, mô hình có thể giảm \eng{loss} bằng cách đoán ngày nào cả thị trường tăng, tức là học một tương quan theo thời gian thay vì học xếp hạng các mã trong cùng một ngày.
+
+\paragraph{Hàm \eng{loss} Spearman dựa trên \eng{soft ranking}.} Mô hình được huấn luyện bằng hàm \eng{loss} Spearman~\eqref{eq:bg-spearman-loss} trên hạng mềm~\eqref{eq:bg-soft-rank} của mục~\ref{sec:bg-ltr}, với nhiệt độ $\tau = 0{,}1$. Tại ngày $t$, tập hợp lệ $\mathcal{V}_t$ gồm $n_t$ mã có điểm và có nhãn; điểm được chuẩn hóa trên $\mathcal{V}_t$ bằng phương sai mẫu cộng $10^{-8}$ trước khi tính hạng mềm, còn phía nhãn dùng hạng cứng. \eng{Loss} của một lô là
+\begin{equation}
+  \mathcal{L} = \frac{\sum_{t} \omega_t\, \mathbb{1}[n_t \ge 20]\, \big(1 - \Corr(\tilde{\mathbf{r}}_t,\ \rk(\mathbf{y}_t))\big)}{\sum_{t} \omega_t\, \mathbb{1}[n_t \ge 20]},
+  \label{eq:method-loss}
+\end{equation}
+trong đó $\Corr$ là tương quan Pearson trên $\mathcal{V}_t$ và $\omega_t$ là trọng số thời gian~\eqref{eq:method-decay}; một ngày có ít hơn 20 mã hợp lệ không được tính. Vì tương quan Pearson giữa hai vector hạng chính là tương quan Spearman, $1 - \mathcal{L}$ là xấp xỉ trơn của \ac{IC} trung bình có trọng số, đúng độ đo dùng để đánh giá tín hiệu.
+
+\paragraph{Trọng số suy giảm theo thời gian.} Cấu trúc thị trường thay đổi theo thời gian, nên dữ liệu gần hiện tại phản ánh mối quan hệ hiện hành sát hơn. Trong mỗi \eng{fold}, ngày huấn luyện $t$ nhận trọng số
+\begin{equation}
+  \omega_t = 0{,}5^{(t_{\text{last}} - t)/1500},
+  \label{eq:method-decay}
+\end{equation}
+với $t_{\text{last}}$ là hàng huấn luyện cuối của \eng{fold}. Chu kỳ bán rã 1.500 hàng tương ứng khoảng sáu năm giao dịch: dữ liệu cách sáu năm có trọng số 0,5, cách mười hai năm có trọng số 0,25. Ngày kiểm định và ngày kiểm tra không có trọng số.
+
+\paragraph{Tối ưu và dừng sớm.} Mô hình được tối ưu bằng AdamW~\cite{LoshchilovHutter2019} với tốc độ học (learning rate)\glossentry{learning rate}{tốc độ học}, suy giảm trọng số (weight decay)\glossentry{weight decay}{suy giảm trọng số}, cắt chuẩn gradient, giảm tốc độ học khi điểm kiểm định không cải thiện và dừng sớm (early stopping)\glossentry{early stopping}{dừng sớm}; giá trị cụ thể ở Bảng~\ref{tab:method-hparams}. Thứ tự các ngày huấn luyện chỉ được xáo trộn bên trong \eng{fold}, không qua ranh giới thời gian. Trọng số của \eng{epoch} tốt nhất được giữ lại; cấu hình chính dùng một \eng{seed}.
+
+\paragraph{Chọn epoch theo IC và IC đuôi.} Sau mỗi \eng{epoch}, mô hình được chấm trên các ngày kiểm định theo nhãn chọn mô hình của Bảng~\ref{tab:method-signals}:
+\begin{equation}
+  \mathrm{ValScore} = \overline{\mathrm{IC}} + 0{,}5 \cdot \overline{\mathrm{TailIC}}_{5\%}.
+  \label{eq:method-valscore}
+\end{equation}
+Trong đó $\mathrm{IC}_t$ là \ac{IC} hạng~\eqref{eq:bg-rank-ic} của ngày $t$, chỉ tính khi có ít nhất 20 mã. $\mathrm{TailIC}_t$ là IC đuôi (mục~\ref{sec:bg-signal-oos}) với ngưỡng $q = 5\%$, tức tương quan hạng tính riêng trên các mã có phân vị dự báo $(\text{hạng} + 0{,}5)/n \ge 0{,}95$ hoặc $\le 0{,}05$. Một ngày chỉ được tính khi có ít nhất 20 mã hợp lệ và ít nhất 6 mã ở hai đuôi. Mỗi trung bình nhận giá trị $-1$ khi không có ngày nào đủ điều kiện. \eng{Epoch} có $\mathrm{ValScore}$ cao nhất được chọn. IC đuôi được thêm vì danh mục chỉ giao dịch hai đuôi của bảng xếp hạng (mục~\ref{sec:method-base-portfolio}). Một mô hình xếp đúng phần giữa nhưng sai hai đuôi có IC toàn cục chấp nhận được nhưng ít giá trị kinh tế.
+
+\paragraph{Walk-forward 14 fold.} Giai đoạn kiểm tra từ 01/01/2010 tới 31/12/2024 được chia thành 14 khối liên tiếp có số ngày quyết định gần bằng nhau, mỗi khối dài xấp xỉ $15/14$ năm; các \eng{fold} đầu nhận phần dư. Ba tập của mỗi \eng{fold} được xác định theo~\eqref{eq:bg-wf-split} và Hình~\ref{fig:bg-purge-embargo}, với độ dài đếm theo vị trí trong dãy ngày quyết định chứ không theo ngày lịch. Các tham số là $V = 400$ ngày kiểm định, \eng{embargo} $E = 5$ và \eng{purge} $P = h_{\max} + 1$, với $h_{\max}$ là kỳ hạn dài nhất trong hai nhãn của mô hình. Do đó $P = 2$ cho hai tín hiệu một ngày và $P = 6$ cho tín hiệu năm ngày. Tập huấn luyện mở rộng dần từ ngày quyết định đầu tiên, nên các \eng{fold} sau học trên nhiều dữ liệu hơn. Các đoạn kiểm tra nối tiếp nhau thành một chuỗi \eng{out-of-sample} liên tục 2010--2024, trong đó mỗi điểm do một mô hình chưa từng thấy dữ liệu của ngày đó tạo ra.
+
+Đầu ra của quá trình huấn luyện là điểm đã chuẩn hóa~\eqref{eq:method-zscore} của mọi vị trí hợp lệ trong giai đoạn kiểm tra, kèm nhãn lợi suất một ngày của ngày đó và số \eng{fold}, cùng trọng số cổng $\bm{\psi}_t$ của từng ngày để phân tích. Tầng danh mục chỉ đọc đầu ra này.
+
+% =====================================================================
+\section{Xây dựng danh mục chịu phí}\label{sec:method-portfolio}
+
+Tầng danh mục biến ba tín hiệu $s^{\text{raw}}_{1}, s^{\text{risk}}_{1}, s^{\text{risk}}_{5}$ thành trọng số $\mathbf{w}_t$, với mục tiêu tối đa hóa tỷ số Sharpe ròng sau chi phí và kiểm soát \eng{drawdown}. Tầng này đi từ đơn giản tới phức tạp: danh mục cơ sở (mục~\ref{sec:method-base-portfolio}), chiến lược \eng{cost-resilient}, tức bền vững trước chi phí,\glossentry{cost-resilient}{bền vững trước chi phí} (mục~\ref{sec:method-cost-resilient}), và tối ưu theo nhân tố rủi ro (mục~\ref{sec:method-factor-opt}). Mọi danh mục đi qua cùng một bộ mô phỏng giao dịch (mục~\ref{sec:method-simulation}). Trọng số $\mathbf{w}_t$ chỉ dùng điểm của ngày $t$ và lợi suất đến phiên $t-1$; các bộ phân bổ ước lượng trên lợi suất đến phiên $t - P$ với $P = 6$. Hai trăm năm mươi hai hàng đầu của giai đoạn kiểm tra (khoảng năm 2010) chỉ dùng để làm nóng các ước lượng; mọi thống kê được báo cáo từ hàng thứ 252 (khoảng ngày 03/01/2011) tới 31/12/2024.
+
+Các hằng số của tầng danh mục chia danh mục thành hai nhóm, và hai nhóm này được báo cáo tách riêng ở Chương~\ref{ch:experiments}.
+
+\begin{definition}\label{def:method-config-groups}
+Một cấu hình danh mục là \emph{cấu hình định trước} nếu mọi hằng số của nó (ngưỡng, tham số làm mượt, chi phí phạt, thành viên tổ hợp, giới hạn tỷ trọng) được cố định mà không tham khảo kết quả trên giai đoạn kiểm tra 2011--2024, hoặc được ước lượng nhân quả bên trong \eng{walk-forward}. Một cấu hình là \emph{cấu hình có hằng số chọn trên giai đoạn kiểm tra} nếu ít nhất một hằng số của nó được chọn sau khi quan sát kết quả trên chính giai đoạn đó.
+\end{definition}
+
+Cả hai nhóm đều không đọc dữ liệu tương lai trong lúc chạy, vì mọi hằng số được cố định trước khi chạy. Tuy nhiên, thống kê \eng{out-of-sample} của nhóm thứ hai lạc quan, vì việc chọn hằng số đã dùng thông tin của giai đoạn kiểm tra~\cite{Bailey2014,Bailey2017}. Theo định nghĩa này, 24 danh mục cơ sở và tổ hợp đồng tỷ trọng của chúng thuộc nhóm thứ nhất; phần lớn các chiến lược ở mục~\ref{sec:method-cost-resilient} và~\ref{sec:method-factor-opt} thuộc nhóm thứ hai. Mục~\ref{sec:exp-setup} trình bày chi tiết cách phân nhóm từng chiến lược.
+
+% ---------------------------------------------------------------------
+\subsection{Danh mục cơ sở}\label{sec:method-base-portfolio}
+
+Danh mục cơ sở là danh mục \eng{long--short} trung tính tiền~\eqref{eq:bg-dollar-neutral}: chân mua có tổng tỷ trọng $+1$, chân bán khống có tổng tỷ trọng $-1$, nên đòn bẩy gộp (gross exposure)\glossentry{gross exposure}{đòn bẩy gộp: tổng trị tuyệt đối các tỷ trọng} $\sum_i |w_{i,t}| = 2$, trên quy mô vốn danh nghĩa 20 triệu USD. Tám quy tắc xây dựng áp dụng lên điểm của từng tín hiệu trong ba tín hiệu cho ra $8 \times 3 = 24$ danh mục ứng viên.
+
+\paragraph{Đầu vào.} Ngày $t$ được giữ khi tín hiệu $s^{\text{raw}}_{1}$ có ít nhất 20 điểm; mọi hàng có điểm được giữ, kể cả khi lợi suất của ngày đó bị thiếu (lợi suất thiếu được tính bằng 0). Điều kiện chỉ dựa trên điểm bảo đảm \eng{cross-section} tại $t$ không phụ thuộc vào kết quả xảy ra tại $t$. Mức rủi ro $\sigma_{i,t}$ lấy theo~\eqref{eq:data-sigma}; ô thiếu nhận trung vị của hàng trong ngày, sau đó là 0,02, và kết quả có sàn 0,005. Beta $\beta_{i,t}$ là beta 60 phiên~\eqref{eq:data-beta} của hàng $t-1$. Giá trị giao dịch bình quân $\mathrm{ADV}_{i,t} = \max\big(\exp(\clip(g_{i,t-1}, 0, 28)) - 1,\ 10^6\big)$, với $g$ là log giá trị giao dịch 20 phiên. Phân ngành là mã SIC có hiệu lực tại từng ngày, ánh xạ về 12 ngành.
+
+\paragraph{Hai phép toán dùng chung.} Phép chuẩn hóa hai chân biến một vector điểm có dấu thành danh mục trung tính tiền:
+\begin{equation}
+  w_{i,t} = \frac{w^+_{i,t}}{\sum_j w^+_{j,t}} - \frac{w^-_{i,t}}{\sum_j w^-_{j,t}}, \qquad
+  w^+ = \max(w, 0),\ w^- = \max(-w, 0),
+  \label{eq:method-renorm}
+\end{equation}
+và đặt cả hàng bằng 0 nếu một trong hai chân rỗng. Phép trung hòa beta loại phụ thuộc tuyến tính của điểm vào beta trễ theo~\eqref{eq:bg-beta-neutral-score}, trên các mã có điểm và beta hữu hạn (ít nhất 20 mã, nếu không thì giữ nguyên).
+
+\paragraph{Tám quy tắc.} Gọi $p_{i,t}$ là phân vị hạng của điểm trong ngày (giá trị trùng nhận hạng trung bình). Bảng~\ref{tab:method-rules} mô tả tám quy tắc. Các quy tắc có vùng đệm dùng cơ chế trễ: một mã vào chân mua khi $p > 0{,}9$ và ở lại khi $p > 0{,}8$; vào chân bán khi $p \le 0{,}1$ và ở lại khi $p \le 0{,}2$. Vùng đệm giảm giao dịch ở các mã dao động quanh ngưỡng, cùng ý tưởng với vùng đệm của \eng{universe}. Mỗi chân của quy tắc có vùng đệm được chuẩn hóa riêng về tổng 1, nên một ngày có thể chỉ có một chân; một mã không có điểm trong ngày được coi là $p = 0{,}5$ và rời cả hai chân.
+
+\begin{table}[htbp]\centering\small
+\caption{Tám quy tắc xây dựng danh mục cơ sở, áp dụng cho từng tín hiệu.}
+\label{tab:method-rules}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{4.3cm}X@{}}
+\toprule
+\textbf{\#} & \textbf{Quy tắc} & \textbf{Cách xây dựng} \\\midrule
+1 & Theo hạng & $w \propto \rk(s_{i,t}) - \overline{\rk}_t$, rồi chuẩn hóa hai chân~\eqref{eq:method-renorm} \\
+2 & Thập phân vị & $+1$ nếu $p > 0{,}9$, $-1$ nếu $p \le 0{,}1$, đồng tỷ trọng, chuẩn hóa hai chân \\
+3 & Thập phân vị, nghịch đảo biến động & quy tắc 2 nhân $1/\sigma_{i,t}$, chuẩn hóa hai chân \\
+4 & Vùng đệm 10/20 & vào ở 10\%, ra ở 20\% mỗi đầu, đồng tỷ trọng, mỗi chân tổng 1 \\
+5 & Vùng đệm 10/20, nghịch đảo biến động & quy tắc 4 với tỷ trọng $\propto 1/\sigma_{i,t}$ \\
+6 & Trung hòa beta, vùng đệm, nghịch đảo biến động & quy tắc 5 trên điểm đã trung hòa beta~\eqref{eq:bg-beta-neutral-score} \\
+7 & Thập phân vị, giữ 5 ngày & quy tắc 2 giữ theo 5 lớp gối đầu \\
+8 & Thập phân vị, nghịch đảo biến động, giữ 5 ngày & quy tắc 3 giữ theo 5 lớp gối đầu \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lớp gối đầu.} Quy tắc 7 và 8 giữ $J = 5$ lớp danh mục gối đầu (overlapping tranches)\glossentry{overlapping tranches}{lớp gối đầu: các phần danh mục lập ở các ngày khác nhau và nắm giữ chồng lấn} $\mathbf{T}^{(0)}, \dots, \mathbf{T}^{(4)}$, tương tự các danh mục giữ chồng lấn của Jegadeesh và Titman~\cite{JegadeeshTitman1993}. Mỗi ngày, mọi lớp trôi theo lợi suất của ngày trước, lớp $k^* = t \bmod 5$ được thay bằng danh mục mục tiêu của ngày, và danh mục nắm giữ là trung bình các lớp:
+\begin{equation}
+  \mathbf{T}^{(k)}_t = \frac{\mathbf{T}^{(k)}_{t-1} \odot (\mathbf{1} + \mathbf{R}_{t-1})}{\max\big(1 + \langle \mathbf{T}^{(k)}_{t-1}, \mathbf{R}_{t-1} \rangle,\ 0{,}25\big)}, \qquad
+  \mathbf{w}_t = \mathrm{renorm}\Big(\frac{1}{\min(t+1, J)} \sum_{k < \min(t+1, J)} \mathbf{T}^{(k)}_t\Big).
+  \label{eq:method-hold}
+\end{equation}
+Mỗi ngày chỉ một phần năm danh mục được làm mới, nên \eng{turnover} giảm khoảng năm lần so với quy tắc gốc, đổi lại tín hiệu trung bình được dùng trễ hơn.
+
+\paragraph{Danh mục \eng{benchmark}.} Danh mục \eng{benchmark} là danh mục đồng tỷ trọng Russell 1000: mỗi ngày, lợi suất của nó là trung bình đồng trọng số lợi suất của các mã mà tín hiệu $s^{\text{raw}}_{1}$ chấm điểm trong ngày đó. Danh mục này chỉ có chân mua, đòn bẩy gộp 1 và không tính chi phí; nó không trùng với chỉ số Russell 1000 có trọng số theo vốn hóa.
+
+% ---------------------------------------------------------------------
+\subsection{Chiến lược cost-resilient}\label{sec:method-cost-resilient}
+
+Chiến lược \eng{cost-resilient} nhắm vào đại lượng quyết định mức suy giảm do phí: \eng{alpha} trên một đơn vị \eng{turnover}. Gọi $\mathrm{TO}$ là \eng{turnover} một chiều trung bình mỗi ngày (tỷ lệ giá trị danh mục được giao dịch) và $\sigma_{\text{ann}}$ là biến động quy năm của lợi suất danh mục. Một chi phí tuyến tính $c$ \ac{bps} mỗi chiều tốn $2\,\mathrm{TO}\,c \cdot 10^{-4}$ mỗi ngày, nên Sharpe quy năm giảm $\kappa$ trên mỗi \ac{bps}:
+\begin{equation}
+  \kappa = \frac{252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO}}{\sigma_{\text{ann}}} \approx 0{,}0504\, \frac{\mathrm{TO}}{\sigma_{\text{ann}}}.
+  \label{eq:method-kappa}
+\end{equation}
+Tỷ số $\mathrm{TO}/\sigma_{\text{ann}}$ không đổi khi thay đổi đòn bẩy, nên giảm đòn bẩy không cải thiện Sharpe ròng. Chỉ có tăng \eng{alpha} trên mỗi đơn vị \eng{turnover} mới giảm được $\kappa$; bốn thành phần (a)--(d) dưới đây phục vụ mục đích đó.
+
+\paragraph{(a) Làm mượt và pha trộn tín hiệu.} Điểm của mỗi tín hiệu được chuẩn hóa z-score trong ngày (độ lệch chuẩn mẫu, cắt ở $\pm 3$), ký hiệu $z^{\text{raw}}_1, z^{\text{risk}}_1, z^{\text{risk}}_5$. Hai bộ lọc nhân quả làm mượt điểm của từng mã theo thời gian. Bộ lọc \ac{EMA} $\mathrm{EMA}_3$ dùng hệ số $2/(3+1) = 0{,}5$ và khởi động lại từ giá trị thô sau mỗi ngày thiếu. Bộ lọc Kalman vô hướng~\cite{Kalman1960} coi điểm là quan sát có nhiễu đơn vị của một \eng{alpha} ẩn theo quá trình tự hồi quy bậc một:
+\begin{equation}
+  x_{i,t} = \phi_t x_{i,t-1} + \eta_{i,t}, \qquad
+  z_{i,t} = x_{i,t} + \epsilon_{i,t}, \qquad
+  \frac{\Var(\eta)}{\Var(\epsilon)} = q,
+  \label{eq:method-kalman-model}
+\end{equation}
+với bước dự báo và cập nhật chuẩn
+\begin{equation}
+\begin{aligned}
+  P^{-}_{i,t} &= \phi_t^2 P_{i,t-1} + q, &
+  K_{i,t} &= \frac{P^{-}_{i,t}}{P^{-}_{i,t} + 1}, \\
+  \hat{x}_{i,t} &= \phi_t \hat{x}_{i,t-1} + K_{i,t}\big(z_{i,t} - \phi_t \hat{x}_{i,t-1}\big), &
+  P_{i,t} &= (1 - K_{i,t}) P^{-}_{i,t}.
+\end{aligned}
+  \label{eq:method-kalman}
+\end{equation}
+Một mã mới hoặc quay lại bắt đầu từ chính giá trị quan sát với phương sai 0,5. Tỷ số $q$ bằng 0,30 cho hai tín hiệu một ngày và 0,25 cho tín hiệu năm ngày. Hệ số $\phi_t$ thích nghi theo độ bền của tín hiệu. Từ ngày thứ ba, $\phi_t$ là trung bình của tối đa 63 tự tương quan bậc một theo \eng{cross-section} gần nhất của điểm, rồi cắt trong $[0{,}50;\ 0{,}95]$. Mỗi tự tương quan cắt trong $[0{,}25;\ 0{,}96]$ và chỉ tính khi có ít nhất 30 mã chung. Giá trị ban đầu là 0,88 (0,92 cho tín hiệu năm ngày). Các tín hiệu pha trộn chính đặt trọng số lớn nhất lên tín hiệu năm ngày, theo nguyên lý ở mục~\ref{sec:method-overview}:
+\begin{equation}
+\begin{aligned}
+  z^{\text{EMA}} &= 0{,}50\, z^{\text{risk}}_5 + 0{,}35\, \mathrm{EMA}_3\big(z^{\text{risk}}_1\big) + 0{,}15\, \mathrm{EMA}_3\big(z^{\text{raw}}_1\big), \\
+  z^{\text{Kal}} &= 0{,}50\, z^{\text{risk}}_5 + 0{,}35\, \mathrm{Kal}\big(z^{\text{risk}}_1\big) + 0{,}15\, \mathrm{Kal}\big(z^{\text{raw}}_1\big),
+\end{aligned}
+  \label{eq:method-blends}
+\end{equation}
+cùng tổ hợp đồng trọng số $z^{\text{EW}} = (z^{\text{raw}}_1 + z^{\text{risk}}_1 + z^{\text{risk}}_5)/3$ và tổ hợp hai tín hiệu $0{,}60\, z^{\text{risk}}_5 + 0{,}40\, \mathrm{EMA}_3(z^{\text{risk}}_1)$.
+
+\paragraph{(b) Tối ưu phạt L1 có vùng chết ở đuôi.} Mỗi ngày, trên các mã có điểm hữu hạn và xuất phát từ danh mục trôi (drifted portfolio)\glossentry{drifted portfolio}{danh mục trôi: danh mục hôm trước sau khi tỷ trọng thay đổi theo giá} $\mathbf{w}^{\text{d}}_t$ của~\eqref{eq:bg-drift}, đề tài giải bài toán lồi
+\begin{equation}
+\begin{aligned}
+  \min_{\mathbf{w}, \mathbf{z}}\quad & -\bm{\alpha}_t^\top \mathbf{w} + \frac{\gamma_t}{2} \sum_i \sigma_{i,t}^2 w_i^2 + \lambda_1 \big\lVert \mathbf{z} - \mathbf{w}^{\text{d}}_t \big\rVert_1 \\
+  \text{với}\quad & \mathbf{C}_t \mathbf{w} = \mathbf{0}, \quad \mathbf{w} = \mathbf{z}, \quad |z_i| \le 0{,}025, \\
+  & \big|z_i - w^{\text{d}}_{i,t}\big| \le \frac{0{,}05\, \mathrm{ADV}_{i,t}}{20 \cdot 10^6}, \quad \lVert \mathbf{z} \rVert_1 \le 2{,}0.
+\end{aligned}
+\label{eq:method-admm-l1}
+\end{equation}
+\emph{\eng{Alpha} có vùng chết (deadzone)\glossentry{deadzone}{vùng chết: khoảng giá trị quanh 0 bị đặt về 0}} được tính theo ba bước. Điểm của ngày được chuẩn hóa thành $z_i$ (độ lệch chuẩn tổng thể); $\mathrm{ts}_i = \operatorname{sign}(z_i) \max(|z_i| - 0{,}80,\ 0)$ được chuẩn hóa lại; cuối cùng $\alpha_i = 0{,}025\, \sigma_i\, \mathrm{ts}_i$ với $\sigma$ cắt trong $[0{,}005;\ 0{,}20]$. Vùng chết 0,80 bỏ phần giữa của bảng xếp hạng, nơi tín hiệu yếu nhất. \emph{Hệ số rủi ro} $\gamma_t = \max\big(0{,}025 \sum_i |\mathrm{ts}_i|/\sigma_i \,/\, 1{,}80,\ 1\big)$ được hiệu chỉnh để danh mục không ràng buộc có đòn bẩy gộp 1,80. Nhờ đó $\lambda_1 = c_{\text{L1}}/10^4$ mang đúng đơn vị chi phí, với $c_{\text{L1}}$ tính bằng \ac{bps}. \emph{Ràng buộc trung hòa} $\mathbf{C}_t \mathbf{w} = \mathbf{0}$ gồm một hàng tiền cho mỗi ngành có mặt trong ngày (trung hòa ngành, kéo theo trung tính tiền), một hàng beta đã trừ trung bình và một hàng z-score của $\sigma$ (trung hòa biến động). Hai ràng buộc hộp giới hạn tỷ trọng một mã ở 2,5\% và giao dịch một mã ở 5\% giá trị giao dịch bình quân.
+
+Bài toán~\eqref{eq:method-admm-l1} được giải bằng \ac{ADMM} theo lược đồ~\eqref{eq:bg-admm-w}--\eqref{eq:bg-admm-u}~\cite{Boyd2011}, với tham số phạt $\rho = \max\big(1{,}5\, \med_i(\gamma_t \sigma_i^2),\ 10^{-3}\big)$. Vì rủi ro có dạng đường chéo, bước cập nhật $\mathbf{w}$ là một hệ \ac{KKT} với $\mathbf{D} = \operatorname{diag}(\gamma_t \sigma^2) + \rho \mathbf{I}$, giải bằng phân tích Cholesky của $\mathbf{C}_t \mathbf{D}^{-1} \mathbf{C}_t^\top$. Bước cập nhật $\mathbf{z}$ dùng toán tử ngưỡng mềm quanh danh mục trôi, rồi cắt theo hai ràng buộc hộp và co tỷ lệ nếu đòn bẩy gộp vượt 2,0. Toán tử ngưỡng mềm tạo ra một vùng không giao dịch: mã nào có lợi ích điều chỉnh không vượt chi phí $\lambda_1$ thì giữ nguyên tỷ trọng trôi. Thuật toán chạy cố định 35 vòng lặp, không có tiêu chí hội tụ, để mọi lần chạy cho cùng kết quả. Ngày có ít hơn 20 điểm hữu hạn, hoặc có điểm gần như hằng (độ lệch chuẩn dưới $10^{-12}$), giữ nguyên danh mục trôi. Năm danh mục con dùng bài toán này với các cặp tín hiệu và chi phí phạt sau: $z^{\text{Kal}}$ với 4 \ac{bps}, $z^{\text{EMA}}$ với 3 \ac{bps}, $z^{\text{risk}}_5$ với 5 \ac{bps}, $z^{\text{EW}}$ với 4 \ac{bps} và tổ hợp hai tín hiệu với 4 \ac{bps}. Một biến thể bỏ vùng chết trên $z^{\text{EMA}}$ (4 \ac{bps}) đóng vai trò \eng{ablation}.
+
+\paragraph{(c) Tổ hợp hai tầng theo kỳ hạn và lớp phủ rủi ro.} Thành phần thứ ba kết hợp các danh mục cơ sở theo kỳ hạn. Tầng trong tổ hợp 16 danh mục một ngày thành một nhóm và 8 danh mục năm ngày thành nhóm còn lại; tầng ngoài tổ hợp hai nhóm. Cả hai tầng giải bài toán \ac{ERC}~\eqref{eq:bg-erc}~\cite{Maillard2010} thêm ràng buộc $a_k \le a_{\max}$, với $a_{\max} = 0{,}45$ ở tầng trong và $0{,}60$ ở tầng ngoài. Ma trận $\mathbf{\Sigma}$ là hiệp phương sai co rút Ledoit--Wolf~\cite{LedoitWolf2004} của lợi suất ròng các danh mục con, và trọng số được làm mượt theo trung bình hàm mũ hệ số 0,5. Trọng số được ước lượng lại mỗi 21 hàng trên lợi suất ròng đến hàng $t - 6$, theo cửa sổ mở rộng; trong 252 hàng làm nóng, các danh mục con nhận trọng số bằng nhau. Danh mục tổ hợp là danh mục gộp $\mathbf{w}_t = \sum_k a_{k,t} \mathbf{w}_{k,t}$, nên các giao dịch ngược chiều của các danh mục con triệt tiêu nhau trước khi ra thị trường. 
+
+Lớp phủ rủi ro (risk overlay)\glossentry{risk overlay}{lớp phủ rủi ro: bước co giãn và ràng buộc áp lên một danh mục đã có} nhân danh mục tổ hợp với ba hệ số tính từ lợi suất quá khứ của chính danh mục. Hệ số mục tiêu biến động nhắm 9\%/năm, cắt trong $[0{,}35;\ 1{,}35]$; hệ số hãm theo \eng{drawdown} bắt đầu giảm từ \eng{drawdown} 3,5\%, tối thiểu 0,45; hệ số theo \ac{CVaR} 5\% của 63 phiên gần nhất cắt trong $[0{,}5;\ 1]$~\cite{RockafellarUryasev2000}. Sau đó danh mục chịu các ràng buộc đầy đủ: tỷ trọng một mã tối đa 2,5\%, vị thế ròng mỗi ngành tối đa 15\%, beta danh mục $|\beta_p| \le 0{,}08$, đòn bẩy gộp tối đa 1,80 và giao dịch một mã tối đa 5\% giá trị giao dịch bình quân. Hai biến thể giảm \eng{turnover} được xây dựng trên tổ hợp này. Biến thể thứ nhất chỉ đổi hệ số lớp phủ khi hệ số mới lệch quá 10\% so với hiện tại, làm mượt hệ số bằng trung bình hàm mũ 0,30, rồi áp một vùng không giao dịch 8 \ac{bps}:
+\begin{equation}
+  \Delta w_{i,t} = \operatorname{sign}\big(w^{\text{tar}}_{i,t} - w^{\text{d}}_{i,t}\big)\, \max\big(\big|w^{\text{tar}}_{i,t} - w^{\text{d}}_{i,t}\big| - b,\ 0\big), \qquad b = 8 \cdot 10^{-4}.
+  \label{eq:method-ntb}
+\end{equation}
+Biến thể thứ hai chiếu danh mục mục tiêu lên tập ràng buộc với phạt L1 quanh danh mục trôi, $\min_{\mathbf{w}} \tfrac{1}{2}\lVert \mathbf{w} - \mathbf{w}^{\text{tar}}_t \rVert_2^2 + \lambda_1 \lVert \mathbf{w} - \mathbf{w}^{\text{d}}_t \rVert_1$, với $\lambda_1$ tương ứng 15 \ac{bps}. Tập ràng buộc gồm trung hòa ngành và beta, hộp 2,5\%, giới hạn giá trị giao dịch và đòn bẩy gộp 1,80. Bài toán được giải bằng \ac{ADMM} cố định 25 vòng lặp; ngày có ít hơn 15 mã hoạt động giữ nguyên danh mục trôi.
+
+\paragraph{(d) Tổ hợp ERC các danh mục con.} Thành phần cuối gom các danh mục con của (b) và (c) thành một tập ứng viên và tổ hợp chúng bằng \ac{ERC}~\eqref{eq:bg-erc}. Trọng số được ước lượng trên lợi suất ròng ở mức phí 5 \ac{bps}, theo cùng lịch \eng{walk-forward} (làm nóng 252 hàng, \eng{purge} 6, ước lượng lại mỗi 21 hàng). Bốn tổ hợp được xây dựng. Tổ hợp một tầng gồm các danh mục \ac{ADMM} và tổ hợp theo kỳ hạn. Tổ hợp hai tầng gom riêng nhóm \ac{ADMM} và nhóm tổ hợp theo kỳ hạn ở tầng trong, rồi cân bằng hai nhóm ở tầng ngoài. Tổ hợp thứ ba chỉ gồm các danh mục con có \eng{turnover} thấp. Tổ hợp hướng lợi suất là tổ hợp hai tầng nhân 1,5 lần, với tỷ trọng một mã tối đa 3\%, đòn bẩy gộp tối đa 2,40 và giới hạn giao dịch 5\% giá trị giao dịch bình quân. Ngoài ra, tầng này báo cáo hai danh mục đối chiếu: tổ hợp đồng tỷ trọng của 24 danh mục cơ sở (tỷ trọng một mã cắt ở 5\%), và lớp phủ chỉ có mục tiêu biến động trên tín hiệu pha trộn theo hạng của ba tín hiệu.
+
+% ---------------------------------------------------------------------
+\subsection{Tối ưu theo nhân tố rủi ro}\label{sec:method-factor-opt}
+
+Chiến lược tối ưu theo nhân tố rủi ro thay rủi ro đường chéo của bài toán~\eqref{eq:method-admm-l1} bằng một mô hình nhân tố ước lượng nhân quả, đặt mục tiêu biến động ngay trong bài toán tối ưu, và thêm ràng buộc trung hòa quy mô. Lý do là rủi ro đường chéo bỏ qua tương quan giữa các mã, nên một danh mục trung hòa ngành và beta vẫn có thể tập trung vào một nhân tố chung chưa được kiểm soát.
+
+\paragraph{Nhân tố EWMA-PCA nhân quả.} Từ hàng 252 trở đi, và lặp lại mỗi 21 hàng, các nhân tố được ước lượng lại trên lợi suất của 252 hàng $[t-252, t)$, nên hàng cuối được dùng là phiên $t-1$. Lợi suất thiếu được đặt bằng 0 và cắt ở $\pm 0{,}25$. Mỗi hàng có tuổi $a = 0, \dots, 251$ nhận trọng số $\omega_a \propto 2^{-a/126}$ (chu kỳ bán rã 126 hàng, chuẩn hóa tổng bằng 1). Sau khi trừ trung bình có trọng số $\bm{\mu}$, phép phân tích giá trị kỳ dị của $(\mathbf{R} - \bm{\mu})\sqrt{\bm{\omega}}$ cho ma trận tải $\mathbf{V}$ và giá trị riêng $\lambda_j = s_j^2$ của $k$ nhân tố đầu, theo tinh thần \ac{PCA} có trọng số \ac{EWMA}. Ma trận hiệp phương sai của bài toán là
+\begin{equation}
+  \bm{\Sigma}_t = f\, \operatorname{diag}(\bm{\sigma}_t^2) + \mathbf{U}\mathbf{U}^\top, \qquad
+  \mathbf{U} = \mathbf{V}_{:,1:k} \operatorname{diag}\big(\sqrt{m\, \lambda_{1:k}}\big),
+  \label{eq:method-pca-cov}
+\end{equation}
+trong đó $f$ là tỷ phần rủi ro riêng và $m$ là hệ số nhân của rủi ro nhân tố. Trước hàng 252 chưa có nhân tố và rủi ro chỉ là phần đường chéo.
+
+\paragraph{Bài toán tối ưu.} Bài toán giữ cấu trúc của~\eqref{eq:method-admm-l1}, với ba thay đổi:
+\begin{equation}
+\begin{aligned}
+  \min_{\mathbf{w}, \mathbf{z}}\quad & -\bm{\alpha}_t^\top \mathbf{w} + \frac{\gamma_t}{2}\, \mathbf{w}^\top \bm{\Sigma}_t \mathbf{w} + \lambda_1 \big\lVert \mathbf{z} - \mathbf{w}^{\text{d}}_t \big\rVert_1 \\
+  \text{với}\quad & \mathbf{C}_t \mathbf{w} = \mathbf{0}, \quad \mathbf{w} = \mathbf{z}, \quad |z_i| \le 0{,}025, \\
+  & \big|z_i - w^{\text{d}}_{i,t}\big| \le \frac{0{,}05\, \mathrm{ADV}_{i,t}}{20 \cdot 10^6}, \quad \lVert \mathbf{z} \rVert_1 \le G_t.
+\end{aligned}
+\label{eq:method-admm-pca}
+\end{equation}
+Thứ nhất, \eng{alpha} không dùng vùng chết. Thứ hai, hệ số rủi ro
+\[
+  \gamma_t = \max\big(\lVert \bm{\Sigma}_t^{-1} \bm{\alpha}_t \rVert_1 / \max(G^{\text{tgt}}_t,\ 0{,}15),\ 1\big)
+\]
+được hiệu chỉnh theo đòn bẩy mục tiêu $G^{\text{tgt}}_t$, và $\bm{\Sigma}_t^{-1}$ được tính bằng đồng nhất thức Woodbury nhờ cấu trúc hạng thấp của~\eqref{eq:method-pca-cov}. Thứ ba, ma trận ràng buộc $\mathbf{C}_t$ có thêm hàng quy mô: $\mathrm{ldv}_{i,t} = \ln(1 + \max(\mathrm{ADV}_{i,t}, 10^6))$ chuẩn hóa trong ngày, bỏ qua nếu độ lệch chuẩn dưới $10^{-8}$. Thuật toán \ac{ADMM} giống mục~\ref{sec:method-cost-resilient}, cố định 35 vòng lặp, với $\rho = \max\big(1{,}5\, \med_i(\gamma_t f \sigma_i^2),\ 10^{-3}\big)$.
+
+\paragraph{Mục tiêu biến động trong bài toán.} Thay vì co danh mục sau khi tối ưu, đề tài đưa mục tiêu biến động vào đòn bẩy mục tiêu. Từ hàng 30, biến động ước lượng $\hat{v} = \max\big(\tfrac{1}{2} v_{20} + \tfrac{1}{2} v_{63},\ 0{,}012\big)$ tính từ lợi suất ngày quá khứ của chính danh mục (quy năm). Hệ số $g$ chỉ cập nhật khi giá trị mới lệch quá 12\% so với hiện tại, nhắm mục tiêu biến động 4\%/năm:
+\begin{equation}
+\begin{aligned}
+  g &\leftarrow 0{,}25\, \clip\big(0{,}04/\hat{v},\ 0{,}50,\ 1{,}80\big) + 0{,}75\, g, \\
+  G^{\text{tgt}}_t &= 1{,}80\, g_t, \qquad
+  G_t = \min\big(2{,}40,\ \max(1{,}25\, G^{\text{tgt}}_t,\ 2{,}0)\big).
+\end{aligned}
+  \label{eq:method-voltarget}
+\end{equation}
+Vì mục tiêu đi vào $\gamma_t$ qua $G^{\text{tgt}}_t$, bộ tối ưu cân nhắc chi phí thay đổi quy mô cùng lúc với chi phí thay đổi thành phần.
+
+\paragraph{Thang nâng cấp.} Các danh mục con được xây dựng bằng cách thêm từng thành phần một (Bảng~\ref{tab:method-ladder}), trên tín hiệu $z^{\text{Kal}}$ của~\eqref{eq:method-blends}, để mỗi bậc đo được đóng góp của một thành phần. Thêm vào đó, một danh mục con chạy nhanh dùng tín hiệu $0{,}55\, z^{\text{risk}}_1 + 0{,}45\, z^{\text{risk}}_5$ với cấu hình của bậc 5 ở chi phí phạt 3 và 2 \ac{bps}.
+
+\begin{table}[htbp]\centering\small
+\caption{Thang nâng cấp của tối ưu theo nhân tố rủi ro: mỗi bậc thêm một thành phần vào bậc trước.}
+\label{tab:method-ladder}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+\textbf{Bậc} & \textbf{Thành phần thêm vào} & \textbf{Hằng số} \\\midrule
+1 & Rủi ro đường chéo, không vùng chết & $f = 1$, không \ac{PCA}, $c_{\text{L1}} = 5$ \ac{bps} \\
+2 & Mục tiêu biến động 4\% trong bài toán & như bậc 1 \\
+3 & Trung hòa quy mô & như bậc 2 \\
+4 & \ac{PCA} mềm & $k = 30$, $m = 0{,}25$, $f = 0{,}75$ \\
+5 & \ac{PCA} đầy đủ & $k = 40$, $m = 1$, $f = 0{,}35$, $c_{\text{L1}} \in \{4{,}5;\ 5\}$ \ac{bps} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Danh mục dạng đóng và tổ hợp.} Để đối chiếu, tầng này giải thêm một bài toán dạng đóng với cùng \eng{alpha}, rủi ro~\eqref{eq:method-pca-cov} ($k = 40$, $m = 1$, $f = 0{,}35$) và $\gamma$. Bài toán thay phạt L1 bằng phạt bậc hai và chỉ giữ ràng buộc ngành, beta và biến động:
+\begin{equation}
+  \min_{\mathbf{w}}\ -\bm{\alpha}^\top \mathbf{w} + \frac{\gamma}{2}\, \mathbf{w}^\top \bm{\Sigma} \mathbf{w} + \frac{1}{2} \sum_i \lambda_{2,i} \big(w_i - w^{\text{d}}_i\big)^2
+  \quad \text{với } \mathbf{C}\mathbf{w} = \mathbf{0}, \qquad \lambda_{2,i} = \mu_2\, \gamma f \sigma_i^2,
+  \label{eq:method-closedform}
+\end{equation}
+giải bằng một hệ tuyến tính rồi cắt ở $\pm 2{,}5\%$ và co về đòn bẩy gộp tối đa 2,0. Với $\mu_2 = 0$, danh mục không bị ràng buộc \eng{turnover} và cho một cận trên về lợi suất gộp của tín hiệu dưới mô hình rủi ro này. Với $\mu_2 = 8$, nó là đối chứng phạt L2 cho phạt L1. Cuối cùng, ba tổ hợp \ac{ERC} được xây dựng. Tổ hợp thứ nhất gồm bậc 2 tới bậc 5 ở 4,5 \ac{bps} ($a_{\max} = 0{,}45$, làm mượt trung bình hàm mũ 0,40, ngưỡng trễ L1 0,02). Tổ hợp thứ hai là tổ hợp đó nhân 1,5 lần (tỷ trọng một mã tối đa 3\%, đòn bẩy gộp 2,80, giới hạn giao dịch 5\%). Tổ hợp thứ ba gồm hai kỳ hạn: bậc 3, 4, 5 ở 5 \ac{bps} và danh mục con chạy nhanh ở 2 \ac{bps}.
+
+% ---------------------------------------------------------------------
+\subsection{Mô phỏng giao dịch}\label{sec:method-simulation}
+
+Mọi danh mục đi qua cùng một bộ mô phỏng: định giá theo thị trường hằng ngày một ma trận trọng số $\mathbf{W}$ (ngày $\times$ mã), rồi trừ ba lớp chi phí. Lợi suất ngày $R_{i,t}$ là nhãn một ngày $y^{(1)}_{i,t}$, giá trị thiếu đặt bằng 0. Lợi suất gộp $g_t$, danh mục trôi $\mathbf{w}^{\text{d}}_t$ và lượng giao dịch $\mathrm{traded}_t$ tính theo~\eqref{eq:bg-drift}, với mẫu số $1 + g_{t-1}$ chặn dưới ở $10^{-6}$ và $\mathbf{w}^{\text{d}}_0 = \mathbf{0}$, nên ngày đầu tiên mua toàn bộ danh mục. \eng{Turnover} một chiều là $\mathrm{TO} = \tfrac{1}{2}\overline{\mathrm{traded}}$. Bảng~\ref{tab:method-costs} liệt kê ba lớp chi phí.
+
+\begin{table}[htbp]\centering\small
+\caption{Ba lớp chi phí của bộ mô phỏng (quy mô vốn $B = 20$ triệu USD).}
+\label{tab:method-costs}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Lớp chi phí} & \textbf{Công thức mỗi ngày} & \textbf{Tham số} \\\midrule
+Phí tuyến tính & $\mathrm{tc}_t = \mathrm{traded}_t \cdot c \cdot 10^{-4}$ & $c = 2$ \ac{bps} mỗi chiều làm mức chuẩn; lưới độ nhạy 0; 2; 5; 7,5; 10; 15 \ac{bps} \\
+Vay bán khống & $\mathrm{borrow}_t = \mathrm{short}_t \cdot 0{,}005/252$ & 50 \ac{bps}/năm trên chân bán \\
+Chi phí vốn & $\mathrm{fin}_t = \max(\mathrm{long}_t - 1, 0)\big(\max(r_{f,t}, 0) + 0{,}005/252\big)$ & lãi suất phi rủi ro cộng 50 \ac{bps}/năm trên phần chân mua vượt 1 \\
+Tác động giá & $\mathrm{impact}_t = \sum_i |\Delta w_{i,t}|\, \eta\, \sigma_{i,t} \sqrt{\min\!\big(|\Delta w_{i,t}| B/\mathrm{ADV}_{i,t},\ 1\big)}$ & $\eta = 0{,}10$; $\mathrm{ADV}$ thiếu lấy $5 \cdot 10^7$, sàn $10^6$; $\sigma$ thiếu lấy 0,02, cắt trong $[0{,}003;\ 0{,}25]$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lợi suất ròng chỉ trừ phí tuyến tính, $g_t - \mathrm{tc}_t$; lợi suất ròng toàn phần trừ cả bốn khoản, $g_t - \mathrm{tc}_t - \mathrm{borrow}_t - \mathrm{fin}_t - \mathrm{impact}_t$. Với $\mathrm{long}_t$ và $\mathrm{short}_t$ là tổng tỷ trọng dương và tổng trị tuyệt đối tỷ trọng âm, chi phí vốn bằng 0 với danh mục cơ sở (chân mua bằng 1) và chỉ phát sinh khi một tổ hợp nhân đòn bẩy lên trên 1. Dạng căn bậc hai của tác động giá (mục~\ref{sec:bg-portfolio-costs}) phạt nặng hơn các lệnh lớn so với thanh khoản của mã. Bảng kết quả của các chiến lược ở mục~\ref{sec:method-cost-resilient} và~\ref{sec:method-factor-opt} báo cáo ở mức phí 2 và 5 \ac{bps}.
+
+\paragraph{Quy tắc cho dữ liệu thiếu và ngày ít mã.} Bốn quy tắc xác định hành vi của tầng danh mục khi dữ liệu không đầy đủ, và mỗi quy tắc chỉ dùng thông tin có tại thời điểm đó. Thứ nhất, phân ngành đọc bản ghi SIC cuối có ngày bắt đầu hiệu lực $\le t$; mã chưa có bản ghi thuộc nhóm ``dịch vụ khác''. Mọi bước dùng ngành (ràng buộc trung hòa, giới hạn ngành của lớp phủ) đọc bảng ngành theo ngày này. Thứ hai, ngày có quá ít mã (dưới ngưỡng 20 hoặc 15 mã nêu ở trên) giữ nguyên danh mục trôi thay vì bán toàn bộ. Thứ ba, $\sigma$ thiếu được điền như ở mục~\ref{sec:method-base-portfolio}. Thứ tư, một mã đang nắm giữ nhưng không có điểm trong ngày (bị che, hoặc đã rời \eng{universe}) nhận lợi suất 0, kể cả ngày hủy niêm yết của nó. Quy tắc này bỏ sót lợi suất hủy niêm yết của các mã đang nắm giữ mà không còn được chấm điểm; mục~\ref{sec:exp-reliability} đánh giá giới hạn này cùng việc tính tác động giá cho ngày đầu tiên.
+
+% =====================================================================
+\section{So sánh và lựa chọn phương án}\label{sec:method-alternatives}
+
+Mỗi thành phần được chọn từ các phương án trong tài liệu theo ba tiêu chí: phù hợp với bài toán xếp hạng có tỷ số tín hiệu trên nhiễu thấp, chi phí tính toán với $K = 1000$ mã mỗi ngày, và khả năng tái lập cùng kiểm soát \eng{look-ahead}. Mục này chỉ trình bày lập luận; so sánh định lượng thuộc về các \eng{ablation} ở Chương~\ref{ch:experiments}.
+
+% ---------------------------------------------------------------------
+\subsection{Tầng tín hiệu}\label{sec:method-alt-signal}
+
+Tầng tín hiệu có ba quyết định thiết kế: bộ mã hóa chuỗi thời gian của từng mã, cách mô hình hóa quan hệ giữa các mã, và hàm \eng{loss}. Bảng~\ref{tab:method-alt-signal} tóm tắt các phương án. Lựa chọn chung của ba quyết định là giữ mô hình nhỏ và đặt mục tiêu huấn luyện trùng với độ đo đánh giá. Với tỷ số tín hiệu trên nhiễu thấp, mỗi tham số thêm vào làm tăng rủi ro \eng{overfitting}; một \eng{loss} lệch với độ đo đánh giá làm mô hình tối ưu sai mục tiêu.
+
+{\footnotesize\setstretch{1.0}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\caption{So sánh phương án ở tầng tín hiệu.}\label{tab:method-alt-signal}\\
+\toprule
+\textbf{Phương án} & \textbf{Ưu điểm} & \textbf{Nhược điểm} & \textbf{Lý do chọn hoặc không chọn} \\\midrule
+\endfirsthead
+\toprule
+\textbf{Phương án} & \textbf{Ưu điểm} & \textbf{Nhược điểm} & \textbf{Lý do chọn hoặc không chọn} \\\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\textit{Bộ mã hóa chuỗi thời gian của từng mã}} \\\midrule
+LSTM (chọn) & Cổng nhớ giữ thông tin dài; đã dùng cho lợi suất theo \eng{cross-section}~\cite{FischerKrauss2018} và chú ý giữa các mã~\cite{Wang2019} & Tính tuần tự, chậm hơn phương án song song & \textbf{Chọn.} Cửa sổ 60 phiên ngắn nên chi phí tuần tự chấp nhận được; chung trọng số cho mọi mã; \eng{attention pooling} bổ sung cho trạng thái cuối \\
+\ac{GRU} & Ít tham số hơn LSTM (hai cổng thay vì ba)~\cite{Cho2014} & Không có lợi thế lý thuyết ở cửa sổ 60 phiên & Không chọn; giữ LSTM để so sánh trực tiếp với~\cite{FischerKrauss2018}; có thể thử trong \eng{ablation} \\
+\ac{TCN} & Tính song song; trường tiếp nhận xác định~\cite{Bai2018} & Thêm siêu tham số độ giãn và độ sâu để phủ 60 phiên & Không chọn: thêm siêu tham số mà không giải quyết thách thức nào ở mục~\ref{sec:intro-challenges} \\
+Transformer theo thời gian & Phụ thuộc xa, tính song song~\cite{Vaswani2017}; đã dùng cho \eng{alpha} theo thời gian~\cite{GuijarroOrdonez2021} & Cần \eng{positional encoding}; bộ nhớ $O(K L^2)$ cộng chú ý giữa $K$ mã; nhiều tham số & Không chọn: dành chú ý cho chiều \eng{cross-section}; chiều thời gian dùng mô hình hồi quy gọn hơn \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Quan hệ giữa các mã}} \\\midrule
+\eng{Self-attention} theo \eng{cross-section} (chọn) & Quan hệ động theo ngày; \eng{permutation-equivariant} (Mệnh đề~\ref{prop:bg-equivariance}); không cần dữ liệu quan hệ~\cite{Li2024MASTER,Yoo2021} & Bộ nhớ $O(K^2)$ mỗi ngày; có thể học tương quan giả & \textbf{Chọn.} Chi phí $O(K^2)$ chấp nhận được với $K = 1000$; mặt nạ loại vị trí trống và mã thiếu dữ liệu; nối tắt giữ thông tin riêng \\
+\ac{GNN} & Dùng quan hệ đã biết (ngành, chuỗi cung ứng)~\cite{Feng2019} & Cần đồ thị \eng{point-in-time}; đồ thị cố định không theo kịp quan hệ thay đổi & Không chọn: kho dữ liệu chỉ có mã SIC theo thời gian; ngành được dùng ở tầng danh mục \\
+Không mô hình hóa (mỗi mã độc lập) & Đơn giản, ít tham số; cách làm của~\cite{Gu2020,Krauss2017} & Điểm một mã không phụ thuộc các mã khác trong ngày & Không chọn làm mô hình chính; giữ làm đối chứng (mục~\ref{sec:exp-setup}) để đo đóng góp của khối \eng{cross-section} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Hàm \eng{loss}}} \\\midrule
+\ac{MSE} (hồi quy theo điểm) & Đơn giản, ổn định & Nhạy với thang đo và ngoại lai; tối ưu giá trị, không tối ưu thứ tự; thua \eng{loss} xếp hạng~\cite{Poh2021} & Không chọn: mục tiêu lệch với quyết định danh mục \\
+Tương quan Pearson theo ngày & Không phụ thuộc thang đo; tính trong từng ngày & Đo quan hệ tuyến tính, không đo thứ tự; nhạy với nhãn ngoại lai & Không chọn: độ đo đánh giá là tương quan hạng \\
+Theo cặp (RankNet, LambdaMART) & Học trực tiếp thứ tự giữa hai mã~\cite{Poh2021} & $O(n^2)$ cặp mỗi ngày, thường phải lấy mẫu; mục tiêu cặp khác IC hạng & Không chọn: \eng{soft ranking} cùng chi phí $O(n^2)$ nhưng tối ưu tương quan hạng của cả danh sách \\
+Theo danh sách (ListNet, ListMLE) & Tối ưu thứ tự cả danh sách; hiệu quả trên cổ phiếu Mỹ~\cite{Poh2021} & Nhấn mạnh đầu danh sách, trong khi \eng{long--short} cần cả hai đầu & Không chọn: lệch với cấu trúc hai đầu của danh mục \\
+Spearman dựa trên \eng{soft ranking} (chọn) & Xấp xỉ khả vi của IC hạng; đối xứng hai đầu; không phụ thuộc thang đo~\cite{Blondel2020} & Chi phí $O(n^2)$ mỗi ngày; thêm siêu tham số $\tau$ & \textbf{Chọn.} Mục tiêu huấn luyện trùng độ đo đánh giá; $\tau = 0{,}1$ trên điểm đã chuẩn hóa; chi phí chấp nhận được với $n \le 1000$ \\
+\end{longtable}
+}
+
+% ---------------------------------------------------------------------
+\subsection{Tầng danh mục}\label{sec:method-alt-portfolio}
+
+Tầng danh mục có hai quyết định: cách phân bổ vốn, giữa các mã và giữa các danh mục con, và cách kiểm soát \eng{turnover}. Bảng~\ref{tab:method-alt-portfolio} tóm tắt các phương án. Nguyên tắc lựa chọn là dùng ít tham số ước lượng nhất ở chỗ sai số ước lượng lớn (lợi suất kỳ vọng của danh mục con), và đưa chi phí vào bài toán ở chỗ mô hình hóa được (giao dịch từng mã).
+
+{\footnotesize\setstretch{1.0}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\caption{So sánh phương án ở tầng danh mục.}\label{tab:method-alt-portfolio}\\
+\toprule
+\textbf{Phương án} & \textbf{Ưu điểm} & \textbf{Nhược điểm} & \textbf{Lý do chọn hoặc không chọn} \\\midrule
+\endfirsthead
+\toprule
+\textbf{Phương án} & \textbf{Ưu điểm} & \textbf{Nhược điểm} & \textbf{Lý do chọn hoặc không chọn} \\\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\textit{Phân bổ}} \\\midrule
+Đồng tỷ trọng ($1/N$) & Không ước lượng tham số; khó bị vượt qua \eng{out-of-sample}~\cite{DeMiguel2009} & Bỏ qua khác biệt rủi ro và tương quan & \textbf{Chọn} trong các danh mục cơ sở và làm tổ hợp đối chiếu của 24 danh mục cơ sở \\
+Nghịch đảo biến động & Cân bằng rủi ro riêng với một ước lượng $\sigma$ đơn giản & Bỏ qua tương quan & \textbf{Chọn} trong các quy tắc cơ sở (Bảng~\ref{tab:method-rules}) \\
+\ac{ERC} & Cân bằng đóng góp rủi ro có tính tương quan; không cần lợi suất kỳ vọng & Cần ước lượng hiệp phương sai; giải lặp & \textbf{Chọn} để tổ hợp danh mục con, với hiệp phương sai co rút Ledoit--Wolf~\cite{LedoitWolf2004} \\
+Phương sai tối thiểu & Chỉ cần hiệp phương sai & Dồn tỷ trọng vào thành phần biến động thấp, bỏ qua \eng{alpha} & Không chọn làm phương án chính: biến động thấp không nhất thiết đi cùng \eng{alpha} cao \\
+Trung bình--phương sai, Sharpe tối đa & Tối ưu đúng lợi suất trên rủi ro~\cite{Markowitz1952} & Phóng đại sai số ước lượng lợi suất kỳ vọng~\cite{Michaud1989,Jorion1986} & Không chọn để tổ hợp danh mục con: lợi suất kỳ vọng ước lượng kém trên vài năm dữ liệu \\
+Tối ưu lồi có phạt L1, giải bằng \ac{ADMM} & \eng{Alpha}, rủi ro, chi phí, ràng buộc trong một bài toán; phạt L1 tạo vùng không giao dịch~\cite{Boyd2017,GarleanuPedersen2013} & Nghiệm xấp xỉ do số vòng lặp cố định; nhiều hằng số cần chọn & \textbf{Chọn} cho giao dịch từng mã (mục~\ref{sec:method-cost-resilient}, \ref{sec:method-factor-opt}); vòng lặp cố định cho kết quả tái lập \\
+Bộ giải tổng quát (CVXPY, OSQP) & Hội tụ với dung sai kiểm soát được~\cite{DiamondBoyd2016,Stellato2020} & Chậm khi giải lại hằng ngày cho nhiều danh mục con; kết quả phụ thuộc phiên bản bộ giải & Không chọn trong giai đoạn này; \ac{ADMM} tự cài đặt khai thác cấu trúc đường chéo cộng hạng thấp \\
+Tối ưu \eng{end-to-end} & Tối ưu trực tiếp Sharpe ròng từ đặc trưng tới trọng số~\cite{Zhang2020,Epstein2025} & Cần chi phí khả vi, huấn luyện chung hai tầng; khó tách đóng góp từng tầng & Không chọn trong giai đoạn này; hai tầng tách rời cho phép đánh giá riêng tín hiệu và danh mục \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Kiểm soát \eng{turnover}}} \\\midrule
+Làm mượt tín hiệu (\ac{EMA}, Kalman) & Tín hiệu bền hơn, giảm \eng{turnover} ở mọi quy tắc phía sau & Làm trễ tín hiệu, mất một phần \eng{alpha} ngắn hạn & \textbf{Chọn}, kết hợp với tín hiệu năm ngày theo~\cite{GarleanuPedersen2013} \\
+Vùng đệm và giữ gối đầu & Đơn giản, không cần ước lượng; giữ chồng lấn có từ~\cite{JegadeeshTitman1993} & Ngưỡng cố định, không theo chi phí của từng mã & \textbf{Chọn} trong các quy tắc cơ sở \\
+Vùng không giao dịch & Đúng hình học của chi phí tuyến tính: chỉ giao dịch khi lệch đủ xa & Một ngưỡng chung cho mọi mã & \textbf{Chọn} sau lớp phủ rủi ro; trong \ac{ADMM} vùng này sinh ra từ phạt L1 \\
+Tái cân bằng một phần & Tiến dần về danh mục mục tiêu~\cite{GarleanuPedersen2013} & Thêm một hằng số tốc độ; vẫn giao dịch các thay đổi nhỏ & Không chọn: phạt L1 cho cùng tác dụng với ngưỡng theo chi phí \\
+\end{longtable}
+}
+
+% =====================================================================
+\section{Giải quyết các thách thức}\label{sec:method-challenges}
+
+Mục này lập luận vì sao từng nhóm thành phần của phương pháp giải quyết được thách thức tương ứng ở Bảng~\ref{tab:intro-challenges}, và chỉ ra phần nào còn để ngỏ cho Chương~\ref{ch:experiments}.
+
+\paragraph{Thiên lệch sống sót và look-ahead.} Hai loại thiên lệch được chặn ở hai tầng khác nhau. Thiên lệch sống sót được chặn ở nguồn: danh sách tổng giữ các mã đã hủy niêm yết, và lợi suất hủy niêm yết đi vào cả nhãn lẫn lợi suất danh mục. \eng{Look-ahead} được chặn bằng hợp đồng thời gian của mục~\ref{sec:data-timeline}, áp dụng cả cho những đại lượng dễ bỏ sót: lợi suất thị trường dùng cho beta, phép chuẩn hóa theo thành viên của ngày, và phân ngành theo ngày hiệu lực. Tính ổn định khi nối thêm dữ liệu (mục~\ref{sec:data-features}) là hệ quả kiểm chứng được và được kiểm thử ở mục~\ref{sec:sys-testing-repro}. Các điểm còn lại (giai đoạn khởi động, giá trị gán cho ngày ít thành viên, phân ngành có hiệu lực ngay trong ngày thay đổi, độ lệch bằng 0) được nêu như mối đe dọa ở mục~\ref{sec:exp-reliability}.
+
+\paragraph{Tỷ số tín hiệu trên nhiễu thấp và chế độ thị trường thay đổi.} Phương pháp giảm nhiễu ở đầu vào, ở mục tiêu và ở cách chọn mô hình thay vì tăng độ phức tạp của mô hình. RankGauss đưa mọi ngày về cùng một thang; trạng thái thị trường trả lại thông tin mặt bằng chung qua cổng, nên tầm quan trọng của đặc trưng đổi theo chế độ mà không thêm nhiều tham số. Trọng số suy giảm theo thời gian và việc huấn luyện lại trên 14 \eng{fold} giúp mô hình theo kịp thay đổi cấu trúc. IC đuôi trong tiêu chí chọn \eng{epoch} gắn việc chọn mô hình với phần bảng xếp hạng mà danh mục giao dịch.
+
+\paragraph{Hàm xếp hạng không khả vi và thứ tự các mã.} Hai thách thức này được giải quyết ở kiến trúc và hàm mục tiêu. Hạng mềm~\eqref{eq:bg-soft-rank} cho gradient khác 0~\eqref{eq:bg-soft-rank-grad} và hội tụ về hạng thật, nên mô hình tối ưu đúng độ đo đánh giá. Mệnh đề~\ref{prop:bg-equivariance} bảo đảm điểm của một mã không phụ thuộc vị trí của nó, và việc không dùng \eng{embedding} định danh ngăn mô hình ghi nhớ từng mã.
+
+\paragraph{Chi phí giao dịch.} Theo~\eqref{eq:method-kappa}, chi phí làm Sharpe giảm theo tỷ số \eng{turnover} trên biến động, không phụ thuộc đòn bẩy. Do đó phương pháp tăng \eng{alpha} trên mỗi đơn vị \eng{turnover} ở mọi bước: chọn tín hiệu bền (năm ngày, làm mượt), chọn cách giao dịch ít (vùng đệm, gối đầu, vùng không giao dịch) và đưa chi phí vào bài toán tối ưu (phạt L1). Bộ mô phỏng tính cả phí vay, chi phí vốn và tác động giá, và mọi chiến lược được báo cáo trên một lưới chi phí thay vì một mức phí duy nhất.
+
+\paragraph{Overfitting và lựa chọn trên giai đoạn kiểm tra.} Ở tầng tín hiệu, mọi lựa chọn (\eng{epoch}, tốc độ học) chỉ dùng tập kiểm định nằm trước giai đoạn kiểm tra, cách nó $P + E$ hàng. Ở tầng danh mục, các bộ phân bổ chỉ ước lượng trên lợi suất đến $t - 6$. Tuy vậy, nhiều hằng số của tầng danh mục được chọn sau khi quan sát giai đoạn kiểm tra. Phương pháp tách các cấu hình này thành một nhóm riêng theo Định nghĩa~\ref{def:method-config-groups}, để Chương~\ref{ch:experiments} báo cáo hai nhóm tách rời và áp dụng kiểm định đa giả thuyết~\cite{BaileyLopezDePrado2014,LedoitWolf2008}.
+
+\section*{Tóm tắt chương}
+
+Chương này đã trình bày phương pháp hai tầng của đề tài. Ở tầng tín hiệu, ba mô hình cùng kiến trúc (cổng thị trường, LSTM với \eng{attention pooling}, Transformer theo \eng{cross-section} không \eng{positional encoding}) học ba nhãn khác nhau bằng hàm \eng{loss} Spearman dựa trên \eng{soft ranking}. Chúng được chọn theo IC cộng 0,5 lần IC đuôi và kiểm chứng bằng \eng{walk-forward} 14 \eng{fold} có \eng{purge} và \eng{embargo}. Ở tầng danh mục, 24 danh mục cơ sở, chiến lược \eng{cost-resilient} và tối ưu theo nhân tố rủi ro chuyển ba tín hiệu thành danh mục \eng{long--short} chịu phí, qua một bộ mô phỏng gồm phí tuyến tính, phí vay, chi phí vốn và tác động giá. Các danh mục được chia thành cấu hình định trước và cấu hình có hằng số chọn trên giai đoạn kiểm tra. Mục~\ref{sec:method-alternatives} đã lập luận cho từng lựa chọn so với các phương án thay thế, và mục~\ref{sec:method-challenges} đã đối chiếu phương pháp với sáu thách thức của đề tài. Chương~\ref{ch:system} trình bày cách hiện thực phương pháp thành một hệ thống tái lập được.
