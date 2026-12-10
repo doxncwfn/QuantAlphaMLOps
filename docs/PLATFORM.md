@@ -45,10 +45,10 @@ src/qam/
   model/                      `qam train`; evaluation lives here too
     experiment.py               ModelExperiment schema
     experiments/                model experiments (v27_raw_t1, v27_risk_t1, v27_risk_t5; v27pit_raw_t1,
-                                v27pit_risk_t1, v27pit_risk_t5)
+                                v27pit_risk_t1, v27pit_risk_t5; v28_raw_t1, v28_risk_t1, v28_risk_t5)
     trainer.py                  Trainer (executor)
     dataloader.py predictor.py evaluator.py metrics.py runtime.py      shared helpers
-    architectures/              Model variants (gated_lstm_transformer)
+    architectures/              Model variants (gated_lstm_transformer, hybrid_lstm_peer_graph)
     losses/                     Loss variants (soft_rank_spearman)
     selection/                  Selector variants (ic_plus_tail, val_ic)
     calibration/                Calibrator variants (cs_zscore, identity)
@@ -112,22 +112,23 @@ Rules:
 | Section | Holds | Used by |
 |---|---|---|
 | `data.period` | `start` (first universe refresh), `end` (last panel row, also the test end) | data |
-| `data.universe` | `top_k`, `buffer`, `refresh_days`, `dv_window`, `history_window`, `burn_in_rows` (required, ≥ 0: how far before the first refresh the burn-in refreshes start; 0 for v27, 300 for v27pit) | data |
+| `data.universe` | `top_k`, `buffer`, `refresh_days`, `dv_window`, `history_window`, `burn_in_rows` (required, ≥ 0: how far before the first refresh the burn-in refreshes start; 0 for v27/v28, 300 for v27pit), `russell_pit` (bool, default false: gate by `silver.russell` June reconstitution and July-1 boundaries) | data |
 | `data.features` | the feature set, `{name, params}` | data |
 | `data.market_state` | the market state, `{name, params}` | data |
 | `data.normalizer` | `name`: `rankgauss`, `robust` or `rankgauss_mid` (functions in `transforms.NORMALIZERS`) | data |
 | `inputs` | `lookback`, `max_missing` | train |
-| `splits` | `test_start`, `n_folds`, `val_days`, `embargo` | train |
+| `splits` | `test_start`, `n_folds`, `val_days`, `embargo`, optional `fold_windows` (explicit `[start, end]` pairs per fold; used by `v28_*`) | train |
 | `architecture`, `loss`, `selection`, `calibration` | variants, `{name, params}` | train |
 | `training` | `target`, `seed`, `n_seeds`, `max_epochs`, `patience`, `lr`, `weight_decay`, `grad_clip`, `batch_dates`, `shuffle`, `subsample_stocks`, `time_decay_halflife` | train |
 | `evaluation` | `target`, `tail_q` | train |
 
 The feature set is declared inside the model experiment's `data:`; there is no separate data experiment. The training sections are optional in the schema (an experiment with only `data:` can build tables), but `qam train` refuses an experiment that lacks one. Targets are one of `raw_1d`, `risk_1d`, `raw_5d`, `risk_5d` (`targets.TARGET_NAMES`); all four are always built.
 
-The shipped model experiments come in two trios. Within a trio the `data:` section is the same, so the three share one features table and one targets table; they differ in `training.target` (`raw_1d`, `risk_1d`, `risk_5d`) and `evaluation.target`.
+The shipped model experiments come in three trios. Within a trio the `data:` section is the same, so the three share one features table and one targets table; they differ in `training.target` (`raw_1d`, `risk_1d`, `risk_5d`) and `evaluation.target`.
 
 - `v27_raw_t1`, `v27_risk_t1`, `v27_risk_t5`: v27 (`burn_in_rows: 0`, `v27_f34`, `rankgauss`).
 - `v27pit_raw_t1`, `v27pit_risk_t1`, `v27pit_risk_t5`: the "v27 fixed" notebook's data stage. They differ from the v27 trio in three keys only: `burn_in_rows: 300`, `v27_f34_pit` and `rankgauss_mid` (§10.2). `burn_in_rows` is part of `universe`, so both of their tables have their own keys.
+- `v28_raw_t1`, `v28_risk_t1`, `v28_risk_t5`: port of `notebooks/v28_fixed.ipynb`. Sets `burn_in_rows: 0`, `russell_pit: true`, `v27_f34_pit`, `rankgauss_mid`, `hybrid_lstm_peer_graph`, `subsample_stocks: 1000`, and 9 July-1 constituent-era `fold_windows` (`2007-07-01`..`2024-12-31`).
 
 **Burn-in** (`universe.burn_in_rows`). With 0, refreshes start on the first row on or after `period.start` (`first_idx`), as in v27. With b > 0, extra refreshes run every `refresh_days` rows from `max(history_window + 1, first_idx - b)` up to `first_idx` (`universe.select`). Their holdings carry into the first main refresh through the retention buffer. They add no ids, slots or membership of their own: the features table stores them apart (§7.2), and only `panel_membership` and the point-in-time `r_mkt` read them.
 
@@ -200,7 +201,8 @@ runs/<task>/<UTC>_<experiment>_<hash6>/      e.g. runs/train/20261130T101500Z_v2
 
 - `features/<key>/`: calendar, ids, raw and normalized features, market state, universe slots and membership, the refreshes (`refresh_row`, `until_row`, `refresh_sid`), and three arrays added for the notebook's data stage:
   - `burn_refresh_row` [Rb] and `burn_refresh_sid` [Rb, K]: the burn-in refreshes (§4.1), empty (Rb = 0) without burn-in;
-  - `r_mkt` [D] f32: the point-in-time market return a feature set computed from the panel (`v27_f34_pit`); all NaN for `v27_f34`, which computes none.
+  - `r_mkt` [D] f32: the point-in-time market return a feature set computed from the panel (`v27_f34_pit`); all NaN for `v27_f34`, which computes none;
+  - `sectors` [D, N] i8 (present when `data.universe.russell_pit` is true): lag-1 point-in-time Fama-French 12 sector index (`valid_from <= t - 1`) for `hybrid_lstm_peer_graph`.
 
   The key hashes the whole `data:` section, the warehouse identity and the bytes of the code that builds it: `prices.py`, `universe.py`, `transforms.py`, `processor.py`, the market-state file, and every feature-set file of the set's class hierarchy (MRO) below `FeatureSet` (`processor._feature_set_sources`). So an edit to `v27_f34.py` rekeys the `v27_f34_pit` tables, which inherit its formulas. `feature_sets/base.py` is not hashed, although it holds the default `FeatureSet.build_with_panel` (which calls `build`), and neither is `common/types.py`: a behaviour change in either does not rekey any table, so a table built before it is reused as is. The notebook port edited `universe.py`, `transforms.py` and `processor.py`, so every v27 table key changed once: a v27 table built before the port is rebuilt, with the same arrays (the v27 parity tests are unchanged) plus the three new ones.
 - `targets/<key>/`: the four targets. The key hashes `period`, `universe`, the feature set's warmup and the warehouse identity, plus the shared code and `targets.py`. A different feature set (same warmup), market state or normalizer reuses the targets table.

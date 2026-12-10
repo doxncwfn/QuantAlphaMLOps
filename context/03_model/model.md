@@ -49,3 +49,12 @@ v27 quirk, reproduced: the two Transformer layers start with identical weights (
 ## Not adopted
 
 The earlier team design (stock tokens plus one token per market indicator, a separate LSTM per time-series indicator, a projected token per non-time-series indicator) was not adopted. v27 conditions on the market through the feature gate instead. The legacy port of that design, `hybrid_lstm_tfm`, stays in `legacy/v2/`. Two questions it raised are closed: there is no indicator LSTM (the market state is one vector per date), and there are no stock-level static features.
+
+## v28: `hybrid_lstm_peer_graph`
+
+Variant: `architecture.name: hybrid_lstm_peer_graph` (`src/qam/model/architectures/hybrid_lstm_peer_graph.py`), used by `v28_raw_t1`, `v28_risk_t1`, and `v28_risk_t5` (port of `notebooks/v28_fixed.ipynb`). Shares the market feature gate and temporal LSTM + attention pooling encoder with `gated_lstm_transformer`, then splits cross-sectional interaction into two branches:
+
+- **Branch A (global demeaning):** computes masked cross-sectional mean and std of the temporal tokens $e_{i,t}$, forms $[e_{i,t} - \mu_t,\ \text{clip}((e_{i,t} - \mu_t) / (\sigma_t + 10^{-3}), -5, 5)]$, and projects via $\text{Linear}(2H \to H) \to \text{GELU} \to \text{LayerNorm}$.
+- **Branch B (sparse sink-free peer-graph Transformer):** builds a causal lag-1 peer mask (`build_causal_peer_mask`) over the lookback return window (`log_ret_idx: 0`) and lag-1 PIT sectors (`Batch.sectors`), taking the union of top `k_corr = 20` market-wide peers, top `k_sec = 15` same-sector peers, and self-loop. Two `PeerGraphBlock`s use `SinkFreePeerAttention` (QK-Norm with learnable cosine scale initialized at `qk_logit_scale_init = 6.0` clamped to $[1, 20]$, plus a learnable zero-value sink logit).
+- **Fusion head:** $\text{Linear}(3H \to H) \to \text{GELU} \to \text{Dropout} \to \text{Linear}(H \to 1)$ over $[e_{i,t},\ z_{\text{global}},\ z_{\text{peer}}]$.
+- **Anti-sink entropy regularizer:** records normalized Shannon entropy `last_peer_entropy` over the final `PeerGraphBlock` attention weights; `Trainer` subtracts `entropy_reg_lambda * peer_ent` (`0.005`) from the Spearman loss to disperse attention-sink hubs.

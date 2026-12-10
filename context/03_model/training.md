@@ -10,9 +10,10 @@ A **decision row** is a panel row $t$ whose first slot is filled (the universe h
 - `x`: the window $[t-L, t)$ of normalized features for the $K$ slots, $[K, L, F]$;
 - `mask`: real slot and at most `inputs.max_missing` = 2 bad rows in the window ([../02_data/universe_filter.md](../02_data/universe_filter.md));
 - the training target and the evaluation target at $t$, valid where the mask is true and the target exists;
-- `mkt`: the row $M[t]$.
+- `mkt`: the row $M[t]$;
+- `sectors` (optional, present when `data.universe.russell_pit` is true): lag-1 PIT Fama-French 12 sector index (`valid_from <= t - 1`) for `hybrid_lstm_peer_graph`.
 
-`training.subsample_stocks: null` uses all $K$ slots.
+When `data.universe.russell_pit` is `true`, `decision_rows` additionally requires at least 20 active slots on every row in $[t - L, t)$ and at least 20 valid stocks (`miss <= max_missing`) on $t$. `training.subsample_stocks: null` (or `>= top_k`, e.g., `1000` in `v28_*`) uses all $K$ slots.
 
 ## Walk-forward folds (`splits`)
 
@@ -23,6 +24,7 @@ A **decision row** is a panel row $t$ whose first slot is filled (the universe h
 | `n_folds` | 14 |
 | `val_days` | 400 |
 | `embargo` | 5 |
+| `fold_windows` | `null` (`v27*`); 9 July-1 constituent-era `[start, end]` pairs (`2007-07-01`..`2024-12-31`, `v28_*`) |
 | purge | derived: longest horizon of the training and evaluation targets + 1, so 2 (`raw_t1`, `risk_t1`) or 6 (`risk_t5`) |
 
 All counts are **positions in the list of decision rows**, not calendar days. The decision rows from `test_start` to the end are split into 14 consecutive, near-equal blocks; the earlier folds get the extra rows. For a test block starting at position $p$:
@@ -46,7 +48,7 @@ $$\tilde{r}_i = \sum_{j \in V_t} \sigma\!\left(\frac{z_i - z_j}{\tau}\right) - 0
 
 $$\mathcal{L} = \frac{\sum_t w_t \,\mathbb{1}[n_t \ge 20]\, \big(1 - \text{corr}(\tilde{r}_t,\ \text{rank}(y_t))\big)}{\sum_t w_t \,\mathbb{1}[n_t \ge 20]}$$
 
-with corr the Pearson correlation over $V_t$. A date with fewer than 20 valid names (`metrics.MIN_CROSS_SECTION`) does not count. A batch with no counting date returns a finite 0: v27 still runs the backward pass and the optimizer step on it, so weight decay applies. qam reproduces this.
+with corr the Pearson correlation over $V_t$. A date with fewer than 20 valid names (`metrics.MIN_CROSS_SECTION`) does not count. A batch with no counting date returns a finite 0: v27 still runs the backward pass and the optimizer step on it, so weight decay applies. qam reproduces this. For `hybrid_lstm_peer_graph`, `Trainer` adds `-entropy_reg_lambda * last_peer_entropy` (`0.005`) to maximize peer-attention entropy.
 
 **Time-decay weights.** Within a fold, a training row $t$ gets $w_t = 0.5^{(t_{\text{last}} - t)/1500}$, with $t_{\text{last}}$ the fold's last training row (`training.time_decay_halflife` = 1500 rows). Validation and test rows are not weighted.
 

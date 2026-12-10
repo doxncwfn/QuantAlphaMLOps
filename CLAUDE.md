@@ -10,7 +10,7 @@ Context for AI coding agents working in this repository. Read this first, then t
 
 **QuantAlphaMLOps**: HCMUT thesis by Hào, Cường and Hiếu. Cross-sectional ranking of US stocks for a long–short strategy. At each decision date t, a universe of top-k liquid stocks is drawn from a survivorship-free Russell 1000 master list (2000–2024, CRSP via WRDS). A market-gated LSTM per stock plus a Transformer across stocks scores them; scores are judged by per-date rank IC, and portfolio strategies turn them into weights and PnL after costs.
 
-The package `qam` (`src/qam/`) reproduces v27 (Cường's PR #2, frozen in `oracles/v27_a5ad0d9/`) bit for bit, bugs included. As separate variants and experiments (`v27pit_*`), it also reproduces Cường's "v27 fixed" notebook (PR #2 at commit 298035e, frozen in `oracles/nb_v27_fixed_298035e/`), its defects included. Parity is proved on synthetic data, on CPU, with `PARITY_THREADS` torch threads and the library versions of the dev venv (docs/PLATFORM.md §10). Layout:
+The package `qam` (`src/qam/`) reproduces v27 (Cường's PR #2, frozen in `oracles/v27_a5ad0d9/`) bit for bit, bugs included. As separate variants and experiments (`v27pit_*`), it also reproduces Cường's "v27 fixed" notebook (PR #2 at commit 298035e, frozen in `oracles/nb_v27_fixed_298035e/`), its defects included. The `v28_*` experiments (`v28_raw_t1`, `v28_risk_t1`, `v28_risk_t5`) port `notebooks/v28_fixed.ipynb`: `data.universe.russell_pit: true` gates eligibility against `silver.russell` using June reconstitution (`d.month >= 7 -> d.year` else `d.year - 1`) and July-1 era refreshes, adds lag-1 PIT sectors (`valid_from <= t - 1`), uses 9 constituent-era `splits.fold_windows`, and runs `hybrid_lstm_peer_graph` (`HybridLstmPeerGraph`) with anti-sink entropy regularization. Parity is proved on synthetic data, on CPU, with `PARITY_THREADS` torch threads and the library versions of the dev venv (docs/PLATFORM.md §10). Layout:
 - `qam data|train|portfolio <experiment>`; each task has one executor (`DataProcessor`, `Trainer`, `Simulator`) with a fixed flow.
 - Modules: `common/` (utilities), `data_processing/`, `model/` (evaluation inside), `portfolio/`. Research changes go into **variant folders** (`feature_sets/`, `market_states/`, `architectures/`, `losses/`, `selection/`, `calibration/`, `strategies/`): one file per variant, registered by its `name`.
 - Experiments: `src/qam/model/experiments/*.yaml` and `src/qam/portfolio/experiments/*.yaml` only.
@@ -42,6 +42,8 @@ qam train v27_raw_t1                                         # then v27_risk_t1,
 qam portfolio v27_suite        # needs a finished train run of all three model experiments (its roles)
 # the "v27 fixed" notebook: qam data / qam train v27pit_raw_t1, v27pit_risk_t1, v27pit_risk_t5, then
 qam portfolio v27pit_cost_resilient   # and v27pit_pca_admm
+# v28_fixed (Russell-PIT + HybridLstmPeerGraph):
+qam data v28_raw_t1 && qam train v28_raw_t1   # also v28_risk_t1, v28_risk_t5
 ```
 
 - The CLI flags are only those in `src/qam/cli.py`: `--start`/`--end` on `qam data`, nothing else. Check that file before writing a command.

@@ -45,6 +45,7 @@ The shipped experiments are v27's three models, two v27 portfolio recipes, Hiế
 | `v27pit_raw_t1`, `v27pit_risk_t1`, `v27pit_risk_t5` | `src/qam/model/experiments/` | the notebook's data stage (burn-in, point-in-time market return, midrank RankGauss), otherwise as the v27 trio |
 | `v27pit_cost_resilient` | `src/qam/portfolio/experiments/` | the notebook's cells 14–18 on point-in-time inputs: 24 bases, v27 baselines, cost-resilient pool and ensembles |
 | `v27pit_pca_admm` | `src/qam/portfolio/experiments/` | the notebook's cells 20–24: PCA factor-risk ADMM frontier, ERC ensembles, regime forensics |
+| `v28_raw_t1`, `v28_risk_t1`, `v28_risk_t5` | `src/qam/model/experiments/` | `v28_fixed` Russell-PIT universe (`russell_pit: true`, lag-1 sectors), 9 July-1 `fold_windows`, `hybrid_lstm_peer_graph` |
 
 They run the full period (2000-07-01 to 2024-12-31) with 1,000 stocks, 14 folds and up to 20 epochs per fold: run them on a machine with a GPU, or see §5 for a smaller copy.
 

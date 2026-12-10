@@ -15,7 +15,8 @@ Select $K$ stocks that **represent** the universe at each date. The selection sh
 | `refresh_days` | TTL: trading rows between two refreshes | 60 |
 | `dv_window` | Liquidity window: days of dollar volume summed, **and** the minimum number of days with a price | 20 |
 | `history_window` | Recency window for the eligibility count | 30 |
-| `burn_in_rows` | Rows before the first refresh where the burn-in refreshes start (below) | 0 (v27); 300 (`v27pit_*`) |
+| `burn_in_rows` | Rows before the first refresh where the burn-in refreshes start (below) | 0 (v27, `v28_*`); 300 (`v27pit_*`) |
+| `russell_pit` | Gate eligibility by `silver.russell` June reconstitution and align refreshes to July 1 | `false` (v27, `v27pit_*`); `true` (`v28_*`) |
 
 The aggregation is a fixed sum; there is no `agg` key. Refreshes are anchored on the first trading row on or after `data.period.start` (2000-07-01) and repeat every `refresh_days` rows of the panel calendar.
 
@@ -73,7 +74,15 @@ Properties:
 ## Notes
 
 - **Prices are not adjusted for splits in the dollar volume.** The actual price and the actual share count of each day give the true traded value of that day, so no adjustment factor is needed.
-- **Starting from the master list** includes stocks in years before they joined or after they left the Russell 1000. The liquidity rank decides whether they are selected.
+- **Starting from the master list** (when `russell_pit: false`) includes stocks in years before they joined or after they left the Russell 1000. The liquidity rank decides whether they are selected.
+
+## Russell 1000 PIT gate (`v28_*`, `russell_pit: true`)
+
+When `data.universe.russell_pit` is `true` (`src/qam/data_processing/prices.py:load_russell_pit`, `universe.py`):
+
+1. **June reconstitution:** `silver.russell.year = Y` is active from `Y-07-01` through `(Y+1)-06-30` (`const_year(d) = d.year` if `d.month >= 7` else `d.year - 1`, and `False` before `min_year-07-01` so zero pre-2000-07-01 backfill occurs).
+2. **July-1 era refreshes:** refresh indices start on every `YYYY-07-01` boundary in the period and step by `refresh_days` within each era (never crossing July 1).
+3. **Eligibility and membership:** each refresh requires `in_russell_pit[idx]` before history/liquidity filtering, and `membership` / `panel_membership` are intersected with `in_russell_pit` so `r_mkt` averages only true point-in-time Russell 1000 members.
 - **The filter itself is point-in-time:** each refresh uses only rows before $t_j$. Its by-product is not. qam keeps the set of all ids ever selected over the whole period (v27's `active_ids`, future members included) as the column set of the feature panel. In v27 that set feeds $r_{\text{mkt}}$, so `beta_60` and `idio_vol_20` depend on future members, and it sets the row length that decides RankGauss tie values. Extending `data.period.end` therefore changes past values ([features.md](features.md), [../05_evaluation/validity_and_known_issues.md](../05_evaluation/validity_and_known_issues.md)). The v27pit experiments keep the same column set, but neither their $r_{\text{mkt}}$ (point-in-time members) nor their normalizer (`rankgauss_mid`, ranks against the members) depends on it in value.
 - **`dv_window` has two roles:** the score window and the minimum count of days with a price. Changing it changes both.
 

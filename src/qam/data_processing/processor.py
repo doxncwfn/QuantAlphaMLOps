@@ -114,7 +114,12 @@ class DataProcessor:
         data = self.resolved["data"]
         warehouse = warehouse or warehouse_identity(settings().warehouse)
         shared = [_source(m) for m in (prices_mod, universe_mod, transforms, sys.modules[__name__])]
-        features_code = [*shared, *_feature_set_sources(self.feature_set), _source(type(self.market_state))]
+        extra_code = []
+        if self.exp.data.universe.russell_pit:
+            from qam.portfolio import inputs as portfolio_inputs
+
+            extra_code.append(_source(portfolio_inputs))
+        features_code = [*shared, *extra_code, *_feature_set_sources(self.feature_set), _source(type(self.market_state))]
         targets_spec = {
             "period": data["period"],
             "universe": data["universe"],
