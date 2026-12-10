@@ -472,158 +472,159 @@ export function DayBox3DTab({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Row 1: Day Slice Navigator + Box Parameters + Camera Presets */}
-      <div className="term-panel px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
+      {/* Grouped Control Bar */}
+      <div className="term-panel px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
+        {/* Group 1: Date Stepper, Era Jump & Status */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wider text-cyan-300 font-semibold mr-1">
-            Day Slice (t):
-          </span>
-          <button
-            disabled={!data?.prev5_date}
-            onClick={() => data?.prev5_date && onDateChange(data.prev5_date)}
-            className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-300 hover:border-sky-400/60 disabled:opacity-35"
-            title="-5 trading days"
-          >
-            <ChevronsLeft className="h-3.5 w-3.5" />
-          </button>
-          <button
-            disabled={!data?.prev_date}
-            onClick={() => data?.prev_date && onDateChange(data.prev_date)}
-            className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-300 hover:border-sky-400/60 disabled:opacity-35"
-            title="Previous trading day (←)"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-          </button>
-          <input
-            type="date"
-            min={data?.date_min}
-            max={data?.date_max}
-            value={data?.resolved_date ?? targetDate}
-            onChange={(e) => e.target.value && onDateChange(e.target.value)}
-            className="term-input h-6 px-2 text-[11px]"
-          />
-          <button
-            disabled={!data?.next_date}
-            onClick={() => data?.next_date && onDateChange(data.next_date)}
-            className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-300 hover:border-sky-400/60 disabled:opacity-35"
-            title="Next trading day (→)"
-          >
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            disabled={!data?.next5_date}
-            onClick={() => data?.next5_date && onDateChange(data.next5_date)}
-            className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-300 hover:border-sky-400/60 disabled:opacity-35"
-            title="+5 trading days"
-          >
-            <ChevronsRight className="h-3.5 w-3.5" />
-          </button>
-
-          {QUICK_DAYS.map((q) => (
+          <div className="inline-flex items-center rounded-[3px] border border-[#242C3D] bg-[#0A0D13] p-0.5 gap-0.5">
             <button
-              key={q.label}
-              onClick={() => onDateChange(q.date)}
-              className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-[10px] text-slate-400 hover:text-cyan-300 hover:border-cyan-500/40"
+              disabled={!data?.prev5_date}
+              onClick={() => data?.prev5_date && onDateChange(data.prev5_date)}
+              className="h-5 px-1 rounded-[2px] text-slate-300 hover:bg-[#171E2E] disabled:opacity-30"
+              title="-5 trading days"
             >
-              {q.label}
+              <ChevronsLeft className="h-3.5 w-3.5" />
             </button>
-          ))}
+            <button
+              disabled={!data?.prev_date}
+              onClick={() => data?.prev_date && onDateChange(data.prev_date)}
+              className="h-5 px-1 rounded-[2px] text-slate-300 hover:bg-[#171E2E] disabled:opacity-30"
+              title="Previous trading day (←)"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <input
+              type="date"
+              min={data?.date_min}
+              max={data?.date_max}
+              value={data?.resolved_date ?? targetDate}
+              onChange={(e) => e.target.value && onDateChange(e.target.value)}
+              className="h-5 bg-transparent px-1.5 text-[10px] text-slate-100 outline-none"
+            />
+            <button
+              disabled={!data?.next_date}
+              onClick={() => data?.next_date && onDateChange(data.next_date)}
+              className="h-5 px-1 rounded-[2px] text-slate-300 hover:bg-[#171E2E] disabled:opacity-30"
+              title="Next trading day (→)"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              disabled={!data?.next5_date}
+              onClick={() => data?.next5_date && onDateChange(data.next5_date)}
+              className="h-5 px-1 rounded-[2px] text-slate-300 hover:bg-[#171E2E] disabled:opacity-30"
+              title="+5 trading days"
+            >
+              <ChevronsRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
 
-          {data?.regime && (
-            <span className="rounded bg-[#192231] border border-cyan-500/30 px-2 py-0.5 text-[10px] text-cyan-300">
-              {data.regime}
-            </span>
-          )}
-          {hitRate !== null && (
-            <span className="rounded bg-[#141C29] px-2 py-0.5 text-[10px] text-slate-300">
-              Hit: <b className={hitRate >= 50 ? "text-emerald-400" : "text-rose-400"}>{hitRate.toFixed(0)}%</b>
+          <select
+            value={QUICK_DAYS.some((q) => q.date === (data?.resolved_date ?? targetDate)) ? (data?.resolved_date ?? targetDate) : "__custom"}
+            onChange={(e) => e.target.value !== "__custom" && onDateChange(e.target.value)}
+            title="Jump to macro episode"
+            className="term-input h-6 px-1.5 text-[10px]"
+          >
+            <option value="__custom">Era...</option>
+            {QUICK_DAYS.map((q) => (
+              <option key={q.label} value={q.date}>
+                {q.label}
+              </option>
+            ))}
+          </select>
+
+          {(data?.regime || hitRate !== null) && (
+            <span className="inline-flex items-center gap-1.5 rounded bg-[#141C29] border border-[#222938] px-2 py-0.5 text-[10px]">
+              {data?.regime && <span className="text-cyan-300">{data.regime}</span>}
+              {hitRate !== null && (
+                <span className={hitRate >= 50 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                  {hitRate.toFixed(0)}% hit
+                </span>
+              )}
             </span>
           )}
         </div>
 
+        {/* Group 2: Box Dimensions & 3D View */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {!customOnly && (
-            <label className="flex items-center gap-1 text-slate-400">
-              <span>Legs</span>
-              <select value={topK} onChange={(e) => setTopK(Number(e.target.value))} className="term-input h-6 px-1.5">
+          <div className="inline-flex items-center gap-1">
+            {!customOnly && (
+              <select
+                value={topK}
+                onChange={(e) => setTopK(Number(e.target.value))}
+                title="Legs per side"
+                className="term-input h-6 px-1.5 text-[10px]"
+              >
                 {[5, 10, 15, 20].map((v) => (
                   <option key={v} value={v}>
                     {v}+{v}
                   </option>
                 ))}
               </select>
-            </label>
-          )}
-          <label className="flex items-center gap-1 text-slate-400">
-            <span>L</span>
-            <select value={lookback} onChange={(e) => setLookback(Number(e.target.value))} className="term-input h-6 px-1.5">
+            )}
+            <select
+              value={lookback}
+              onChange={(e) => setLookback(Number(e.target.value))}
+              title="Lookback days"
+              className="term-input h-6 px-1.5 text-[10px]"
+            >
               {[20, 40, 60].map((v) => (
                 <option key={v} value={v}>
-                  {v}d
+                  L {v}d
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex items-center gap-1 text-slate-400">
-            <span>h</span>
-            <select value={horizon} onChange={(e) => setHorizon(Number(e.target.value))} className="term-input h-6 px-1.5">
+            <select
+              value={horizon}
+              onChange={(e) => setHorizon(Number(e.target.value))}
+              title="Forward horizon"
+              className="term-input h-6 px-1.5 text-[10px]"
+            >
               {[1, 5, 10].map((v) => (
                 <option key={v} value={v}>
                   +{v}d
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
-          <span className="text-slate-600">|</span>
-          {(["candles", "both", "ribbons"] as const).map((rm) => (
-            <button
-              key={rm}
-              onClick={() => setRenderMode(rm)}
-              className={`h-6 px-2 rounded-[3px] border uppercase text-[10px] ${
-                renderMode === rm
-                  ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
-                  : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-              }`}
-            >
-              {rm}
-            </button>
-          ))}
+          <select
+            value={renderMode}
+            onChange={(e) => setRenderMode(e.target.value as "candles" | "both" | "ribbons")}
+            title="3D render mode"
+            className="term-input h-6 px-1.5 text-[10px] uppercase"
+          >
+            <option value="candles">Candles</option>
+            <option value="both">Both</option>
+            <option value="ribbons">Ribbons</option>
+          </select>
 
-          <span className="text-slate-600">|</span>
-          {(
-            [
-              ["iso", "ISO"],
-              ["top", "TOP"],
-              ["front", "FRONT"],
-              ["slice", "SLICE"],
-            ] as const
-          ).map(([id, lbl]) => (
-            <button
-              key={id}
-              onClick={() => {
-                setPreset(id);
+          <div className="inline-flex items-center gap-1">
+            <select
+              value={preset}
+              onChange={(e) => {
+                setPreset(e.target.value as "iso" | "top" | "front" | "slice");
                 setPresetTick((t) => t + 1);
               }}
-              className={`h-6 px-2 rounded-[3px] border text-[10px] ${
-                preset === id
-                  ? "bg-cyan-500/20 border-cyan-400/70 text-cyan-300"
-                  : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-              }`}
+              title="Camera angle"
+              className="term-input h-6 px-1.5 text-[10px]"
             >
-              {lbl}
+              <option value="iso">ISO</option>
+              <option value="top">TOP</option>
+              <option value="front">FRONT</option>
+              <option value="slice">SLICE</option>
+            </select>
+            <button
+              onClick={() => {
+                setPreset("iso");
+                setPresetTick((t) => t + 1);
+              }}
+              className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-400 hover:text-slate-200"
+              title="Reset camera"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
-          ))}
-          <button
-            onClick={() => {
-              setPreset("iso");
-              setPresetTick((t) => t + 1);
-            }}
-            className="h-6 px-1.5 rounded-[3px] border border-[#242C3D] bg-[#0C0F16] text-slate-400 hover:text-slate-200"
-            title="Reset camera"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
+          </div>
         </div>
       </div>
 
@@ -735,14 +736,17 @@ export function DayBox3DTab({
       <div className="grid grid-cols-12 gap-3 h-[610px]">
         <div className="col-span-12 lg:col-span-9 term-panel relative overflow-hidden h-full">
           {loading && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#090B10]/80 font-mono-num text-xs text-cyan-300">
-              Building 3D cross-sectional OHLC box...
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#090B10]/80 font-mono-num text-sm text-cyan-300">
+              ⟳
             </div>
           )}
           {err && <div className="p-4 font-mono-num text-xs text-rose-400">{err}</div>}
 
-          <div className="pointer-events-none absolute left-3 top-2.5 z-10 rounded bg-[#0D1017]/85 border border-[#222938] px-2.5 py-1 font-mono-num text-[10px] text-slate-400">
-            Drag=Orbit · ←/→=Day Slice · Hover=Isolate · <span className="text-sky-300 font-semibold">Click Candle/Stock → Stock Explorer</span>
+          <div
+            title="Drag=Orbit · ←/→=Day Slice · Hover=Isolate · Click Candle/Stock → Stock Explorer"
+            className="absolute left-2.5 top-2 z-10 rounded bg-[#0D1017]/80 border border-[#222938] px-1.5 py-0.5 font-mono-num text-[10px] text-slate-400 cursor-help"
+          >
+            ⓘ
           </div>
 
           {data && (
@@ -811,9 +815,7 @@ export function DayBox3DTab({
                 </div>
               </div>
             ) : (
-              <div className="mt-1.5 font-mono-num text-[11px] text-slate-500">
-                Hover any 3D candle or row below to isolate. Click to open full chart in Stock Explorer.
-              </div>
+              <div className="mt-1.5 font-mono-num text-[11px] text-slate-500">—</div>
             )}
           </div>
 

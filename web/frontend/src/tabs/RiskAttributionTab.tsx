@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts";
 import { EChartBox } from "../components/EChartBox";
+import { PanelHeader } from "../components/PanelHeader";
 import { api, fmt } from "../lib/api";
 import type { RiskAttributionResponse } from "../lib/types";
 
@@ -286,7 +287,7 @@ export function RiskAttributionTab({ source, activeSleeve, onJumpToSleeve }: Ris
           data: pts,
           label: { show: true, fontSize: 9, color: "#E6EDF7", fontFamily: '"JetBrains Mono", monospace' },
           emphasis: {
-            itemStyle: { opacity: 1, borderColor: "#E6EDF7", borderWidth: 1 },
+            itemStyle: { opacity: 1, borderWidth: 0 },
             label: { opacity: 1 },
           },
         },
@@ -299,10 +300,10 @@ export function RiskAttributionTab({ source, activeSleeve, onJumpToSleeve }: Ris
       {/* Row 1: Pareto Frontier + Cost Sensitivity Curve */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">Turnover vs Net@5 Sharpe Pareto Frontier</span>
-            <span className="text-[10px] text-slate-400">Size = CAGR5 · Click weight-backed sleeve → Lab</span>
-          </div>
+          <PanelHeader
+            title="Pareto"
+            hint="Turnover vs Net@5 Sharpe Pareto Frontier · Size = CAGR5 · Click weight-backed sleeve → Lab"
+          />
           <EChartBox
             option={paretoOpt}
             height={280}
@@ -314,10 +315,7 @@ export function RiskAttributionTab({ source, activeSleeve, onJumpToSleeve }: Ris
         </div>
 
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">Cost Sensitivity Decay (0 – 15 bps)</span>
-            <span className="text-[10px] text-slate-400">Linear Transaction Cost Sweep</span>
-          </div>
+          <PanelHeader title="Cost Decay" hint="Cost Sensitivity Decay (0 – 15 bps): Linear Transaction Cost Sweep" />
           <EChartBox option={costOpt} height={280} />
         </div>
       </div>
@@ -325,74 +323,78 @@ export function RiskAttributionTab({ source, activeSleeve, onJumpToSleeve }: Ris
       {/* Row 2: FF6 Attribution + 12-Sector Net Exposure */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-            <div>
-              <span className="font-semibold text-slate-200 uppercase">Fama-French 6-Factor Attribution</span>
-              {activeFf6 && (
-                <span className="ml-2 text-emerald-400">
-                  α5={fmt(activeFf6.alpha5_pct ?? activeFf6.alpha2_pct, 2, "%")} (t={fmt(activeFf6.alpha5_t ?? activeFf6.alpha2_t, 2)}) · R²={fmt(activeFf6.r2, 3)}
-                </span>
-              )}
-            </div>
-            <select
-              value={ff6Idx}
-              onChange={(e) => setFf6Idx(Number(e.target.value))}
-              className="term-input h-6 px-2 text-[10px] max-w-[230px]"
-            >
-              {(data?.ff6 ?? []).map((f, i) => (
-                <option key={f.strategy} value={i}>
-                  {f.strategy}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PanelHeader
+            title="FF6"
+            hint="Fama-French 6-Factor Attribution"
+            right={
+              <>
+                {activeFf6 && (
+                  <span className="text-[10px] text-emerald-400">
+                    α={fmt(activeFf6.alpha5_pct ?? activeFf6.alpha2_pct, 2, "%")} (t={fmt(activeFf6.alpha5_t ?? activeFf6.alpha2_t, 1)})
+                  </span>
+                )}
+                <select
+                  value={ff6Idx}
+                  onChange={(e) => setFf6Idx(Number(e.target.value))}
+                  className="term-input h-6 px-1.5 text-[10px] max-w-[160px] truncate"
+                >
+                  {(data?.ff6 ?? []).map((f, i) => (
+                    <option key={f.strategy} value={i}>
+                      {f.strategy}
+                    </option>
+                  ))}
+                </select>
+              </>
+            }
+          />
           <EChartBox option={ff6Opt} height={235} />
         </div>
 
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">12-Sector Mean Net Exposure (%)</span>
-            <select
-              value={secIdx}
-              onChange={(e) => setSecIdx(Number(e.target.value))}
-              className="term-input h-6 px-2 text-[10px] max-w-[230px]"
-            >
-              {(data?.sectors ?? []).map((s, i) => (
-                <option key={String(s.Strategy ?? i)} value={i}>
-                  {String(s.Strategy ?? `Row ${i}`)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PanelHeader
+            title="Sectors"
+            hint="12-Sector Mean Net Exposure (%)"
+            right={
+              <select
+                value={secIdx}
+                onChange={(e) => setSecIdx(Number(e.target.value))}
+                className="term-input h-6 px-1.5 text-[10px] max-w-[170px] truncate"
+              >
+                {(data?.sectors ?? []).map((s, i) => (
+                  <option key={String(s.Strategy ?? i)} value={i}>
+                    {String(s.Strategy ?? `Row ${i}`)}
+                  </option>
+                ))}
+              </select>
+            }
+          />
           <EChartBox option={sectorOpt} height={235} />
         </div>
       </div>
 
       {/* Row 3: 14-Fold Walk-Forward Stability Matrix */}
       <div className="term-panel p-2.5">
-        <div className="mb-1.5 flex items-center justify-between font-mono-num text-[11px]">
-          <div>
-            <span className="font-semibold text-slate-200 uppercase">14-Fold Walk-Forward Stability Matrix</span>
-            <span className="ml-2 text-[10px] text-amber-300/80">
-              Note: fold_01 ~18 OOS days · Hover/drag right temperature bar to isolate matching cells
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            {(["Net5", "Net2"] as const).map((c) => (
-              <button
-                key={c}
-                onClick={() => setFoldCost(c)}
-                className={`h-5 px-2 rounded-[3px] border text-[10px] ${
-                  foldCost === c
-                    ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
-                    : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
+        <PanelHeader
+          title="Fold Stability"
+          hint="14-Fold Walk-Forward Stability Matrix · fold_01 ~18 OOS days · Hover/drag temperature bar to isolate"
+          right={
+            <>
+              {(["Net5", "Net2"] as const).map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setFoldCost(c)}
+                  className={`h-5 px-2 rounded-[3px] border text-[10px] ${
+                    foldCost === c
+                      ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
+                      : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </>
+          }
+        />
         <EChartBox option={foldOpt} height={295} hideUnmatchedOnVisualMapHover />
       </div>
     </div>

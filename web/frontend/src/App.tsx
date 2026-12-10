@@ -2,21 +2,18 @@ import { useEffect, useState } from "react";
 import { TerminalShell } from "./components/TerminalShell";
 import { api } from "./lib/api";
 import type { SourceInfo, StockSearchItem, TabId } from "./lib/types";
-import { DayBox3DTab } from "./tabs/DayBox3DTab";
-import { RankingPathTab } from "./tabs/RankingPathTab";
-import { RiskAttributionTab } from "./tabs/RiskAttributionTab";
-import { SandboxTab } from "./tabs/SandboxTab";
-import { SignalGateLabTab } from "./tabs/SignalGateLabTab";
-import { SleevesTranchesTab } from "./tabs/SleevesTranchesTab";
-import { StockExplorerTab } from "./tabs/StockExplorerTab";
+import { MarketTab, type MarketSubMode } from "./tabs/MarketTab";
+import { RiskTab } from "./tabs/RiskTab";
+import { SignalsTab } from "./tabs/SignalsTab";
 import { StrategyLabTab } from "./tabs/StrategyLabTab";
 
 export function App() {
   const [sources, setSources] = useState<SourceInfo[]>([]);
-  const [activeSource, setActiveSource] = useState<string>("v27_fixed");
-  const [activeRole, setActiveRole] = useState<string>("raw_t1");
+  const [activeSource, setActiveSource] = useState<string>("");
+  const [activeRole, setActiveRole] = useState<string>("");
   const [activeSleeve, setActiveSleeve] = useState<string>("");
   const [activeTab, setActiveTab] = useState<TabId>("lab");
+  const [marketMode, setMarketMode] = useState<MarketSubMode>("stock");
 
   // Cross-tab shared research state
   const [selectedSecurityId, setSelectedSecurityId] = useState<number>(14593); // AAPL PERMNO
@@ -30,16 +27,13 @@ export function App() {
       .sources(ac.signal)
       .then((res) => {
         setSources(res.sources);
-        const def = res.sources.find((s) => s.id === "v27_fixed") ?? res.sources[0];
+        const def =
+          res.sources.find((s) => s.sleeves.some((sl) => sl.has_weights)) ?? res.sources[0];
         if (def) {
           setActiveSource(def.id);
-          setActiveRole(def.roles[0] ?? "raw_t1");
-          const preferred =
-            def.sleeves.find((sl) => sl.name === "R6_ENS_Core4_InVT_ERC") ??
-            def.sleeves.find((sl) => sl.name === "P3C_ENS_Cross_ERC_ADMM_F4") ??
-            def.sleeves.find((sl) => sl.has_weights) ??
-            def.sleeves[0];
-          if (preferred) setActiveSleeve(preferred.name);
+          setActiveRole(def.roles[0] ?? "");
+          const preferred = def.sleeves.find((sl) => sl.has_weights) ?? def.sleeves[0];
+          setActiveSleeve(preferred ? preferred.name : "");
         }
       })
       .catch((e) => {
@@ -55,13 +49,14 @@ export function App() {
     if (!s.roles.includes(activeRole)) setActiveRole(s.roles[0] ?? "raw_t1");
     if (!s.sleeves.some((sl) => sl.name === activeSleeve)) {
       const first = s.sleeves.find((sl) => sl.has_weights) ?? s.sleeves[0];
-      if (first) setActiveSleeve(first.name);
+      setActiveSleeve(first ? first.name : "");
     }
   };
 
   const handleJumpStock = (stock: StockSearchItem) => {
     setSelectedSecurityId(stock.security_id);
-    setActiveTab("stock");
+    setMarketMode("stock");
+    setActiveTab("market");
   };
 
   const handleInspectDate3D = (date: string, extraPinId?: number) => {
@@ -69,7 +64,8 @@ export function App() {
     if (extraPinId && !pinnedIds.includes(extraPinId)) {
       setPinnedIds((prev) => [...prev, extraPinId]);
     }
-    setActiveTab("box3d");
+    setMarketMode("box3d");
+    setActiveTab("market");
   };
 
   if (bootErr) {
@@ -93,53 +89,48 @@ export function App() {
       onTabChange={setActiveTab}
       onJumpStock={handleJumpStock}
     >
-      {activeTab === "stock" && (
-        <StockExplorerTab
+      {activeSource && activeTab === "market" && (
+        <MarketTab
+          mode={marketMode}
+          onModeChange={setMarketMode}
           source={activeSource}
           role={activeRole}
           sleeve={activeSleeve}
           securityId={selectedSecurityId}
           onSelectStock={(st) => setSelectedSecurityId(st.security_id)}
+          onOpenStock={(sid) => {
+            setSelectedSecurityId(sid);
+            setMarketMode("stock");
+          }}
+          boxDate={boxDate}
+          onDateChange={setBoxDate}
+          pinnedIds={pinnedIds}
+          onPinnedChange={setPinnedIds}
           onInspectDate3D={(d, sid) => handleInspectDate3D(d, sid)}
         />
       )}
-      {activeTab === "lab" && (
-        <StrategyLabTab
+      {activeSource && activeTab === "signals" && (
+        <SignalsTab
           source={activeSource}
           role={activeRole}
           sleeve={activeSleeve}
-          onSelectSleeve={setActiveSleeve}
-        />
-      )}
-      {activeTab === "rankings" && (
-        <RankingPathTab
-          source={activeSource}
-          role={activeRole}
-          sleeve={activeSleeve}
+          securityId={selectedSecurityId}
+          onSelectStockId={setSelectedSecurityId}
+          onOpenStock={(sid) => {
+            setSelectedSecurityId(sid);
+            setMarketMode("stock");
+            setActiveTab("market");
+          }}
+          onSwitchSource={handleSourceChange}
           pinnedIds={pinnedIds}
           onPinnedChange={setPinnedIds}
           onInspectDate3D={(d) => handleInspectDate3D(d)}
         />
       )}
-      {activeTab === "box3d" && (
-        <DayBox3DTab
+      {activeSource && activeTab === "risk" && (
+        <RiskTab
           source={activeSource}
           role={activeRole}
-          sleeve={activeSleeve}
-          targetDate={boxDate}
-          onDateChange={setBoxDate}
-          pinnedIds={pinnedIds}
-          onPinnedChange={setPinnedIds}
-          onOpenStock={(sid) => {
-            setSelectedSecurityId(sid);
-            setActiveTab("stock");
-          }}
-        />
-      )}
-      {activeTab === "signal_gate" && <SignalGateLabTab source={activeSource} role={activeRole} />}
-      {activeTab === "attribution" && (
-        <RiskAttributionTab
-          source={activeSource}
           activeSleeve={activeSleeve}
           onJumpToSleeve={(sl) => {
             setActiveSleeve(sl);
@@ -147,9 +138,13 @@ export function App() {
           }}
         />
       )}
-      {activeTab === "sleeves" && <SleevesTranchesTab source={activeSource} role={activeRole} />}
-      {activeTab === "sandbox" && (
-        <SandboxTab source={activeSource} role={activeRole} sleeve={activeSleeve} />
+      {activeSource && activeTab === "lab" && (
+        <StrategyLabTab
+          source={activeSource}
+          role={activeRole}
+          sleeve={activeSleeve}
+          onSelectSleeve={setActiveSleeve}
+        />
       )}
     </TerminalShell>
   );

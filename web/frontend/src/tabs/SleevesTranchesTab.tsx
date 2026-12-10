@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts";
 import { EChartBox } from "../components/EChartBox";
+import { PanelHeader } from "../components/PanelHeader";
 import { api, fmt } from "../lib/api";
 import type { SleevesTranchesResponse } from "../lib/types";
 
@@ -306,7 +307,7 @@ export function SleevesTranchesTab({ source, role }: SleevesTranchesTabProps) {
         {
           type: "heatmap",
           data: activeMat.values,
-          emphasis: { itemStyle: { opacity: 1, borderColor: "#E6EDF7", borderWidth: 1 } },
+          emphasis: { itemStyle: { opacity: 1, borderWidth: 0 } },
         },
       ],
     };
@@ -363,44 +364,43 @@ export function SleevesTranchesTab({ source, role }: SleevesTranchesTabProps) {
       </div>
 
       {loading && (
-        <div className="term-panel p-4 text-center font-mono-num text-xs text-sky-300">
-          Computing staggered tranche sweep & loading sleeve allocation schedules...
+        <div className="term-panel p-4 text-center font-mono-num text-sm text-sky-300">
+          ⟳
         </div>
       )}
 
       {/* Row 1: Architecture Value-Add Ladder + Staggered Tranche Sweep */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 xl:col-span-7 term-panel p-2.5">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">
-              1. Architecture Value-Add Ladder (Single Signal → Multi-Sleeve ERC Ensemble)
-            </span>
-            <div className="flex items-center gap-1">
-              {Object.keys(data?.ladders ?? {}).map((lk) => (
-                <button
-                  key={lk}
-                  onClick={() => setLadderKey(lk)}
-                  className={`h-5 px-2 rounded-[3px] border text-[10px] ${
-                    ladderKey === lk
-                      ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
-                      : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-                  }`}
-                >
-                  {lk.replace(/_/g, " ")}
-                </button>
-              ))}
-            </div>
-          </div>
+          <PanelHeader
+            title="Value-Add Ladder"
+            hint="Architecture Value-Add Ladder (Single Signal → Multi-Sleeve ERC Ensemble)"
+            right={
+              <>
+                {Object.keys(data?.ladders ?? {}).map((lk) => (
+                  <button
+                    key={lk}
+                    onClick={() => setLadderKey(lk)}
+                    className={`h-5 px-2 rounded-[3px] border text-[10px] ${
+                      ladderKey === lk
+                        ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
+                        : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
+                    }`}
+                  >
+                    {lk.replace(/_ladder|_progression/g, "").replace(/_/g, " ")}
+                  </button>
+                ))}
+              </>
+            }
+          />
           <EChartBox option={ladderOpt} height={315} />
         </div>
 
         <div className="col-span-12 xl:col-span-5 term-panel p-2.5">
-          <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">
-              2. Staggered Tranches Proof (H = 1..10d · {role})
-            </span>
-            <span className="text-[10px] text-emerald-300">Internal Netting Cuts Turnover</span>
-          </div>
+          <PanelHeader
+            title={`Tranches (${role})`}
+            hint="Staggered Tranches Proof (H = 1..10d): Internal Netting Cuts Turnover"
+          />
           <EChartBox option={trancheOpt} height={315} />
         </div>
       </div>
@@ -409,28 +409,29 @@ export function SleevesTranchesTab({ source, role }: SleevesTranchesTabProps) {
       {activeSched && (
         <div className="grid grid-cols-12 gap-3">
           <div className="col-span-12 xl:col-span-8 term-panel p-2.5">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-              <span className="font-semibold text-slate-200 uppercase">
-                3. Dynamic Sleeve Allocation Schedule (100% Stacked Weights Over Time)
-              </span>
-              <select
-                value={schedIdx}
-                onChange={(e) => setSchedIdx(Number(e.target.value))}
-                className="term-input h-6 px-2 text-[10px] max-w-[280px]"
-              >
-                {(data?.schedules ?? []).map((sc, i) => (
-                  <option key={sc.name} value={i}>
-                    {sc.name} ({sc.constituents.length} sleeves)
-                  </option>
-                ))}
-              </select>
-            </div>
+            <PanelHeader
+              title="Allocation Schedule"
+              hint="Dynamic Sleeve Allocation Schedule (100% Stacked Weights Over Time)"
+              right={
+                <select
+                  value={schedIdx}
+                  onChange={(e) => setSchedIdx(Number(e.target.value))}
+                  className="term-input h-6 px-1.5 text-[10px] max-w-[200px] truncate"
+                >
+                  {(data?.schedules ?? []).map((sc, i) => (
+                    <option key={sc.name} value={i}>
+                      {sc.name}
+                    </option>
+                  ))}
+                </select>
+              }
+            />
             <EChartBox option={schedOpt} height={280} />
           </div>
 
           <div className="col-span-12 xl:col-span-4 term-panel flex flex-col overflow-hidden max-h-[322px]">
-            <div className="border-b border-[#222938] bg-[#121722] px-3 py-2 font-mono-num text-[11px] font-semibold uppercase text-slate-200">
-              Constituent Allocation Stats ({activeSched.name})
+            <div className="border-b border-[#222938] bg-[#121722] px-3 py-1.5 font-mono-num text-[11px] font-semibold uppercase text-slate-200 truncate" title={activeSched.name}>
+              Alloc Stats
             </div>
             <div className="flex-1 overflow-y-auto">
               <table className="w-full border-collapse font-mono-num text-[11px]">
@@ -465,31 +466,27 @@ export function SleevesTranchesTab({ source, role }: SleevesTranchesTabProps) {
       {/* Row 3: Sleeve Complementarity Matrix (Correlation & Overlap) */}
       {activeMat && (
         <div className="term-panel p-2.5">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-            <div>
-              <span className="font-semibold text-slate-200 uppercase">
-                4. Sleeve Complementarity Matrix (Low Green = Orthogonal Diversification)
-              </span>
-              <span className="ml-2 text-[10px] text-cyan-300/90">
-                Hover/drag right temperature bar to isolate correlation bands
-              </span>
-            </div>
-            <div className="flex items-center gap-1">
-              {Object.keys(data?.matrices ?? {}).map((mk) => (
-                <button
-                  key={mk}
-                  onClick={() => setMatKey(mk)}
-                  className={`h-5 px-2 rounded-[3px] border text-[10px] uppercase ${
-                    matKey === mk
-                      ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
-                      : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-                  }`}
-                >
-                  {mk}
-                </button>
-              ))}
-            </div>
-          </div>
+          <PanelHeader
+            title="Complementarity"
+            hint="Sleeve Complementarity Matrix (Low Green = Orthogonal Diversification). Hover/drag temperature bar to isolate."
+            right={
+              <>
+                {Object.keys(data?.matrices ?? {}).map((mk) => (
+                  <button
+                    key={mk}
+                    onClick={() => setMatKey(mk)}
+                    className={`h-5 px-2 rounded-[3px] border text-[10px] uppercase ${
+                      matKey === mk
+                        ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
+                        : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
+                    }`}
+                  >
+                    {mk}
+                  </button>
+                ))}
+              </>
+            }
+          />
           <EChartBox option={matOpt} height={470} hideUnmatchedOnVisualMapHover />
         </div>
       )}

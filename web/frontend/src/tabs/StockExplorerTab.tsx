@@ -166,7 +166,7 @@ export function StockExplorerTab({
   onSelectStock,
   onInspectDate3D,
 }: StockExplorerTabProps) {
-  const [rangeId, setRangeId] = useState<string>("5Y");
+  const [rangeId, setRangeId] = useState<string>("OOS");
   const [adjusted, setAdjusted] = useState(true);
   const [showSma2060, setShowSma2060] = useState(true);
   const [showSmaK, setShowSmaK] = useState(false);
@@ -653,7 +653,7 @@ export function StockExplorerTab({
               </span>
             </div>
           ) : (
-            <span className="text-slate-500">Hover chart for OHLCV & indicator readout</span>
+            <span className="text-slate-500">—</span>
           )}
           <div className="flex items-center gap-2.5 text-[10px] text-slate-500">
             {showSma2060 && <span><span className="inline-block h-1.5 w-2.5 bg-sky-400 mr-1 align-middle" />SMA20</span>}
@@ -666,8 +666,8 @@ export function StockExplorerTab({
         {/* Chart Host */}
         <div className="term-panel relative h-[642px] overflow-hidden">
           {loading && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#090B10]/70 font-mono-num text-xs text-sky-300">
-              Loading DuckDB OHLCV & signals...
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#090B10]/70 font-mono-num text-sm text-sky-300">
+              ⟳
             </div>
           )}
           {err && <div className="p-4 font-mono-num text-xs text-rose-400">{err}</div>}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts";
 import { EChartBox } from "../components/EChartBox";
+import { PanelHeader } from "../components/PanelHeader";
 import { api, fmt } from "../lib/api";
 import type { GateAlphaResponse, SignalDiagnosticsResponse } from "../lib/types";
 
@@ -18,47 +19,35 @@ const CLUSTER_COLORS: Record<string, string> = {
 };
 
 const REGIME_LABELS: Record<string, string> = {
-  All: "All Days",
-  Bull: "Bull Market",
-  Bear: "Bear Market",
-  Calm_Bull: "Calm Bull (Bull + Low Vol)",
-  Stress_Bear: "Stress Bear (Bear + High Vol)",
-  Narrow_Rally: "Narrow Rally (Bull + Low Breadth)",
-  Vol_Low: "Low Vol Tercile",
-  Vol_Mid: "Mid Vol Tercile",
-  Vol_High: "High Vol Tercile",
-  Vol_Extreme_Top10: "Extreme Vol (Top 10%)",
+  All: "All",
+  Bull: "Bull",
+  Bear: "Bear",
+  Calm_Bull: "Calm Bull",
+  Stress_Bear: "Stress Bear",
+  Narrow_Rally: "Narrow Rally",
+  Vol_Low: "Low Vol",
+  Vol_Mid: "Mid Vol",
+  Vol_High: "High Vol",
+  Vol_Extreme_Top10: "Extreme Vol",
   Breadth_High: "High Breadth",
   Breadth_Low: "Low Breadth",
-  Dispersion_High: "High Cross-Sec Dispersion",
-  Dispersion_Low: "Low Cross-Sec Dispersion",
-  Mom_Pos: "Positive Momentum (UMD+)",
-  Mom_Neg: "Negative Momentum (UMD−)",
-  Mom_Crash: "Momentum Crash (Bottom 10%)",
-  Era_PreStall_10_15: "Era: Pre-Stall (2010–2015)",
-  Era_Stall_16_19: "Era: Quant Stall (2016–2019)",
-  Era_PostCOVID_20_24: "Era: Post-COVID (2020–2024)",
-  Euro_2011: "Macro: Euro Crisis (2011)",
-  TaperTantrum_2013: "Macro: Taper Tantrum (2013)",
-  ChinaOil_15_16: "Macro: China/Oil Selloff (15–16)",
-  Volmageddon_2018: "Macro: Volmageddon (2018)",
-  COVID_2020: "Macro: COVID Crash (2020)",
-  StimulusBoom_20_21: "Macro: Stimulus Boom (20–21)",
-  RateShock_2022: "Macro: Rate Shock (2022)",
-  AIRally_23_24: "Macro: AI Rally (23–24)",
+  Dispersion_High: "High Disp",
+  Dispersion_Low: "Low Disp",
+  Mom_Pos: "MOM+",
+  Mom_Neg: "MOM−",
+  Mom_Crash: "MOM Crash",
+  Era_PreStall_10_15: "Pre-Stall 10–15",
+  Era_Stall_16_19: "Stall 16–19",
+  Era_PostCOVID_20_24: "Post-COVID 20–24",
+  Euro_2011: "Euro '11",
+  TaperTantrum_2013: "Taper '13",
+  ChinaOil_15_16: "China/Oil 15–16",
+  Volmageddon_2018: "Volmag '18",
+  COVID_2020: "COVID '20",
+  StimulusBoom_20_21: "Stimulus 20–21",
+  RateShock_2022: "RateShock '22",
+  AIRally_23_24: "AI Rally 23–24",
 };
-
-const QUICK_PAIRS: Array<{ label: string; a: string; b: string }> = [
-  { label: "Bull vs Bear", a: "Bull", b: "Bear" },
-  { label: "Calm Bull vs Stress Bear", a: "Calm_Bull", b: "Stress_Bear" },
-  { label: "High Vol vs Low Vol", a: "Vol_High", b: "Vol_Low" },
-  { label: "Extreme Vol vs Low", a: "Vol_Extreme_Top10", b: "Vol_Low" },
-  { label: "High Disp vs Low Disp", a: "Dispersion_High", b: "Dispersion_Low" },
-  { label: "Pre-Stall vs Stall Era", a: "Era_PreStall_10_15", b: "Era_Stall_16_19" },
-  { label: "Stall vs Post-COVID Era", a: "Era_Stall_16_19", b: "Era_PostCOVID_20_24" },
-  { label: "COVID '20 vs RateShock '22", a: "COVID_2020", b: "RateShock_2022" },
-  { label: "MOM+ vs MOM Crash", a: "Mom_Pos", b: "Mom_Crash" },
-];
 
 export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
   const [sig, setSig] = useState<SignalDiagnosticsResponse | null>(null);
@@ -70,6 +59,8 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
   const [regimeB, setRegimeB] = useState<string>("Bear");
   const [inspectRegime, setInspectRegime] = useState<string>("Bear");
   const [roleRegime, setRoleRegime] = useState<string>("Era_Stall_16_19");
+  const [hmCluster, setHmCluster] = useState<string>("All");
+  const [focusedFeats, setFocusedFeats] = useState<string[]>([]);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -264,22 +255,28 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
       showSymbol: false,
       lineStyle: { color: CLUSTER_COLORS[c] ?? "#38BDF8", width: 1.8 },
       itemStyle: { color: CLUSTER_COLORS[c] ?? "#38BDF8" },
-      ...(idx === 0
-        ? {
-            markLine: {
-              silent: true,
-              symbol: "none",
-              lineStyle: { color: "#475569", type: "dashed", width: 1 },
-              data: [{ yAxis: 1.0 }],
-            },
-            markArea: {
-              silent: true,
-              label: { color: "#7DD3FC", fontSize: 9, fontFamily: '"JetBrains Mono", monospace' },
-              data: markAreas,
-            },
-          }
-        : {}),
     }));
+
+    series.push({
+      name: "__shade",
+      type: "line",
+      silent: true,
+      showSymbol: false,
+      tooltip: { show: false },
+      data: ts.dates.map(() => null),
+      lineStyle: { opacity: 0 },
+      markLine: {
+        silent: true,
+        symbol: "none",
+        lineStyle: { color: "#475569", type: "dashed", width: 1 },
+        data: [{ yAxis: 1.0 }],
+      },
+      markArea: {
+        silent: true,
+        label: { color: "#7DD3FC", fontSize: 9, fontFamily: '"JetBrains Mono", monospace' },
+        data: markAreas,
+      },
+    });
 
     series.push({
       name: "Mkt Vol20 (%)",
@@ -304,6 +301,7 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
       legend: {
         top: 4,
         left: 8,
+        data: [...gate.clusters, "Mkt Vol20 (%)"],
         textStyle: { color: "#CBD5E1", fontSize: 10, fontFamily: '"JetBrains Mono", monospace' },
       },
       xAxis: {
@@ -443,9 +441,28 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
     };
   }, [gate, roleRegime]);
 
-  // 6. 34-Feature × Time Heatmap with hover-hide & draggable temperature range filter
+  // 6. 34-Feature × Time Heatmap with cluster/feature focus & hover-hide temperature bar
   const heatmapOpt: EChartsCoreOption = useMemo(() => {
     if (!gate?.available) return {};
+    const allFeats = gate.heatmap.features;
+    const allowedSet =
+      focusedFeats.length > 0
+        ? new Set(focusedFeats)
+        : hmCluster !== "All"
+          ? new Set(gate.feature_clusters[hmCluster] ?? [])
+          : null;
+    const shownFeats = allowedSet ? allFeats.filter((f) => allowedSet.has(f)) : allFeats;
+    const oldToNew = new Map<number, number>();
+    allFeats.forEach((f, oi) => {
+      const ni = shownFeats.indexOf(f);
+      if (ni >= 0) oldToNew.set(oi, ni);
+    });
+    const shownVals = allowedSet
+      ? gate.heatmap.values
+          .filter((v) => oldToNew.has(v[1]))
+          .map((v) => [v[0], oldToNew.get(v[1])!, v[2]])
+      : gate.heatmap.values;
+
     return {
       backgroundColor: "#0D1017",
       grid: { left: 148, right: 64, top: 18, bottom: 32 },
@@ -456,7 +473,7 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
         textStyle: { color: "#E6EDF7", fontFamily: '"JetBrains Mono", monospace', fontSize: 11 },
         formatter: (p: unknown) => {
           const d = (p as { value: [number, number, number] }).value;
-          return `${gate.heatmap.dates[d[0]]} · <b>${gate.heatmap.features[d[1]]}</b><br/>α = <b>${d[2].toFixed(3)}</b> (${d[2] >= 1 ? "+" : ""}${((d[2] - 1) * 100).toFixed(1)}%)`;
+          return `${gate.heatmap.dates[d[0]]} · <b>${shownFeats[d[1]]}</b><br/>α = <b>${d[2].toFixed(3)}</b> (${d[2] >= 1 ? "+" : ""}${((d[2] - 1) * 100).toFixed(1)}%)`;
         },
       },
       xAxis: {
@@ -467,19 +484,21 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
       },
       yAxis: {
         type: "category",
-        data: gate.heatmap.features,
+        data: shownFeats,
         axisLabel: { color: "#CBD5E1", fontFamily: '"JetBrains Mono", monospace', fontSize: 9 },
         axisLine: { lineStyle: { color: "#222938" } },
       },
       visualMap: {
         min: 0.65,
         max: 1.45,
+        precision: 3,
         calculable: true,
         hoverLink: true,
         orient: "vertical",
         right: 6,
         top: "center",
         itemHeight: 200,
+        formatter: (v: number) => Number(v).toFixed(3),
         textStyle: { color: "#8492A6", fontSize: 9, fontFamily: '"JetBrains Mono", monospace' },
         inRange: {
           color: ["#1E3A8A", "#1E293B", "#0F172A", "#065F46", "#10B981", "#34D399"],
@@ -493,14 +512,17 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
         {
           name: "Gate α",
           type: "heatmap",
-          data: gate.heatmap.values,
+          data: shownVals,
           emphasis: {
-            itemStyle: { opacity: 1, borderColor: "#E6EDF7", borderWidth: 1 },
+            itemStyle: { opacity: 1, borderWidth: 0 },
+          },
+          blur: {
+            itemStyle: { opacity: 0.04 },
           },
         },
       ],
     };
-  }, [gate]);
+  }, [gate, hmCluster, focusedFeats]);
 
   const featureRankList = useMemo(() => {
     if (!gate?.available) return [];
@@ -539,25 +561,19 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
       </div>
 
       {loading && (
-        <div className="term-panel p-4 text-center font-mono-num text-xs text-sky-300">
-          Loading signal diagnostics & MASTER gate multipliers...
+        <div className="term-panel p-4 text-center font-mono-num text-sm text-sky-300">
+          ⟳
         </div>
       )}
 
       {/* Row 1: Signal Quality */}
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">Decile Monotonicity (D1 Short → D10 Long)</span>
-            <span className="text-[10px] text-slate-400">Annualized Return % & Sharpe</span>
-          </div>
+          <PanelHeader title="Deciles" hint="Decile Monotonicity (D1 Short → D10 Long): Annualized Return % & Sharpe" />
           <EChartBox option={decileOpt} height={225} />
         </div>
         <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-          <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-            <span className="font-semibold text-slate-200 uppercase">Alpha Decay & Horizon Persistence</span>
-            <span className="text-[10px] text-slate-400">Lag Rank IC vs Gross/Net@2 Sharpe</span>
-          </div>
+          <PanelHeader title="Alpha Decay" hint="Alpha Decay & Horizon Persistence: Lag Rank IC vs Gross/Net@2 Sharpe" />
           <EChartBox option={decayOpt} height={225} />
         </div>
       </div>
@@ -566,121 +582,96 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
       {gate?.available && (
         <>
           <div className="term-panel p-2.5">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
-              <span className="font-semibold text-slate-200 uppercase">
-                MASTER Market Gate Multipliers (5 Feature Clusters Over Time · α = 1.0 Neutral)
-              </span>
-              <div className="flex items-center gap-1 text-[10px]">
-                <span className="text-slate-500 mr-1">Shade:</span>
-                {(
-                  [
-                    ["bear", "Bear"],
-                    ["highvol", "High Vol"],
-                    ["eras", "3 Structural Eras"],
-                    ["crises", "Macro Episodes"],
-                    ["none", "Off"],
-                  ] as const
-                ).map(([id, lbl]) => (
-                  <button
-                    key={id}
-                    onClick={() => setShadeMode(id)}
-                    className={`h-5 px-2 rounded-[3px] border ${
-                      shadeMode === id
-                        ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
-                        : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PanelHeader
+              title="Gate Clusters"
+              hint="MASTER Market Gate Multipliers (5 Feature Clusters Over Time · α = 1.0 Neutral)"
+              right={
+                <div className="flex items-center gap-1 text-[10px]">
+                  {(
+                    [
+                      ["bear", "Bear"],
+                      ["highvol", "Vol"],
+                      ["eras", "Era"],
+                      ["crises", "Macro"],
+                      ["none", "Off"],
+                    ] as const
+                  ).map(([id, lbl]) => (
+                    <button
+                      key={id}
+                      onClick={() => setShadeMode(id)}
+                      className={`h-5 px-2 rounded-[3px] border ${
+                        shadeMode === id
+                          ? "bg-sky-500/20 border-sky-400/70 text-sky-300"
+                          : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              }
+            />
             <EChartBox option={gateClusterTsOpt} height={275} />
           </div>
 
           {/* Row 3: Expanded Regime/Era Comparison + Cross-Role Comparison */}
           <div className="grid grid-cols-12 gap-3">
             <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 font-mono-num text-[11px]">
-                <span className="font-semibold text-slate-200 uppercase">Regime Shift: Gate Δα vs 1.0</span>
-                <div className="flex flex-wrap items-center gap-1">
-                  <select value={regimeA} onChange={(e) => setRegimeA(e.target.value)} className="term-input h-6 px-1.5 text-[10px] max-w-[155px]">
-                    {regimeKeys.map((rk) => (
-                      <option key={rk} value={rk}>{REGIME_LABELS[rk] ?? rk} ({gate.regime_day_counts[rk] ?? 0}d)</option>
-                    ))}
-                  </select>
-                  <span className="text-slate-500 text-[10px]">vs</span>
-                  <select value={regimeB} onChange={(e) => setRegimeB(e.target.value)} className="term-input h-6 px-1.5 text-[10px] max-w-[155px]">
-                    {regimeKeys.map((rk) => (
-                      <option key={rk} value={rk}>{REGIME_LABELS[rk] ?? rk} ({gate.regime_day_counts[rk] ?? 0}d)</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="mb-1.5 flex flex-wrap gap-1 font-mono-num text-[9px]">
-                {QUICK_PAIRS.map((qp) => (
-                  <button
-                    key={qp.label}
-                    onClick={() => {
-                      setRegimeA(qp.a);
-                      setRegimeB(qp.b);
-                    }}
-                    className={`px-1.5 py-0.5 rounded-[3px] border ${
-                      regimeA === qp.a && regimeB === qp.b
-                        ? "bg-sky-500/20 border-sky-400/60 text-sky-300"
-                        : "bg-[#0C0F16] border-[#1F2737] text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    {qp.label}
-                  </button>
-                ))}
-              </div>
+              <PanelHeader
+                title="Gate Δα"
+                hint="Regime Shift: Gate Δα vs 1.0 across causal regimes and structural eras"
+                right={
+                  <>
+                    <select
+                      value={regimeA}
+                      onChange={(e) => setRegimeA(e.target.value)}
+                      title={`${REGIME_LABELS[regimeA] ?? regimeA} (${gate.regime_day_counts[regimeA] ?? 0}d)`}
+                      className="term-input h-6 px-1.5 text-[10px] max-w-[120px] truncate"
+                    >
+                      {regimeKeys.map((rk) => (
+                        <option key={rk} value={rk} title={`${gate.regime_day_counts[rk] ?? 0}d`}>
+                          {REGIME_LABELS[rk] ?? rk}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-slate-500 text-[10px]">vs</span>
+                    <select
+                      value={regimeB}
+                      onChange={(e) => setRegimeB(e.target.value)}
+                      title={`${REGIME_LABELS[regimeB] ?? regimeB} (${gate.regime_day_counts[regimeB] ?? 0}d)`}
+                      className="term-input h-6 px-1.5 text-[10px] max-w-[120px] truncate"
+                    >
+                      {regimeKeys.map((rk) => (
+                        <option key={rk} value={rk} title={`${gate.regime_day_counts[rk] ?? 0}d`}>
+                          {REGIME_LABELS[rk] ?? rk}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                }
+              />
               <EChartBox option={regimeCompOpt} height={225} />
             </div>
 
             <div className="col-span-12 lg:col-span-6 term-panel p-2.5">
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 font-mono-num text-[11px]">
-                <span className="font-semibold text-slate-200 uppercase">Cross-Role Gate Profile (1d vs 5d Models)</span>
-                <select
-                  value={roleRegime}
-                  onChange={(e) => setRoleRegime(e.target.value)}
-                  className="term-input h-6 px-2 text-[10px] max-w-[230px]"
-                >
-                  {regimeKeys.map((rk) => (
-                    <option key={rk} value={rk}>
-                      {REGIME_LABELS[rk] ?? rk} ({gate.regime_day_counts[rk] ?? 0}d)
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="mb-1.5 flex flex-wrap gap-1 font-mono-num text-[9px]">
-                {[
-                  "All",
-                  "Era_PreStall_10_15",
-                  "Era_Stall_16_19",
-                  "Era_PostCOVID_20_24",
-                  "Calm_Bull",
-                  "Stress_Bear",
-                  "Vol_Extreme_Top10",
-                  "COVID_2020",
-                  "RateShock_2022",
-                  "AIRally_23_24",
-                ]
-                  .filter((rk) => regimeKeys.includes(rk))
-                  .map((rk) => (
-                    <button
-                      key={rk}
-                      onClick={() => setRoleRegime(rk)}
-                      className={`px-1.5 py-0.5 rounded-[3px] border ${
-                        roleRegime === rk
-                          ? "bg-violet-500/20 border-violet-400/60 text-violet-300"
-                          : "bg-[#0C0F16] border-[#1F2737] text-slate-400 hover:text-slate-200"
-                      }`}
-                    >
-                      {rk.replace("Era_", "")}
-                    </button>
-                  ))}
-              </div>
+              <PanelHeader
+                title="Role Gates"
+                hint="Cross-Role Gate Profile (1d vs 5d Models)"
+                right={
+                  <select
+                    value={roleRegime}
+                    onChange={(e) => setRoleRegime(e.target.value)}
+                    title={`${REGIME_LABELS[roleRegime] ?? roleRegime} (${gate.regime_day_counts[roleRegime] ?? 0}d)`}
+                    className="term-input h-6 px-1.5 text-[10px] max-w-[140px] truncate"
+                  >
+                    {regimeKeys.map((rk) => (
+                      <option key={rk} value={rk} title={`${gate.regime_day_counts[rk] ?? 0}d`}>
+                        {REGIME_LABELS[rk] ?? rk}
+                      </option>
+                    ))}
+                  </select>
+                }
+              />
               <EChartBox option={roleCompOpt} height={225} />
             </div>
           </div>
@@ -688,31 +679,60 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
           {/* Row 4: 34-Feature Heatmap (Hover/Drag Temperature Bar Hides Non-Matching Cells) */}
           <div className="grid grid-cols-12 gap-3">
             <div className="col-span-12 xl:col-span-8 term-panel p-2.5">
-              <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
-                <span className="font-semibold text-slate-200 uppercase">
-                  34-Feature Gate Multiplier Heatmap (Monthly Mean α_t · Grouped by Cluster)
-                </span>
-                <span className="text-[10px] text-cyan-300/90">
-                  Hover or drag right temperature bar to isolate matching cells (hides others)
-                </span>
-              </div>
+              <PanelHeader
+                title="Gate α Heatmap"
+                hint="Click rows in Feature Rank to focus specific features, or pick a cluster. Hover/drag temperature bar to isolate values."
+                right={
+                  <>
+                    {focusedFeats.length > 0 && (
+                      <button
+                        onClick={() => setFocusedFeats([])}
+                        className="h-6 px-2 rounded-[3px] border border-sky-400/60 bg-sky-500/20 text-[10px] text-sky-300 hover:bg-sky-500/30"
+                      >
+                        Clear ({focusedFeats.length})
+                      </button>
+                    )}
+                    <select
+                      value={hmCluster}
+                      onChange={(e) => {
+                        setHmCluster(e.target.value);
+                        setFocusedFeats([]);
+                      }}
+                      className="term-input h-6 px-1.5 text-[10px] max-w-[135px] truncate"
+                    >
+                      <option value="All">All ({gate.heatmap.features.length})</option>
+                      {gate.clusters.map((c) => (
+                        <option key={c} value={c}>
+                          {c} ({gate.feature_clusters[c]?.length ?? 0})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                }
+              />
               <EChartBox option={heatmapOpt} height={470} hideUnmatchedOnVisualMapHover />
             </div>
 
             <div className="col-span-12 xl:col-span-4 term-panel flex flex-col overflow-hidden max-h-[512px]">
-              <div className="flex items-center justify-between border-b border-[#222938] bg-[#121722] px-3 py-2 font-mono-num text-[11px]">
-                <span className="font-semibold text-slate-200 uppercase">Feature Ranking by Regime</span>
-                <select
-                  value={inspectRegime}
-                  onChange={(e) => setInspectRegime(e.target.value)}
-                  className="term-input h-6 px-2 text-[10px] max-w-[185px]"
-                >
-                  {regimeKeys.map((rk) => (
-                    <option key={rk} value={rk}>
-                      {REGIME_LABELS[rk] ?? rk} ({gate.regime_day_counts[rk] ?? 0}d)
-                    </option>
-                  ))}
-                </select>
+              <div className="border-b border-[#222938] bg-[#121722] px-3 pt-2 pb-1">
+                <PanelHeader
+                  title="Feature Rank"
+                  hint="Feature Ranking by Regime"
+                  right={
+                    <select
+                      value={inspectRegime}
+                      onChange={(e) => setInspectRegime(e.target.value)}
+                      title={`${REGIME_LABELS[inspectRegime] ?? inspectRegime} (${gate.regime_day_counts[inspectRegime] ?? 0}d)`}
+                      className="term-input h-6 px-1.5 text-[10px] max-w-[130px] truncate"
+                    >
+                      {regimeKeys.map((rk) => (
+                        <option key={rk} value={rk} title={`${gate.regime_day_counts[rk] ?? 0}d`}>
+                          {REGIME_LABELS[rk] ?? rk}
+                        </option>
+                      ))}
+                    </select>
+                  }
+                />
               </div>
               <div className="flex-1 overflow-y-auto">
                 <table className="w-full border-collapse font-mono-num text-[11px]">
@@ -725,20 +745,36 @@ export function SignalGateLabTab({ source, role }: SignalGateLabTabProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1A202E]">
-                    {featureRankList.map((row) => (
-                      <tr key={row.feature} className="hover:bg-[#161C28]">
-                        <td className="px-2.5 py-1 text-slate-200">{row.feature}</td>
-                        <td className="px-2 py-1 text-right font-semibold text-slate-100">{row.alpha.toFixed(3)}</td>
-                        <td className={`px-2 py-1 text-right ${row.vsNeutral >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                          {row.vsNeutral >= 0 ? "+" : ""}
-                          {(row.vsNeutral * 100).toFixed(1)}%
-                        </td>
-                        <td className={`px-2 py-1 text-right ${row.vsAll >= 0 ? "text-sky-300" : "text-amber-300"}`}>
-                          {row.vsAll >= 0 ? "+" : ""}
-                          {row.vsAll.toFixed(3)}
-                        </td>
-                      </tr>
-                    ))}
+                    {featureRankList.map((row) => {
+                      const sel = focusedFeats.includes(row.feature);
+                      return (
+                        <tr
+                          key={row.feature}
+                          onClick={() =>
+                            setFocusedFeats((prev) =>
+                              prev.includes(row.feature)
+                                ? prev.filter((f) => f !== row.feature)
+                                : [...prev, row.feature],
+                            )
+                          }
+                          title="Click to focus/unfocus in Gate α Heatmap"
+                          className={`cursor-pointer ${sel ? "bg-sky-500/20" : "hover:bg-[#161C28]"}`}
+                        >
+                          <td className={`px-2.5 py-1 ${sel ? "text-sky-300 font-semibold" : "text-slate-200"}`}>
+                            {row.feature}
+                          </td>
+                          <td className="px-2 py-1 text-right font-semibold text-slate-100">{row.alpha.toFixed(3)}</td>
+                          <td className={`px-2 py-1 text-right ${row.vsNeutral >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                            {row.vsNeutral >= 0 ? "+" : ""}
+                            {(row.vsNeutral * 100).toFixed(1)}%
+                          </td>
+                          <td className={`px-2 py-1 text-right ${row.vsAll >= 0 ? "text-sky-300" : "text-amber-300"}`}>
+                            {row.vsAll >= 0 ? "+" : ""}
+                            {row.vsAll.toFixed(3)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

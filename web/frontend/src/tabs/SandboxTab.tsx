@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { EChartsCoreOption } from "echarts";
 import { Play } from "lucide-react";
-import { EChartBox } from "../components/EChartBox";
+import { SyncedMultiPaneChart, type ChartPaneSpec } from "../components/SyncedMultiPaneChart";
 import { api, fmt } from "../lib/api";
 import type { SandboxResponse } from "../lib/types";
 
@@ -26,6 +25,8 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
   const [res, setRes] = useState<SandboxResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [logScale, setLogScale] = useState(false);
+  const [hoverIdx, setHoverIdx] = useState<number>(-1);
 
   const runSim = (signal?: AbortSignal) => {
     setLoading(true);
@@ -48,7 +49,10 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
         },
         signal,
       )
-      .then((r) => setRes(r))
+      .then((r) => {
+        setRes(r);
+        setHoverIdx(r.dates.length - 1);
+      })
       .catch((e) => {
         if (e.name !== "AbortError") setErr(String(e));
       })
@@ -56,6 +60,10 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
   };
 
   useEffect(() => {
+    if (!sleeve && mode === "sleeve_cost") {
+      setMode("signal_builder");
+      return;
+    }
     const ac = new AbortController();
     runSim(ac.signal);
     return () => ac.abort();
@@ -63,92 +71,81 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, role, sleeve, mode]);
 
-  const navOpt: EChartsCoreOption = useMemo(() => {
-    if (!res) return {};
-    return {
-      backgroundColor: "#0D1017",
-      grid: { left: 48, right: 20, top: 32, bottom: 26 },
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: "#111622",
-        borderColor: "#2C374F",
-        textStyle: { color: "#E6EDF7", fontFamily: '"JetBrains Mono", monospace', fontSize: 11 },
-      },
-      legend: { top: 4, left: 8, textStyle: { color: "#CBD5E1", fontSize: 10, fontFamily: '"JetBrains Mono", monospace' } },
-      xAxis: {
-        type: "category",
-        data: res.dates,
-        axisLabel: { color: "#8492A6", fontFamily: '"JetBrains Mono", monospace', fontSize: 10 },
-      },
-      yAxis: {
-        type: "value",
-        scale: true,
-        splitLine: { lineStyle: { color: "#171D2B" } },
-        axisLabel: { color: "#8492A6", fontFamily: '"JetBrains Mono", monospace', fontSize: 10 },
-      },
-      series: [
-        {
-          name: res.baseline_label,
-          type: "line",
-          data: res.nav_baseline,
-          showSymbol: false,
-          lineStyle: { color: "#94A3B8", width: 1.6, type: "dashed" },
-          itemStyle: { color: "#94A3B8" },
-        },
-        {
-          name: res.whatif_label,
-          type: "line",
-          data: res.nav_whatif,
-          showSymbol: false,
-          lineStyle: { color: "#38BDF8", width: 2.2 },
-          itemStyle: { color: "#38BDF8" },
-        },
-      ],
-    };
-  }, [res]);
+  const panes: ChartPaneSpec[] = useMemo(() => {
+    if (!res || res.dates.length === 0) return [];
+    const navSeries: ChartPaneSpec["series"] = [
+      { id: "wi_net", label: "What-If All-In", type: "line", data: res.nav_whatif, color: "#38BDF8", lineWidth: 2, formatValue: (v) => `${fmt(v, 3)}x` },
+      ...(res.nav_gross_whatif
+        ? [{ id: "wi_gross", label: "What-If Gross", type: "line" as const, data: res.nav_gross_whatif, color: "#F59E0B", lineWidth: 1 as const, lineStyle: 2 as const, formatValue: (v: number | null | undefined) => `${fmt(v, 3)}x` }]
+        : []),
+      { id: "base_net", label: "Baseline", type: "line", data: res.nav_baseline, color: "#94A3B8", lineWidth: 1, lineStyle: 2, formatValue: (v) => `${fmt(v, 3)}x` },
+    ];
 
-  const ddOpt: EChartsCoreOption = useMemo(() => {
-    if (!res) return {};
-    return {
-      backgroundColor: "#0D1017",
-      grid: { left: 48, right: 20, top: 24, bottom: 26 },
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: "#111622",
-        borderColor: "#2C374F",
-        textStyle: { color: "#E6EDF7", fontFamily: '"JetBrains Mono", monospace', fontSize: 11 },
+    const ddSeries: ChartPaneSpec["series"] = [
+      {
+        id: "dd_wi",
+        label: "What-If DD%",
+        type: "area",
+        data: res.dd_whatif,
+        color: "#EF4444",
+        areaTopColor: "rgba(239,68,68,0.03)",
+        areaBottomColor: "rgba(239,68,68,0.34)",
+        invertFilledArea: true,
+        lineWidth: 2,
+        formatValue: (v) => fmt(v, 2, "%"),
       },
-      xAxis: {
-        type: "category",
-        data: res.dates,
-        axisLabel: { color: "#8492A6", fontFamily: '"JetBrains Mono", monospace', fontSize: 10 },
+      ...(res.dd_gross_whatif
+        ? [{ id: "dd_wg", label: "Gross DD%", type: "line" as const, data: res.dd_gross_whatif, color: "#F59E0B", lineWidth: 1 as const, lineStyle: 2 as const, formatValue: (v: number | null | undefined) => fmt(v, 2, "%") }]
+        : []),
+      { id: "dd_base", label: "Baseline DD%", type: "line", data: res.dd_baseline, color: "#94A3B8", lineWidth: 1, lineStyle: 2, formatValue: (v) => fmt(v, 2, "%") },
+    ];
+
+    const shSeries: ChartPaneSpec["series"] = [
+      ...(res.sharpe_gross_whatif
+        ? [{ id: "sh_wg", label: "Gross 63d", type: "line" as const, data: res.sharpe_gross_whatif, color: "#F59E0B", lineWidth: 1 as const, lineStyle: 2 as const, formatValue: (v: number | null | undefined) => fmt(v, 2) }]
+        : []),
+      {
+        id: "sh_wi",
+        label: "What-If Net",
+        type: "line",
+        data: res.sharpe_whatif,
+        color: "#38BDF8",
+        lineWidth: 2,
+        formatValue: (v) => fmt(v, 2),
+        priceLines: [
+          { price: 0, color: "#334155", lineStyle: 2 },
+          { price: 1, color: "rgba(16,185,129,0.45)", lineStyle: 2 },
+        ],
       },
-      yAxis: {
-        type: "value",
-        name: "DD %",
-        nameTextStyle: { color: "#8492A6", fontSize: 10 },
-        splitLine: { lineStyle: { color: "#171D2B" } },
-        axisLabel: { color: "#8492A6", fontFamily: '"JetBrains Mono", monospace', fontSize: 10 },
-      },
-      series: [
-        {
-          name: "Baseline DD%",
-          type: "line",
-          data: res.dd_baseline,
-          showSymbol: false,
-          lineStyle: { color: "#94A3B8", width: 1.2, type: "dashed" },
-        },
-        {
-          name: "What-If DD%",
-          type: "line",
-          data: res.dd_whatif,
-          showSymbol: false,
-          lineStyle: { color: "#EF4444", width: 1.8 },
-          areaStyle: { color: "rgba(239,68,68,0.18)" },
-        },
-      ],
-    };
-  }, [res]);
+      { id: "sh_base", label: "Baseline", type: "line", data: res.sharpe_baseline, color: "#94A3B8", lineWidth: 1, lineStyle: 2, formatValue: (v) => fmt(v, 2) },
+    ];
+
+    const out: ChartPaneSpec[] = [
+      { id: "nav", title: "1. Cumulative NAV", stretch: 2.0, logScale, series: navSeries },
+      { id: "dd", title: "2. Underwater Drawdown (%)", stretch: 1.15, series: ddSeries },
+      { id: "sh", title: "3. 63d Rolling Sharpe (Net vs Gross)", stretch: 1.3, series: shSeries },
+    ];
+
+    if (res.turn_whatif?.length) {
+      out.push({
+        id: "turn",
+        title: "4. Daily 1-Way Turnover (%)",
+        stretch: 1.15,
+        series: [
+          { id: "turn_w", label: "Daily", type: "histogram", data: res.turn_whatif, color: "rgba(56,189,248,0.32)", formatValue: (v) => fmt(v, 2, "%") },
+          ...(res.turn_whatif_roll21
+            ? [{ id: "turn_wma", label: "What-If 21d MA", type: "line" as const, data: res.turn_whatif_roll21, color: "#38BDF8", lineWidth: 2 as const, formatValue: (v: number | null | undefined) => fmt(v, 2, "%") }]
+            : []),
+          ...(res.turn_baseline
+            ? [{ id: "turn_b", label: "Baseline", type: "line" as const, data: res.turn_baseline, color: "#94A3B8", lineWidth: 1 as const, lineStyle: 2 as const, formatValue: (v: number | null | undefined) => fmt(v, 2, "%") }]
+            : []),
+        ],
+      });
+    }
+    return out;
+  }, [res, logScale]);
+
+  const hi = res && res.dates.length > 0 ? Math.min(Math.max(0, hoverIdx >= 0 ? hoverIdx : res.dates.length - 1), res.dates.length - 1) : -1;
 
   const kpiPairs: Array<[string, keyof SandboxResponse["baseline_kpis"], string, boolean]> = [
     ["Gross Sharpe", "gross_sharpe", "", true],
@@ -164,11 +161,8 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
     <div className="grid grid-cols-12 gap-3 items-start">
       {/* Left Interactive Parameter Rail */}
       <aside className="col-span-12 lg:col-span-3 term-panel p-3 flex flex-col gap-3 font-mono-num text-[11px]">
-        <div>
-          <div className="text-xs font-semibold uppercase text-sky-300">What-If Simulator</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">
-            Direct execution via `qam.portfolio.simulator._backtest`
-          </div>
+        <div className="text-xs font-semibold uppercase text-sky-300" title="Direct execution via qam.portfolio.simulator._backtest">
+          What-If
         </div>
 
         {/* Mode Switcher */}
@@ -365,19 +359,29 @@ export function SandboxTab({ source, role, sleeve }: SandboxTabProps) {
           </div>
         )}
 
-        {/* Comparison Charts */}
-        <div className="term-panel p-2.5">
-          <div className="mb-1 font-mono-num text-[11px] font-semibold uppercase text-slate-200">
-            All-In Cumulative NAV: Baseline vs What-If
-          </div>
-          <EChartBox option={navOpt} height={310} />
+        {/* Synchronized Date HUD + Scale Toggle */}
+        <div className="term-panel px-3 py-1 bg-[#0F1420]/95 flex items-center justify-between gap-2 font-mono-num text-[11px] border-sky-500/30">
+          <span className="font-bold text-sky-300">{res && hi >= 0 ? res.dates[hi] : "—"}</span>
+          <button
+            onClick={() => setLogScale((v) => !v)}
+            className={`h-5 px-2 rounded-[3px] border text-[10px] ${
+              logScale ? "bg-sky-500/20 border-sky-400/70 text-sky-300" : "bg-[#0C0F16] border-[#242C3D] text-slate-400"
+            }`}
+          >
+            {logScale ? "LOG" : "LIN"}
+          </button>
         </div>
 
-        <div className="term-panel p-2.5">
-          <div className="mb-1 font-mono-num text-[11px] font-semibold uppercase text-slate-200">
-            All-In Underwater Drawdown (%)
-          </div>
-          <EChartBox option={ddOpt} height={210} />
+        {/* Single Multi-Pane Vertically Synchronized Performance Stack */}
+        <div className="term-panel relative overflow-hidden">
+          {loading && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#090B10]/75 font-mono-num text-sm text-sky-300">
+              ⟳
+            </div>
+          )}
+          {res && panes.length > 0 && (
+            <SyncedMultiPaneChart dates={res.dates} panes={panes} height={680} onHoverIndex={setHoverIdx} />
+          )}
         </div>
       </section>
     </div>

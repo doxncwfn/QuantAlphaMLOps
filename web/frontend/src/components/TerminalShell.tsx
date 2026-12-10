@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
-  Box,
   CandlestickChart,
   Cpu,
-  GitBranch,
   Layers,
-  Network,
   Search,
   ShieldAlert,
-  Sliders,
 } from "lucide-react";
 import { api } from "../lib/api";
 import type { SleeveMeta, SourceInfo, StockSearchItem, TabId } from "../lib/types";
@@ -29,14 +25,10 @@ interface TerminalShellProps {
 }
 
 const TABS: Array<{ id: TabId; label: string; keyNum: string; icon: typeof CandlestickChart }> = [
-  { id: "stock", label: "Stock Explorer", keyNum: "1", icon: CandlestickChart },
-  { id: "lab", label: "Strategy Lab", keyNum: "2", icon: Activity },
-  { id: "rankings", label: "Ranking Path", keyNum: "3", icon: GitBranch },
-  { id: "box3d", label: "3D Day Box", keyNum: "4", icon: Box },
-  { id: "signal_gate", label: "Signal & Gate Alpha", keyNum: "5", icon: Cpu },
-  { id: "attribution", label: "Risk & Factors", keyNum: "6", icon: Layers },
-  { id: "sleeves", label: "Sleeves & Tranches", keyNum: "7", icon: Network },
-  { id: "sandbox", label: "What-If Sandbox", keyNum: "8", icon: Sliders },
+  { id: "market", label: "Market & 3D", keyNum: "1", icon: CandlestickChart },
+  { id: "signals", label: "Signals & Ranks", keyNum: "2", icon: Cpu },
+  { id: "risk", label: "Risk & Structure", keyNum: "3", icon: Layers },
+  { id: "lab", label: "Strategy Lab", keyNum: "4", icon: Activity },
 ];
 
 export function TerminalShell({

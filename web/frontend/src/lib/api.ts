@@ -3,6 +3,10 @@ import type {
   GateAlphaResponse,
   LabTimeseriesResponse,
   LeaderboardRow,
+  PeerInfluenceResponse,
+  PlaygroundCatalogResponse,
+  PlaygroundRequestPayload,
+  PlaygroundResponse,
   RankPathResponse,
   RiskAttributionResponse,
   SandboxRequestPayload,
@@ -71,6 +75,7 @@ export const api = {
       sleeve?: string;
       start?: string;
       end?: string;
+      days?: number;
       mode?: string;
       top_k?: number;
       bot_k?: number;
@@ -105,6 +110,22 @@ export const api = {
   gateAlpha: (source: string, role: string, signal?: AbortSignal) =>
     getJson<GateAlphaResponse>(`/api/diagnostics/gate-alpha?${qs({ source, role, compare_roles: true })}`, signal),
 
+  peerInfluence: (
+    opts: {
+      source: string;
+      role: string;
+      security_id: number;
+      days?: number;
+      start?: string;
+      end?: string;
+      regime?: string;
+      top_k?: number;
+      hide_hubs?: boolean;
+      hub_top_n?: number;
+    },
+    signal?: AbortSignal,
+  ) => getJson<PeerInfluenceResponse>(`/api/diagnostics/peer-influence?${qs(opts)}`, signal),
+
   riskAttribution: (source: string, signal?: AbortSignal) =>
     getJson<RiskAttributionResponse>(`/api/attribution/risk?${qs({ source })}`, signal),
 
@@ -120,6 +141,23 @@ export const api = {
       throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
     }
     return (await res.json()) as SandboxResponse;
+  },
+
+  playgroundCatalog: (signal?: AbortSignal) =>
+    getJson<PlaygroundCatalogResponse>("/api/playground/catalog", signal),
+
+  runPlayground: async (payload: PlaygroundRequestPayload, signal?: AbortSignal): Promise<PlaygroundResponse> => {
+    const res = await fetch("/api/playground/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+    }
+    return (await res.json()) as PlaygroundResponse;
   },
 };
 
