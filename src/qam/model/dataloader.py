@@ -80,12 +80,36 @@ def purge_rows(train_target: str, eval_target: str) -> int:
     return max(TARGET_HORIZONS[train_target], TARGET_HORIZONS[eval_target]) + 1
 
 
-def decision_rows(slots: np.ndarray, lookback: int) -> np.ndarray:
+def decision_rows(
+    slots: np.ndarray,
+    lookback: int,
+    *,
+    bad_cs: np.ndarray | None = None,
+    max_missing: int | None = None,
+    min_stocks: int = 20,
+) -> np.ndarray:
     """Panel rows with a universe (slot 0 filled) and a full window before them.
 
     Equal to v27's rule on its cut rows (notes-p2 §10): qam slots are -1 before the period, where v27 cuts.
+    When `bad_cs` and `max_missing` are given (v28 russell_pit), enforces >= min_stocks active slots across
+    every row of [t - lookback, t) and >= min_stocks valid stocks on t.
     """
-    return np.where((slots[:, 0] >= 0) & (np.arange(len(slots)) >= lookback))[0].astype(np.int64, copy=False)
+    cand = np.where((slots[:, 0] >= 0) & (np.arange(len(slots)) >= lookback))[0].astype(np.int64, copy=False)
+    if bad_cs is None or max_missing is None:
+        return cand
+    n_active_day = (slots >= 0).sum(axis=1)
+    active_ok_cs = np.concatenate([[0], np.cumsum((n_active_day >= min_stocks).astype(np.int32))])
+    valid = []
+    for ti in cand:
+        if (active_ok_cs[ti] - active_ok_cs[ti - lookback]) < lookback:
+            continue
+        sl_ok = slots[ti][slots[ti] >= 0]
+        if len(sl_ok) < min_stocks:
+            continue
+        miss_t = bad_cs[ti, sl_ok] - bad_cs[ti - lookback, sl_ok]
+        if int((miss_t <= max_missing).sum()) >= min_stocks:
+            valid.append(int(ti))
+    return np.asarray(valid, dtype=np.int64)
 
 
 def walk_forward_folds(
@@ -98,6 +122,7 @@ def walk_forward_folds(
     purge: int,
     embargo: int,
     val_days: int,
+    fold_windows: list[tuple[dt.date, dt.date]] | None = None,
 ) -> list[Fold]:
     """v27's expanding walk-forward folds (folds.py:8-37); every count is a position in `rows`, not a day.
 
@@ -108,10 +133,20 @@ def walk_forward_folds(
     make_day_weights), this raises ConfigError.
     """
     days = calendar[rows]
-    t0 = int(np.searchsorted(days, np.datetime64(test_start, "D")))
-    t1 = int(np.searchsorted(days, np.datetime64(test_end, "D"), side="right"))
+    if fold_windows is not None:
+        splits = [
+            np.arange(
+                int(np.searchsorted(days, np.datetime64(w_start, "D"), side="left")),
+                int(np.searchsorted(days, np.datetime64(w_end, "D"), side="right")),
+            )
+            for w_start, w_end in fold_windows
+        ]
+    else:
+        t0 = int(np.searchsorted(days, np.datetime64(test_start, "D")))
+        t1 = int(np.searchsorted(days, np.datetime64(test_end, "D"), side="right"))
+        splits = np.array_split(np.arange(t0, t1), n_folds)
     folds = []
-    for i, test_pos in enumerate(np.array_split(np.arange(t0, t1), n_folds), 1):
+    for i, test_pos in enumerate(splits, 1):
         if len(test_pos) == 0:
             continue
         name = f"fold_{i:02d}"
@@ -148,7 +183,12 @@ class DataLoader:
         self.lookback, self.max_missing = exp.inputs.lookback, exp.inputs.max_missing
         self.purge = purge_rows(exp.training.target, exp.evaluation.target)
         f, y = tables.features, tables.targets
-        self.decision_rows = decision_rows(np.asarray(f["slots"]), self.lookback)
+        self.decision_rows = decision_rows(
+            np.asarray(f["slots"]),
+            self.lookback,
+            bad_cs=np.asarray(f["bad_cs"]) if exp.data.universe.russell_pit else None,
+            max_missing=self.max_missing,
+        )
         # Torch copies with v27's dtypes, on the training device as v27 keeps them (target_builder.py:125-133):
         # f16 features, int64 slots. On CUDA the batches are then cut on the GPU.
         dev = self.device
@@ -156,6 +196,7 @@ class DataLoader:
         self._market = torch.from_numpy(np.array(f["market"])).to(dev)
         self._slots = torch.from_numpy(np.array(f["slots"])).long().to(dev)
         self._bad_cs = torch.from_numpy(np.array(f["bad_cs"])).to(dev)
+        self._sectors = torch.from_numpy(np.array(f["sectors"])).long().to(dev) if "sectors" in f else None
         self._look_off = torch.arange(-self.lookback, 0, device=dev)
         targets = {"train": exp.training.target, "eval": exp.evaluation.target, "raw_1d": "raw_1d"}
         loaded: dict[str, torch.Tensor] = {}
@@ -224,6 +265,7 @@ class DataLoader:
             purge=self.purge,
             embargo=s.embargo,
             val_days=s.val_days,
+            fold_windows=s.fold_windows,
         )
         if not folds:
             raise ConfigError(
@@ -265,7 +307,12 @@ class DataLoader:
             for role, y in self._y.items():
                 value = torch.where(real, y[t[:, None], safe], float("nan"))
                 labels[role] = (torch.nan_to_num(value, nan=0.0), mask & ~torch.isnan(value))
-            yield Batch(x=x, market=self._market[t], mask=mask, rows=t, cols=cols), labels
+            sectors = (
+                self._sectors[t[:, None], safe].masked_fill(~mask, -1)
+                if self._sectors is not None
+                else None
+            )
+            yield Batch(x=x, market=self._market[t], mask=mask, rows=t, cols=cols, sectors=sectors), labels
 
 
 def _require_training_sections(exp: ModelExperiment, name: str | None = None) -> None:

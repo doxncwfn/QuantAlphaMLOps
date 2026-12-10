@@ -42,6 +42,7 @@ class UniverseSpec(Strict):
     # Rows before the period start where refreshes already run, carrying their holdings into it through the buffer
     # (the "v27 fixed" notebook: 300). 0 is v27. Required: no default (PLATFORM §4).
     burn_in_rows: int = Field(ge=0)
+    russell_pit: bool = False  # gate universe by silver.russell June-reconstituted PIT membership
 
     @model_validator(mode="after")
     def _windows(self) -> UniverseSpec:
@@ -84,6 +85,7 @@ class SplitsSpec(Strict):
     n_folds: int = Field(ge=1)
     val_days: int = Field(ge=1)  # decision rows, not calendar days
     embargo: int = Field(ge=0)  # decision rows between validation and test, on top of the purge
+    fold_windows: list[tuple[dt.date, dt.date]] | None = None  # optional explicit (start, end) per fold
 
 
 class TrainingSpec(Strict):

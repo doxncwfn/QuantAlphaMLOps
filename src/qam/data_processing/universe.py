@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+import pandas as pd
 
 from qam.common.errors import ConfigError
 from qam.common.types import Prices, Universe
@@ -27,6 +28,8 @@ def select(
     dv_window: int,
     history_window: int,
     burn_in_rows: int,
+    russell_pit: bool = False,
+    in_russell_pit: np.ndarray | None = None,
 ) -> Universe:
     """Pick the universe on panel rows `first_idx..last_idx` (inclusive) of `prices`.
 
@@ -59,13 +62,33 @@ def select(
 
     # The notebook's `+ 1` (NB:395); for burn_in_rows 0 the range is empty whatever the bound. parity
     burn = list(range(max(history_window + 1, first_idx - burn_in_rows), first_idx, refresh_days))
-    refreshes = list(range(first_idx, last_idx + 1, refresh_days))
+    if russell_pit:
+        if in_russell_pit is None:
+            raise ConfigError("universe.russell_pit requires in_russell_pit mask")
+        start_yr = int(pd.Timestamp(prices.calendar[first_idx]).year)
+        end_yr = int(pd.Timestamp(prices.calendar[last_idx]).year)
+        era_starts = []
+        for yr in range(start_yr, end_yr + 1):
+            idx_jul = int(np.searchsorted(prices.calendar, np.datetime64(f"{yr}-07-01", "D")))
+            if first_idx <= idx_jul <= last_idx:
+                era_starts.append(idx_jul)
+        if not era_starts or era_starts[0] > first_idx:
+            era_starts.insert(0, first_idx)
+        era_starts = sorted(set(era_starts))
+        refreshes: list[int] = []
+        for ei, e_lo in enumerate(era_starts):
+            e_hi = era_starts[ei + 1] if ei + 1 < len(era_starts) else (last_idx + 1)
+            refreshes.extend(range(e_lo, e_hi, refresh_days))
+    else:
+        refreshes = list(range(first_idx, last_idx + 1, refresh_days))
     buf_size = int(top_k * buffer)  # float truncation, as v27; parity
     all_sid = np.full((len(burn) + len(refreshes), top_k), -1, dtype=np.int64)
     # prev_set carries over every refresh, burn-in included: that is how burn-in names reach the period (D1).
     prev_set: set[int] = set()
     for j, idx in enumerate(burn + refreshes):
         elig = has_mat[idx - 1] & ((has_cs[idx] - has_cs[idx - history_window]) >= dv_window)
+        if in_russell_pit is not None:
+            elig = elig & in_russell_pit[idx]
         cand = all_ids[elig]
         score = dv_cs[idx, elig] - dv_cs[idx - dv_window, elig]
         order = np.lexsort((cand, -score))
@@ -95,6 +118,9 @@ def select(
     cc = slots.reshape(-1)
     ok = cc >= 0
     membership[rr[ok], cc[ok]] = True
+    if in_russell_pit is not None:
+        active_cols = np.searchsorted(all_ids, ids)
+        membership &= in_russell_pit[:, active_cols]
 
     n_pad = int((refresh_sid < 0).sum(axis=1).max()) if len(refreshes) else 0
     log.info(
@@ -113,7 +139,11 @@ def select(
     )
 
 
-def panel_membership(universe: Universe, prices: Prices) -> np.ndarray:
+def panel_membership(
+    universe: Universe,
+    prices: Prices,
+    in_russell_pit: np.ndarray | None = None,
+) -> np.ndarray:
     """[D_all, N_all] bool over every panel id of `prices` (the panel `universe` was selected on): True where the
     id holds a slot of any refresh, burn-in included, on that row. The notebook's `mem_all` (NB:425-431).
 
@@ -132,4 +162,6 @@ def panel_membership(universe: Universe, prices: Prices) -> np.ndarray:
         if not (cols < len(prices.ids)).all() or not (prices.ids[cols] == real).all():
             raise ValueError("panel_membership: a universe id is not a column of this price panel")
         mem[lo:hi, cols] = True
+    if in_russell_pit is not None:
+        mem &= in_russell_pit
     return mem

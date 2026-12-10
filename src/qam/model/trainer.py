@@ -222,6 +222,11 @@ class Trainer:
                     scores = model(batch)
                 y, valid = labels["train"]
                 loss = loss_fn(scores.float(), y, valid, day_weights[batch.rows])
+                peer_ent = getattr(model, "last_peer_entropy", None)
+                ent_lam = getattr(model, "entropy_reg_lambda", 0.0)
+                if peer_ent is not None and ent_lam > 0.0:
+                    # Negative sign maximizes peer entropy (disperses attention-sink hubs).
+                    loss = loss - ent_lam * peer_ent.float()
                 if not torch.isfinite(loss):
                     continue
                 scaler.scale(loss).backward()

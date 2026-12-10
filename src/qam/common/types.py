@@ -77,6 +77,7 @@ class Batch:
     mask: Tensor  # [B, K] bool, True = real slot with few enough missing rows in its window
     rows: Tensor  # [B] int64 panel row t of each date
     cols: Tensor  # [B, K] int64 index into the tables' ids per slot (after subsampling), -1 = padding
+    sectors: Tensor | None = None  # [B, K] int64 PIT sector index, -1 = unknown/padding
 
 
 # name -> (y [B, K] float32, NaN filled with 0; valid [B, K] bool). The DataLoader builds "train" (training.target),

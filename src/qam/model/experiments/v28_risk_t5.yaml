@@ -1,0 +1,88 @@
+# v28_fixed (notebooks/v28_fixed.ipynb): Russell-PIT universe + HybridLstmPeerGraph + 9 July-1 constituent-era folds.
+data:
+  period:
+    start: 2000-07-01
+    end: 2024-12-31
+  universe:
+    top_k: 1000
+    buffer: 0.10
+    refresh_days: 60
+    dv_window: 20
+    history_window: 30
+    burn_in_rows: 0
+    russell_pit: true
+  features:
+    name: v27_f34_pit
+  market_state:
+    name: v27_mkt7
+    params:
+      windows: [1, 5, 20, 60]
+  normalizer:
+    name: rankgauss_mid
+
+inputs:
+  lookback: 60
+  max_missing: 2
+
+splits:
+  test_start: 2007-07-01
+  n_folds: 9
+  val_days: 400
+  embargo: 5
+  fold_windows:
+    - [2007-07-01, 2009-06-30]
+    - [2009-07-01, 2011-06-30]
+    - [2011-07-01, 2013-06-30]
+    - [2013-07-01, 2015-06-30]
+    - [2015-07-01, 2017-06-30]
+    - [2017-07-01, 2019-06-30]
+    - [2019-07-01, 2021-06-30]
+    - [2021-07-01, 2023-06-30]
+    - [2023-07-01, 2024-12-31]
+
+architecture:
+  name: hybrid_lstm_peer_graph
+  params:
+    hidden: 64
+    lstm_layers: 2
+    tfm_layers: 2
+    heads: 4
+    dropout: 0.2
+    gate_temp: 5.0
+    log_ret_idx: 0
+    k_corr: 20
+    k_sec: 15
+    qk_logit_scale_init: 6.0
+    entropy_reg_lambda: 0.005
+
+loss:
+  name: soft_rank_spearman
+  params:
+    tau: 0.1
+
+selection:
+  name: ic_plus_tail
+  params:
+    tail_q: 0.05
+    lam: 0.5
+
+calibration:
+  name: cs_zscore
+
+training:
+  target: risk_5d
+  seed: 42
+  n_seeds: 1
+  max_epochs: 20
+  patience: 4
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  batch_dates: 16
+  shuffle: true
+  subsample_stocks: 1000
+  time_decay_halflife: 1500
+
+evaluation:
+  target: raw_5d
+  tail_q: 0.05

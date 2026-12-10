@@ -11,6 +11,7 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
+import pandas as pd
 
 from qam.common.errors import ConfigError
 from qam.common.types import Prices
@@ -53,6 +54,38 @@ def load_prices(warehouse: Path, start: date, end: date, warmup_calendar_days: i
         fields[name] = arr
     log.info("loaded prices: %d dates x %d securities", len(calendar), len(ids))
     return Prices(calendar=calendar, ids=ids, fields=fields)
+
+
+def load_russell_pit(warehouse: Path, calendar: np.ndarray, ids: np.ndarray) -> np.ndarray:
+    """[D, N] bool mask: True iff security_id is in silver.russell for June-reconstituted year(d)."""
+    with duckdb.connect(str(warehouse), read_only=True) as con:
+        df = con.sql(
+            """
+            SELECT DISTINCT year::INT AS year, security_id::BIGINT AS security_id
+            FROM silver.russell
+            WHERE security_id IS NOT NULL
+            ORDER BY year, security_id
+            """
+        ).pl()
+    out = np.zeros((len(calendar), len(ids)), dtype=bool)
+    if df.height == 0:
+        return out
+    cal_pd = pd.DatetimeIndex(calendar)
+    const_years = np.where(cal_pd.month >= 7, cal_pd.year, cal_pd.year - 1).astype(np.int32)
+    r_yrs = df["year"].to_numpy()
+    r_sids = df["security_id"].to_numpy()
+    min_year = int(r_yrs.min())
+    min_dt = np.datetime64(f"{min_year}-07-01", "D")
+    n_ids = len(ids)
+    for yr in np.unique(r_yrs):
+        sids_y = r_sids[r_yrs == yr]
+        pos = np.searchsorted(ids, sids_y)
+        valid = (pos < n_ids) & (ids[np.minimum(pos, n_ids - 1)] == sids_y)
+        cols_y = pos[valid]
+        day_mask = (const_years == int(yr)) & (calendar >= min_dt)
+        if day_mask.any() and len(cols_y) > 0:
+            out[np.ix_(day_mask, cols_y)] = True
+    return out
 
 
 def period_rows(calendar: np.ndarray, start: date, end: date) -> tuple[int, int]:

@@ -168,9 +168,16 @@ class DataProcessor:
         if last_idx < first_idx:
             raise ConfigError(f"no trading day in the period {start} .. {end} of {warehouse}")
         self._check_panel_rows(len(prices.calendar), start, end)
-        universe = universe_mod.select(prices, first_idx, last_idx, **data.universe.model_dump())
+        in_russell_pit = (
+            prices_mod.load_russell_pit(warehouse, prices.calendar, prices.ids)
+            if data.universe.russell_pit
+            else None
+        )
+        universe = universe_mod.select(
+            prices, first_idx, last_idx, **data.universe.model_dump(), in_russell_pit=in_russell_pit
+        )
         active = prices_mod.select_columns(prices, universe.ids)
-        panel = PanelContext(prices, universe_mod.panel_membership(universe, prices))
+        panel = PanelContext(prices, universe_mod.panel_membership(universe, prices, in_russell_pit=in_russell_pit))
 
         def manifest(table: _Table, **fields) -> dict:
             return {
@@ -186,7 +193,7 @@ class DataProcessor:
 
         if "features" in todo:
             table = tables["features"]
-            arrays, fields = self._features(active, universe, panel)
+            arrays, fields = self._features(active, universe, panel, warehouse if data.universe.russell_pit else None)
             path = table.store.write(table.key, arrays, manifest(table, **fields))
             log.info("features table %s written: %s", table.key, path)
         if "targets" in todo:
@@ -205,7 +212,9 @@ class DataProcessor:
                 f"{minimum} of feature set {self.feature_set.name!r}: start the period later"
             )
 
-    def _features(self, active: Prices, universe: Universe, panel: PanelContext) -> tuple[dict[str, np.ndarray], dict]:
+    def _features(
+        self, active: Prices, universe: Universe, panel: PanelContext, warehouse: Path | None = None
+    ) -> tuple[dict[str, np.ndarray], dict]:
         raw = self.feature_set.build_with_panel(active, panel)
         # [D] f32; NaN for a set that computes no point-in-time market return (v27_f34: nobody reads it).
         r_mkt = raw.r_mkt if raw.r_mkt is not None else np.full(len(active.calendar), np.nan, dtype=np.float32)
@@ -227,5 +236,10 @@ class DataProcessor:
             "burn_refresh_sid": universe.burn_refresh_sid,
             "r_mkt": r_mkt,
         }
+        if warehouse is not None:
+            from qam.portfolio.inputs import _sectors_pit
+
+            cal_prev = np.concatenate([[active.calendar[0] - np.timedelta64(1, "D")], active.calendar[:-1]])
+            arrays["sectors"] = _sectors_pit(warehouse, cal_prev, universe.ids)
         manifest = {"names": list(raw.names), "market_dims": self.market_state.dims()}
         return arrays, manifest
