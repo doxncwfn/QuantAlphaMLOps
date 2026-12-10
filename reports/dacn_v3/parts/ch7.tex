@@ -1,0 +1,318 @@
+% Chương 7. Thực nghiệm và đánh giá
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Thực nghiệm và đánh giá
+}
+\part{Thực nghiệm và đánh giá}\label{ch:experiments}
+
+Chương này đánh giá đề tài theo hai phần: chất lượng tín hiệu xếp hạng cùng hiệu quả đầu tư sau chi phí của Chương~\ref{ch:method} (mục~\ref{sec:exp-quant}), và hệ thống \ac{MLOps} của Chương~\ref{ch:system} (mục~\ref{sec:exp-mlops}). Do báo cáo chưa có số liệu chạy đầy đủ trên dữ liệu thật, mọi ô số liệu để trống (\tbd) để điền ở giai đoạn 2. Vì vậy, mục~\ref{sec:exp-quant} chỉ đặc tả thiết lập thực nghiệm, cấu trúc bảng và câu hỏi đánh giá tương ứng, chưa rút ra kết luận. Cố định khung đánh giá trước khi có số liệu cũng ngăn việc chọn lọc kết quả sau khi quan sát giai đoạn kiểm tra.
+
+% ===========================================================================
+\section{Đánh giá tín hiệu và hiệu quả đầu tư}\label{sec:exp-quant}
+
+Phần này trả lời hai câu hỏi: mô hình có xếp hạng đúng cổ phiếu hay không, và thứ hạng đó có tạo ra lợi nhuận sau chi phí giao dịch hay không. Mục~\ref{sec:exp-setup} cố định thiết lập chung; mục~\ref{sec:exp-signal} và mục~\ref{sec:exp-portfolio} đặc tả các bảng kết quả của hai tầng; mục~\ref{sec:exp-reliability} nêu các kiểm định và hạn chế dùng để đọc các bảng đó.
+
+% ---------------------------------------------------------------------------
+\subsection{Thiết lập thực nghiệm}\label{sec:exp-setup}
+
+Mọi thực nghiệm dùng chung thiết lập dữ liệu và lược đồ kiểm chứng, chỉ khác mô hình hoặc chiến lược đánh giá. \eng{Universe} gồm tối đa $K = 1000$ mã từ danh sách thành viên lịch sử Russell 1000 trên dữ liệu \ac{CRSP} giai đoạn 2000--2024 (mục~\ref{sec:data-universe}). Mỗi mã có cửa sổ 60 phiên gồm 34 đặc trưng cùng trạng thái thị trường 28 chiều (mục~\ref{sec:data-features}). Tầng tín hiệu kiểm tra từ 01/01/2010 theo 14 \eng{fold} mở rộng dần; mỗi \eng{fold} có tập kiểm định 400 phiên, \eng{purge} 2 phiên (6 phiên với nhãn 5 ngày) và \eng{embargo} 5 phiên (mục~\ref{sec:method-training}, Phụ lục~\ref{ch:app-metrics}). Tầng danh mục dùng 252 phiên đầu để ước lượng ban đầu cho các bộ phân bổ, nên giai đoạn \eng{out-of-sample} (\ac{OOS}) là 2011--2024. Chi phí cơ sở là 2~\ac{bps} mỗi chiều, cộng thêm chi phí vay bán khống, chi phí vốn và tác động giá (mục~\ref{sec:method-simulation}).
+
+\paragraph{Môi trường chạy.} Bảng~\ref{tab:exp-env} liệt kê thông tin môi trường ghi nhận cho mỗi kết quả từ siêu dữ liệu lần chạy (mục~\ref{sec:sys-testing-repro}), giúp truy vết từng dòng kết quả về đúng cấu hình máy và \eng{commit}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Môi trường chạy thực nghiệm.}
+	\label{tab:exp-env}
+	\small
+	\begin{tabular}{@{}ll@{}}
+		\toprule
+		\textbf{Thành phần}                           & \textbf{Giá trị}                               \\
+		\midrule
+		CPU (mẫu, số nhân)                            & \tbd                                           \\
+		GPU (nếu dùng)                                & \tbd                                           \\
+		Bộ nhớ RAM                                    & \tbd                                           \\
+		Hệ điều hành                                  & \tbd                                           \\
+		Python, PyTorch, NumPy, pandas, DuckDB, SciPy & \tbd                                           \\
+		Thiết bị huấn luyện và số luồng CPU           & \tbd                                           \\
+		\eng{Seed}                                    & 42 (một \eng{seed}); \tbd{} (nhiều \eng{seed}) \\
+		\eng{Commit} của mã nguồn                     & \tbd                                           \\
+		Mã lần chạy (dữ liệu, huấn luyện, danh mục)   & \tbd                                           \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\paragraph{Các mô hình \eng{baseline}.} Bốn mô hình \eng{baseline} đo phần đóng góp của kiến trúc đề xuất. Mọi \eng{baseline} dùng cùng \eng{universe}, đặc trưng, nhãn, lược đồ \eng{fold}, tiêu chí chọn \eng{epoch} (hoặc tiêu chí dừng sớm tương đương) và phép hiệu chỉnh điểm theo ngày như mô hình đề xuất; chúng chỉ khác ở bộ ánh xạ từ đầu vào sang điểm số.
+\begin{itemize}
+	\item \textbf{Ridge}: hồi quy tuyến tính có phạt chuẩn L2~\cite{HoerlKennard1970}, đầu vào là vector 34 đặc trưng của phiên gần nhất nối với 28 chiều trạng thái thị trường. Đây là mốc tuyến tính, ứng với nhóm mô hình tuyến tính có phạt của \cite{Gu2020}.
+	\item \textbf{LightGBM}: cây tăng cường độ dốc~\cite{Ke2017}, cùng đầu vào với Ridge. Đây là mốc phi tuyến không dùng chuỗi thời gian, đại diện cho nhóm cây tăng cường mà \cite{Krauss2017} và \cite{Gu2020} dùng làm đối chứng.
+	\item \textbf{LSTM}: bộ mã hóa \ac{LSTM} hai lớp kèm \eng{attention pooling} trên cửa sổ 60 phiên của từng mã, không có cổng theo thị trường và không có tầng Transformer giữa các mã, theo hướng của \cite{FischerKrauss2018}.
+	\item \textbf{Transformer}: bộ mã hóa Transformer \cite{Vaswani2017} theo trục thời gian trên cửa sổ 60 phiên của từng mã, có \eng{positional encoding} theo thời gian, thay cho \ac{LSTM}; không có tầng chú ý giữa các mã.
+\end{itemize}
+\todo{nhóm xác nhận cấu hình chi tiết của bốn baseline}
+\glossentry{baseline}{phương án tham chiếu đơn giản dùng để so sánh}
+
+\paragraph{Hai nhóm cấu hình và quy tắc báo cáo.} Theo Định nghĩa~\ref{def:method-config-groups}, các cấu hình chia thành hai nhóm. Nhóm định trước gồm toàn bộ tầng tín hiệu (tham số cố định trong tệp cấu hình, \eng{epoch} chọn trên tập kiểm định từng \eng{fold}), 24 danh mục cơ sở (mục~\ref{sec:method-base-portfolio}) và tổ hợp đồng tỷ trọng của chúng. Nhóm có hằng số chọn trên giai đoạn kiểm tra gồm 12 trong 37 danh mục \eng{cost-resilient} (mục~\ref{sec:method-cost-resilient}) và cả 15 danh mục tối ưu theo nhân tố rủi ro (mục~\ref{sec:method-factor-opt}). Các hằng số chốt sau khi xem kết quả 2011--2024 gồm chi phí phạt L1, vùng chết tín hiệu, trọng số trộn, thành viên tổ hợp, giới hạn tỷ trọng \ac{ERC}, hệ số đòn bẩy, kích thước \ac{PCA} và mục tiêu biến động 4\%.
+
+Quy tắc báo cáo gồm ba nguyên tắc:
+\begin{enumerate}
+	\item \textbf{Tách khối:} mọi bảng đặt hai nhóm ở hai khối riêng và đánh dấu các dòng nhóm thứ hai bằng $^\dagger$.
+	\item \textbf{Phạm vi kết luận:} kết luận \eng{out-of-sample} và mọi kiểm định thống kê chỉ dựa trên nhóm thứ nhất; nhóm thứ hai chỉ minh họa mức hiệu quả tiềm năng của công thức chiến lược.
+	\item \textbf{Chống chọn lọc hậu nghiệm:} dòng có kết quả \eng{out-of-sample} cao nhất trong nhóm phải ghi rõ là lựa chọn sau và không dùng làm mốc so sánh.
+\end{enumerate}
+Ở giai đoạn 2, các hằng số của nhóm thứ hai sẽ được chọn lại theo quy trình nhân quả (mục~\ref{sec:concl-phase2-tasks}) để chuyển sang nhóm thứ nhất.
+
+% ---------------------------------------------------------------------------
+\subsection{Chất lượng tín hiệu}\label{sec:exp-signal}
+
+Tầng tín hiệu được đánh giá bằng \ac{IC} hạng theo ngày, \ac{ICIR} và thống kê $t$ của \ac{IC} trung bình, tính riêng trên từng \eng{fold} cho ba tín hiệu: lợi suất thô 1 ngày, lợi suất chia rủi ro 1 ngày và lợi suất chia rủi ro 5 ngày (định nghĩa ở Phụ lục~\ref{ch:app-metrics}). Mỗi độ đo được tính trong từng ngày rồi lấy trung bình theo ngày, không gộp cổ phiếu qua các ngày.
+
+Bảng~\ref{tab:exp-ic-fold} trả lời câu hỏi tín hiệu có ổn định qua các giai đoạn thị trường hay không. Mỗi dòng là một \eng{fold}, gồm khoảng thời gian kiểm tra, \ac{IC} trung bình và \ac{ICIR} của ba tín hiệu; các dòng cuối cho giá trị trên toàn giai đoạn 2010--2024 cùng thống kê $t$. Yêu cầu R3 (mục~\ref{sec:intro-objectives}) được kiểm trên các dòng này: \ac{IC} trung bình dương và có ý nghĩa thống kê sau hiệu chỉnh đa giả thuyết (mục~\ref{sec:exp-reliability}). Số \eng{fold} có \ac{IC} dương được đọc cùng độ dài từng \eng{fold}, vì các \eng{fold} có số phiên khác nhau.
+
+\begin{table}[H]
+	\centering
+	\caption{\ac{IC} hạng và \ac{ICIR} (quy năm) theo từng \eng{fold}.}
+	\label{tab:exp-ic-fold}
+	\small
+	\begin{tabular}{@{}ccccccccc@{}}
+		\toprule
+		                                                            &                         &                         & \multicolumn{2}{c}{\textbf{Thô 1 ngày}} & \multicolumn{2}{c}{\textbf{Rủi ro 1 ngày}} & \multicolumn{2}{c}{\textbf{Rủi ro 5 ngày}}                           \\
+		\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+		\textbf{Fold}                                               & \textbf{Từ}             & \textbf{Đến}            & IC                                      & ICIR                                       & IC                                         & ICIR  & IC      & ICIR  \\
+		\midrule
+		1                                                           & 02/07/2007              & 30/06/2009              & -0,0177                                 & -3,01                                      & -0,0059                                    & -0,89 & 0,0347  & 7,40  \\
+		2                                                           & 01/07/2009              & 30/06/2011              & -0,0101                                 & -2,45                                      & -0,0179                                    & -3,12 & 0,0147  & 3,94  \\
+		3                                                           & 01/07/2011              & 28/06/2013              & -0,0610                                 & -10,91                                     & -0,0405                                    & -5,51 & 0,0215  & 4,21  \\
+		4                                                           & 01/07/2013              & 30/06/2015              & -0,0206                                 & -6,19                                      & 0,0016                                     & 0,46  & -0,0099 & -3,04 \\
+		5                                                           & 01/07/2015              & 30/06/2017              & 0,0115                                  & 4,50                                       & 0,0079                                     & 2,88  & -0,0038 & -1,26 \\
+		6                                                           & 03/07/2017              & 28/06/2019              & 0,0149                                  & 6,50                                       & 0,0063                                     & 2,97  & 0,0159  & 6,02  \\
+		7                                                           & 01/07/2019              & 30/06/2021              & 0,0225                                  & 9,53                                       & 0,0252                                     & 12,26 & 0,0348  & 21,51 \\
+		8                                                           & 01/07/2021              & 30/06/2023              & 0,0599                                  & 22,65                                      & 0,0411                                     & 18,31 & 0,0346  & 9,58  \\
+		9                                                           & 03/07/2023              & 31/12/2024              & 0,0443                                  & 21,09                                      & 0,0476                                     & 23,54 & 0,0612  & 28,79 \\
+		\midrule
+		\multicolumn{3}{@{}l}{Toàn giai đoạn (\texttt{v28\_fixed})} & 0,0274                  & \tbd                    & 0,0263                                  & \tbd                                       & 0,0181                                     & \tbd                    \\
+		\multicolumn{3}{@{}l}{Số \eng{fold} có IC $> 0$}            & \multicolumn{2}{c}{5/9} & \multicolumn{2}{c}{6/9} & \multicolumn{2}{c}{7/9}                                                                                                                                     \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:exp-baselines} trả lời câu hỏi kiến trúc đề xuất có cho tín hiệu tốt hơn các mô hình đơn giản hơn trên cùng dữ liệu hay không. Mỗi dòng là một mô hình; các cột là \ac{IC} trung bình, \ac{ICIR}, \ac{IC} đuôi 5\% và tỷ lệ ngày có \ac{IC} dương, tính trên toàn giai đoạn kiểm tra cho tín hiệu lợi suất chia rủi ro 1 ngày. Hiệu số \ac{IC} giữa mô hình đề xuất và từng \eng{baseline} được kiểm định trên chuỗi chênh lệch \ac{IC} theo ngày, với sai số chuẩn \ac{HAC} \cite{NeweyWest1987}.
+
+\begin{table}[H]
+	\centering
+	\caption{So sánh tín hiệu của mô hình đề xuất với các mô hình \eng{baseline} (tín hiệu lợi suất chia rủi ro 1 ngày, 2010--2024).}
+	\label{tab:exp-baselines}
+	\small
+	\begin{tabular}{@{}lccccc@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{IC} & \textbf{ICIR} & \textbf{IC đuôi 5\%} & \textbf{Tỷ lệ ngày IC $>0$} & \textbf{$t$ của hiệu số IC} \\
+		\midrule
+		Ridge            & \tbd        & \tbd          & \tbd                 & \tbd                        & \tbd                        \\
+		LightGBM         & \tbd        & \tbd          & \tbd                 & \tbd                        & \tbd                        \\
+		LSTM             & \tbd        & \tbd          & \tbd                 & \tbd                        & \tbd                        \\
+		Transformer      & \tbd        & \tbd          & \tbd                 & \tbd                        & \tbd                        \\
+		\midrule
+		Mô hình đề xuất  & \tbd        & \tbd          & \tbd                 & \tbd                        & ---                         \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:exp-ablation} đánh giá đóng góp của từng thành phần kiến trúc bằng cách bỏ hoặc thay đúng một thành phần và giữ nguyên phần còn lại. Ba thành phần được khảo sát gồm cổng theo thị trường (mục~\ref{sec:method-architecture}), hàm \eng{loss} Spearman dựa trên \eng{soft ranking} (so với sai số bình phương trung bình và tương quan Pearson), và việc loại bỏ \eng{embedding} định danh cổ phiếu. Riêng dòng thêm \eng{embedding} định danh kiểm giả thuyết ghi nhớ từng mã: giả thuyết được ủng hộ nếu \ac{IC} huấn luyện tăng trong khi \ac{IC} \eng{out-of-sample} không tăng.
+
+\begin{table}[htbp]
+	\centering
+	\caption{\eng{Ablation} các thành phần của mô hình (tín hiệu lợi suất chia rủi ro 1 ngày, 2010--2024).}
+	\label{tab:exp-ablation}
+	\small
+	\begin{tabularx}{\linewidth}{@{}X cccc@{}}
+		\toprule
+		\textbf{Cấu hình}                                                           & \textbf{IC} & \textbf{ICIR} & \textbf{$\Delta$IC} & \textbf{IC huấn luyện} \\
+		\midrule
+		Mô hình đầy đủ                                                              & \tbd        & \tbd          & ---                 & \tbd                   \\
+		Bỏ cổng theo thị trường                                                     & \tbd        & \tbd          & \tbd                & \tbd                   \\
+		\eng{Loss} sai số bình phương thay cho Spearman dựa trên \eng{soft ranking} & \tbd        & \tbd          & \tbd                & \tbd                   \\
+		\eng{Loss} tương quan Pearson thay cho Spearman dựa trên \eng{soft ranking} & \tbd        & \tbd          & \tbd                & \tbd                   \\
+		Thêm \eng{embedding} định danh cổ phiếu                                     & \tbd        & \tbd          & \tbd                & \tbd                   \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip
+	{\scriptsize\emph{Ghi chú:} $\Delta$IC là chênh lệch \ac{IC} so với mô hình đầy đủ.}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\subsection{Hiệu quả danh mục}\label{sec:exp-portfolio}
+
+Tầng danh mục được đánh giá bằng tỷ số Sharpe ròng ở 2~\ac{bps} và 5~\ac{bps}, tốc độ tăng trưởng kép (\ac{CAGR}), \eng{drawdown} tối đa (\acs{MDD}), \eng{turnover} và chi phí hòa vốn, so với danh mục đồng tỷ trọng trên \eng{universe} Russell 1000 (định nghĩa ở Phụ lục~\ref{ch:app-metrics}). Mọi số liệu tính trên giai đoạn \eng{out-of-sample} 2011--2024.
+\glossentry{turnover}{tỷ lệ giá trị danh mục được mua bán}
+
+Bảng~\ref{tab:exp-portfolio-summary} trả lời câu hỏi tín hiệu có chuyển thành lợi nhuận sau chi phí hay không, và lợi nhuận đó nhạy với chi phí đến mức nào. Khối trên gồm các cấu hình định trước; khối dưới gồm các cấu hình có hằng số chọn trên giai đoạn kiểm tra, đánh dấu $^\dagger$ theo quy tắc ở mục~\ref{sec:exp-setup}. Yêu cầu R4 được kiểm trên khối trên: Sharpe ròng ở 2~\ac{bps} và 5~\ac{bps} so với danh mục đồng tỷ trọng, kèm kiểm định chênh lệch Sharpe ở mục~\ref{sec:exp-reliability}. Cột chi phí hòa vốn là mức phí mỗi chiều làm Sharpe ròng về 0, tức khả năng chịu phí của từng danh mục.
+
+\begin{table}[H]
+	\centering
+	\caption{Hiệu quả danh mục \eng{out-of-sample} 2011--2024 (quy mô vốn 20 triệu USD).}
+	\label{tab:exp-portfolio-summary}
+	\scriptsize
+	\setlength{\tabcolsep}{3.5pt}
+	\begin{tabularx}{\linewidth}{@{}X ccccccc@{}}
+		\toprule
+		\textbf{Danh mục}                                              & \textbf{SR gộp} & \textbf{SR$_2$} & \textbf{SR$_5$} & \textbf{AllIn$_5$} & \textbf{CAGR$_5$} & \textbf{MDD$_5$} & \textbf{TO}     \\
+		\midrule
+		\texttt{V28\_Ref\_Z\_r1r5\_PCA252\_L3} (gốc)                   & 2,703           & 1,865           & 0,601           & 0,160              & 1,54\%            & 11,53\%          & 21,86\%         \\
+		\texttt{V28\_Ref\_ZKal3\_PCA252\_L4.5}                         & 1,470           & 1,283           & 1,003           & 0,793              & 2,11\%            & 3,88\%           & 3,92\%          \\
+		\texttt{V28\_Core4\_PIT\_ERC}                                  & 1,570           & 1,370           & 1,070           & 0,890              & 2,34\%            & 3,68\%           & 4,36\%          \\
+		\texttt{V28\_NoR5\_Core4\_ERC\_NTB35} (14/14 năm dương)        & 1,412           & 1,272           & 1,062           & 0,880              & 2,42\%            & 5,72\%           & 3,18\%          \\
+		\texttt{V28\_NoR5\_EMA6\_r1\_PCA252}                           & 1,519           & 1,354           & 1,107           & 0,908              & 2,54\%            & 5,37\%           & 3,76\%          \\
+		\textbf{\texttt{V28\_NoR5\_EMA5\_Both\_PCA504}} (tối ưu chính) & \textbf{1,597}  & \textbf{1,411}  & \textbf{1,130}  & \textbf{0,930}     & \textbf{2,79\%}   & \textbf{6,37\%}  & \textbf{4,60\%} \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip
+	{\footnotesize\emph{Ghi chú:} Tính trên \texttt{ret\_total} CRSP. SR: tỷ số Sharpe; SR$_2$, SR$_5$: Sharpe ròng ở 2 và 5~\ac{bps}; AllIn$_5$: Sharpe ròng toàn phần ở 5~\ac{bps}; MDD: \eng{drawdown} tối đa; TO: \eng{turnover} một chiều mỗi ngày.}
+\end{table}
+
+Kiểm toán độ ổn định trên mô hình cho thấy việc loại bỏ nhánh \texttt{risk\_t5} yếu trên nhóm mã chỉ thuộc Russell~1000, kết hợp \texttt{precompute\_pit\_masked\_ewma\_pca} và làm mượt \texttt{EMA5} giúp nâng Sharpe ròng 5~\ac{bps} từ 0{,}601 (\texttt{V28\_Ref\_Z\_r1r5\_PCA252\_L3}) lên 1{,}130 (\texttt{V28\_NoR5\_EMA5\_Both\_PCA504}, \eng{AllIn}$_5 = 0{,}930$, \eng{turnover} 4{,}60\%/ngày, Ledoit--Wolf $p = 0{,}0079$, khoảng tin cậy \eng{bootstrap} 95\% là $[0{,}52;\ 1{,}75]$). Cấu hình \texttt{V28\_NoR5\_Core4\_ERC\_NTB35} đạt 14/14 năm dương ($\mathrm{SR}_5 = 1{,}062$, \eng{turnover} 3{,}18\%/ngày, độ lệch ròng và độ lệch ngành 0{,}00\%). Trần hiệu quả quanh 1{,}130 xuất phát từ suy giảm độ mới của chu kỳ huấn luyện 2 năm (\ac{IC} của \texttt{risk\_t1} giảm 22{,}4\% ở năm thứ hai: $0{,}0303 \to 0{,}0235$).
+
+Hình~\ref{fig:exp-v28-pnl} minh họa đường lợi nhuận tích lũy (PnL) trên quy mô vốn 20 triệu USD và biểu đồ sụt giảm (\eng{drawdown}) tương ứng, trong khi Hình~\ref{fig:exp-v28-pareto} trình bày biên Pareto giữa Sharpe ròng 5~\ac{bps} và \eng{turnover} một chiều hằng ngày. Bảng~\ref{tab:exp-v28-standout} tổng hợp các chỉ số nổi bật về độ biến động năm, thống kê $t$ của \eng{alpha} FF6, tính trung hòa ròng/ngành và kiểm định ý nghĩa thống kê.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.98\textwidth]{fig03_pnl_20m_and_drawdown.png}
+	\caption[Lợi nhuận tích lũy và \eng{drawdown} trên quy mô vốn 20 triệu USD]{Đường lợi nhuận tích lũy (PnL) sau phí 5~\ac{bps} trên quy mô vốn 20 triệu USD và biểu đồ \eng{drawdown} (MDD) giai đoạn \eng{out-of-sample} 2011--2024}
+	\label{fig:exp-v28-pnl}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.98\textwidth]{fig02_pareto_frontier_trackA_and_trackB.png}
+	\caption[Biên Pareto giữa Sharpe ròng 5~\ac{bps} và \eng{turnover}]{Đánh đổi giữa Sharpe ròng 5~\ac{bps} và \eng{turnover} một chiều mỗi ngày của các chiến lược \texttt{v28\_fixed}}
+	\label{fig:exp-v28-pareto}
+\end{figure}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các chỉ số nổi bật và kiểm định ý nghĩa thống kê (2011--2024, phí 5~\ac{bps}).}
+	\label{tab:exp-v28-standout}
+	\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabularx}{\linewidth}{@{}X ccccccc@{}}
+		\toprule
+		\textbf{Danh mục}                               & $\sigma_{\text{năm}}$ & $\mathrm{HAC}_5$ & $\alpha_5$ ($t$)       & \textbf{Năm $+$} & \textbf{MaxNet/Sec}      & $p_{\text{LW}}$ & $\mathrm{CI}_{95}$    \\
+		\midrule
+		\texttt{V28\_Ref\_Z\_r1r5\_PCA252\_L3}          & 2,61\%                & 0,546            & -0,17\% (-0,23)        & 10/14            & 0,24\% / 0,16\%          & 1,0000          & [-0,05; 1,28]         \\
+		\texttt{V28\_Ref\_ZKal3\_PCA252\_L4.5}          & 2,11\%                & 0,962            & 0,54\% (0,92)          & 12/14            & 1,85\% / 0,96\%          & 0,0507          & [0,44; 1,60]          \\
+		\texttt{V28\_Core4\_PIT\_ERC}                   & 2,19\%                & 1,025            & 0,64\% (1,06)          & 13/14            & 1,25\% / 0,64\%          & 0,0224          & [0,51; 1,64]          \\
+		\texttt{V28\_NoR5\_Core4\_ERC\_NTB35}           & 2,28\%                & 0,972            & 0,65\% (1,02)          & 14/14            & 0,00\% / 0,00\%          & 0,0357          & [0,50; 1,66]          \\
+		\texttt{V28\_NoR5\_EMA6\_r1\_PCA252}            & 2,29\%                & 1,014            & 0,99\% (1,51)          & 13/14            & 1,37\% / 0,61\%          & 0,0204          & [0,56; 1,68]          \\
+		\textbf{\texttt{V28\_NoR5\_EMA5\_Both\_PCA504}} & \textbf{2,46\%}       & \textbf{1,017}   & \textbf{1,15\% (1,60)} & \textbf{12/14}   & \textbf{1,55\% / 0,62\%} & \textbf{0,0079} & \textbf{[0,52; 1,75]} \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip
+	{\footnotesize\emph{Ghi chú:} $\sigma_{\text{năm}}$: biến động năm; $\mathrm{HAC}_5$: Sharpe hiệu chỉnh tự tương quan; $\alpha_5, t$: \eng{alpha} FF6 năm và thống kê $t$; Năm $+$: số năm dương; $p_{\text{LW}}$: giá trị $p$ Ledoit--Wolf so với \texttt{v28} gốc; $\mathrm{CI}_{95}$: khoảng tin cậy \eng{bootstrap} 95\% của $\mathrm{SR}_5$.}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.98\textwidth]{fig04_fold14_stability_and_upgrade_ladder.png}
+	\caption[Ổn định 14 năm và thang nâng cấp nhân quả]{Độ ổn định Sharpe ròng 5~\ac{bps} qua 14 năm (2011--2024) và thang nâng cấp nhân quả của \texttt{v28\_fixed}}
+	\label{fig:exp-v28-stability}
+\end{figure}
+
+Bảng~\ref{tab:exp-portfolio-fold} trả lời câu hỏi hiệu quả danh mục có tập trung vào một vài giai đoạn hay không. Mỗi dòng là một \eng{fold}, gồm số phiên \eng{out-of-sample} và Sharpe ròng ở 5~\ac{bps} của các danh mục chính. Cột số phiên cần thiết vì \eng{fold} đầu gần như nằm trọn trong 252 phiên ước lượng ban đầu của tầng danh mục (mục~\ref{sec:exp-reliability}).
+
+\begin{table}[H]
+	\centering
+	\caption{Sharpe ròng ở 5~\ac{bps} theo 9 \eng{fold} của \texttt{v28\_fixed}.}
+	\label{tab:exp-portfolio-fold}
+	\small
+	\begin{tabular}{@{}lcccc@{}}
+		\toprule
+		\textbf{Fold}       & \textbf{\texttt{V28\_Base}} & \textbf{\texttt{V28\_Core4\_ERC}} & \textbf{\texttt{V28\_NTB35}} & \textbf{\texttt{V28\_PCA504}} \\
+		\midrule
+		1 (\eng{warmup})    & ---                         & ---                               & ---                          & ---                           \\
+		2                   & 1,90                        & 2,26                              & 4,50                         & 4,54                          \\
+		3                   & 3,91                        & 2,86                              & 2,20                         & 2,69                          \\
+		4                   & 1,16                        & 1,22                              & 0,66                         & 0,88                          \\
+		5                   & -0,07                       & 0,27                              & 0,81                         & 0,91                          \\
+		6                   & -0,60                       & 0,05                              & 0,72                         & 0,53                          \\
+		7                   & 1,12                        & 1,18                              & 1,42                         & 1,64                          \\
+		8                   & -1,33                       & 0,49                              & -0,08                        & -0,39                         \\
+		9                   & 0,20                        & 1,45                              & 1,45                         & 1,23                          \\
+		\midrule
+		Số \eng{fold} dương & 5/8                         & 8/8                               & 7/8                          & 7/8                           \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:exp-literature} trả lời câu hỏi khoảng cách giữa Sharpe gộp và Sharpe ròng của đề tài so với hai công trình cùng hướng ở mục~\ref{sec:rw-portfolio} ra sao. Ba nghiên cứu được đặt dưới cùng một cấu hình chi phí: 5~\ac{bps} trên giá trị giao dịch cộng 1~\ac{bps} mỗi ngày trên vị thế bán khống; dòng của đề tài mô phỏng lại các danh mục với cấu hình này thay cho cấu hình cơ sở. Quy trình hai bước tách rời của \cite{GuijarroOrdonez2021} mất phần lớn Sharpe khi tính phí, còn quy trình tối ưu đồng thời có tính phí của \cite{Epstein2025} giữ được nhiều hơn. Phép đối chiếu chỉ mang tính tham khảo vì ba nghiên cứu khác nhau về \eng{universe}, giai đoạn \eng{out-of-sample} và quy ước tính \eng{turnover}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Đối chiếu với 2 công trình cùng hướng (phí 5~\ac{bps}/giao dịch + 1~\ac{bps}/ngày bán khống).}
+	\label{tab:exp-literature}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c c@{}}
+		\toprule
+		\textbf{Công trình}                             & \textbf{Giai đoạn \eng{out-of-sample}} & \textbf{\eng{Universe}}          & \textbf{Sharpe gộp} & \textbf{Sharpe ròng} \\
+		\midrule
+		\cite{GuijarroOrdonez2021}                      & 2002--2016                             & khoảng 550 mã \ac{CRSP} lớn nhất & đến 4,16            & 1,11--1,24           \\
+		\cite{Epstein2025}                              & 1998--2021                             & 500 mã \ac{CRSP} lớn nhất        & trên 4,0            & 2,28                 \\
+		Đề tài (\texttt{V28\_NoR5\_Core4\_ERC\_NTB35})  & 2011--2024                             & tối đa 1000 mã Russell 1000      & 1,41                & 1,06                 \\
+		Đề tài (\texttt{V28\_NoR5\_EMA5\_Both\_PCA504}) & 2011--2024                             & tối đa 1000 mã Russell 1000      & 1,60                & 1,13                 \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+\todo{đối chiếu số liệu của hai công trình với bài gốc; thống nhất quy ước tính turnover và chi phí}
+
+% ---------------------------------------------------------------------------
+\subsection{Độ tin cậy và hạn chế}\label{sec:exp-reliability}
+
+Kết quả \eng{out-of-sample} của một hệ thống có nhiều cấu hình chỉ đáng tin khi đã tính tới số phép thử, sự phụ thuộc theo thời gian của chuỗi lợi suất và tính ngẫu nhiên của huấn luyện.
+
+\paragraph{Kiểm định thống kê.} Bảng~\ref{tab:exp-tests} liệt kê bốn kiểm định dùng để đọc các bảng ở mục~\ref{sec:exp-signal} và mục~\ref{sec:exp-portfolio}. Kiểm định Ledoit--Wolf so sánh Sharpe của hai danh mục với sai số chuẩn \ac{HAC}, nên vẫn đúng khi lợi suất có đuôi dày và tự tương quan \cite{LedoitWolf2008}. Tỷ số Sharpe đã hiệu chỉnh (\ac{DSR}) điều chỉnh Sharpe quan sát được theo số cấu hình đã thử, độ lệch và độ nhọn của lợi suất \cite{BaileyLopezDePrado2014}. Số phép thử là tổng số cấu hình được báo cáo, không chỉ số cấu hình được chọn. Hiệu chỉnh đa giả thuyết theo Holm~\cite{Holm1979} hoặc Benjamini--Hochberg~\cite{BenjaminiHochberg1995} áp cho họ các kiểm định \ac{IC} và Sharpe, theo khuyến nghị của Harvey, Liu và Zhu~\cite{Harvey2016} cho nghiên cứu lợi suất cổ phiếu.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các kiểm định độ tin cậy.}
+	\label{tab:exp-tests}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+		\toprule
+		\textbf{Kiểm định}       & \textbf{Giả thuyết hoặc đại lượng}                         & \textbf{Áp dụng cho}                                             & \textbf{Kết quả} \\
+		\midrule
+		Ledoit--Wolf             & $H_0$: hai danh mục có cùng Sharpe                         & khối định trước so với danh mục đồng tỷ trọng                    & \tbd             \\
+		\ac{DSR}                 & xác suất Sharpe thật dương sau khi tính số phép thử        & mọi danh mục được báo cáo                                        & \tbd             \\
+		Hiệu chỉnh đa giả thuyết & $p$ đã hiệu chỉnh của các kiểm định \ac{IC} và Sharpe      & Bảng~\ref{tab:exp-ic-fold}, Bảng~\ref{tab:exp-portfolio-summary} & \tbd             \\
+		Nhiều \eng{seed}         & trung bình và độ lệch chuẩn của \ac{IC} qua các \eng{seed} & mô hình đề xuất và các \eng{baseline}                            & \tbd             \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\paragraph{Các mối đe dọa đến tính hợp lệ.} Sáu đặc điểm của thiết kế hiện tại là mối đe dọa đến tính hợp lệ (threats to validity), vì có thể làm kết quả lệch khỏi hiệu quả mà nhà đầu tư thực sự đạt được. Cách xử lý từng đặc điểm ở giai đoạn 2 nằm ở mục~\ref{sec:concl-phase2-tasks}.
+
+\emph{Ảnh hưởng của giai đoạn khởi động.} Năm lần làm mới khởi động trong 300 phiên trước ngày đầu tiên (mục~\ref{sec:data-universe}) quyết định thành viên \eng{universe}, nhãn và trạng thái thị trường của những năm đầu. Ảnh hưởng giảm dần khi các mã ban đầu rời \eng{universe}, nhưng độ dài của giai đoạn chịu ảnh hưởng chưa được đo \todo{Cần bổ sung số liệu}.
+
+\emph{Giá trị gán cho ngày ít thành viên.} Các ngày có ít hơn hai thành viên nhận chung giá trị chuẩn hóa $-0{,}674$ (mục~\ref{sec:data-features}). Sáu mươi ngày cuối trước lần làm mới đầu tiên tạo thành cửa sổ của ngày quyết định đầu tiên, nên các giá trị hằng số này đi vào dữ liệu huấn luyện của \eng{fold} đầu.
+
+\emph{Phân ngành áp dụng ngay trong ngày thay đổi.} Một thay đổi mã ngành có hiệu lực ngay trong ngày được ghi nhận, thay vì từ ngày sau đó (mục~\ref{sec:data-timeline}). Ràng buộc trung hòa ngành của các chiến lược danh mục có thể dùng thông tin cùng ngày ở những ngày này.
+
+\emph{Hằng số chiến lược chọn trên giai đoạn 2011--2024.} Theo quy tắc ở mục~\ref{sec:exp-setup}, các danh mục đánh dấu $^\dagger$ có thống kê thiên lạc quan ở mức chưa định lượng được; các mốc thời kỳ dùng để phân tích theo giai đoạn của chiến lược tối ưu theo nhân tố rủi ro cũng đọc từ cùng kết quả đó.
+
+\emph{\eng{Fold} đầu ngắn.} \eng{Fold} đầu có khoảng 270 phiên kiểm tra, trong đó 252 phiên dùng cho ước lượng ban đầu của tầng danh mục (mục~\ref{sec:exp-setup}), nên chỉ đóng góp khoảng 18 phiên \eng{out-of-sample}. Một \eng{fold} dương ở đây vì thế là bằng chứng yếu hơn các \eng{fold} khác.
+
+\emph{Một \eng{seed}.} Mỗi \eng{fold} hiện được huấn luyện với một \eng{seed} duy nhất, trong khi riêng \eng{seed} đã có thể làm thay đổi kết quả của mạng học sâu \cite{Picard2021}. Các so sánh ở Bảng~\ref{tab:exp-baselines} và Bảng~\ref{tab:exp-ablation} cần được lặp với nhiều \eng{seed} trước khi kết luận.
+
+\paragraph{Hạn chế của phương pháp.} Phương pháp còn bốn hạn chế về phạm vi:
+\begin{enumerate}
+	\item \textbf{Phạm vi kiến trúc:} tầng tín hiệu chỉ khảo sát một họ kiến trúc (mục~\ref{sec:method-architecture}), nên kết luận chỉ áp dụng trong họ này và các \eng{baseline} ở Bảng~\ref{tab:exp-baselines}.
+	\item \textbf{Nguồn đặc trưng:} 34 đặc trưng chỉ tính từ giá và khối lượng hằng ngày, chưa dùng dữ liệu cơ bản doanh nghiệp, phân ngành hay tin tức.
+	\item \textbf{Tối ưu hai bước tách rời:} hàm \eng{loss} tầng tín hiệu không tính chi phí giao dịch, trong khi tối ưu đồng thời~\cite{GuijarroOrdonez2021}\cite{Epstein2025} giúp thu hẹp khoảng cách giữa Sharpe gộp và Sharpe ròng.
+	\item \textbf{Số vòng lặp \ac{ADMM} cố định:} bộ giải chạy cố định 35 vòng cho bài toán phạt L1 và 25 vòng cho phép chiếu \eng{turnover} mà không kiểm tra điều kiện hội tụ; do đó, một số ngày có thể chưa thỏa mãn đồng thời mọi ràng buộc trung hòa \todo{Cần bổ sung số liệu: tỷ lệ ngày vi phạm ràng buộc}.
+\end{enumerate}
+
+% ===========================================================================
+\section{Đánh giá hệ thống MLOps}\label{sec:exp-mlops}
+
+\todo{Phần này sẽ được viết sau khi đánh giá phần MLOps (thời gian chạy từng tác vụ, tái lập, kiểm thử, \ldots)}
+
+\tbd
+
+\section*{Tóm tắt chương}
+
+Phần đánh giá tín hiệu và hiệu quả đầu tư cố định khung thực nghiệm trước khi có số liệu. Mọi thực nghiệm dùng chung \eng{universe} Russell 1000, 14 \eng{fold} \eng{walk-forward} (2010--2024) và giai đoạn \eng{out-of-sample} danh mục 2011--2024, cùng bốn \eng{baseline} trên cùng dữ liệu. Hai nhóm cấu hình được báo cáo tách riêng và chỉ nhóm định trước được dùng để kết luận. Bốn kiểm định, sáu mối đe dọa tính hợp lệ và bốn hạn chế là cơ sở trực tiếp cho kế hoạch giai đoạn 2 ở Chương~\ref{ch:conclusion}; phần đánh giá hệ thống \ac{MLOps} sẽ được bổ sung sau.

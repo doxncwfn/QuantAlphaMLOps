@@ -1,0 +1,33 @@
+% Custom math operators and macros migrated from dacn_v2
+\usepackage{bm}
+\DeclareMathOperator{\Corr}{Corr}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\erfinv}{erfinv}
+\DeclareMathOperator{\med}{med}
+\DeclareMathOperator{\MAD}{MAD}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\GELU}{GELU}
+\DeclareMathOperator{\LN}{LN}
+\DeclareMathOperator{\SMA}{SMA}
+\DeclareMathOperator{\topk}{top}
+
+\newtheorem{proposition}{Mệnh đề}[part]
+
+\definecolor{tbdorange}{RGB}{230,120,0}
+\newcommand{\eng}[1]{\textit{#1}}
+\DeclareRobustCommand{\tbd}{\textcolor{tbdorange}{\textbf{---}}}
+\DeclareRobustCommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\figplaceholder}[2]{%
+	\fbox{\parbox[c][#1][c]{0.9\linewidth}{\centering #2}}}
+\newcommand{\glossentry}[2]{\typeout{GLOSSENTRY: \detokenize{#1}}}
+
+\newcommand{\frontchapter}[1]{%
+	\part*{#1}%
+	\addcontentsline{toc}{part}{#1}}
+
+\graphicspath{{images/}}
+\usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta,fit,backgrounds}
+\tikzset{every picture/.style={font=\small}}

@@ -1,0 +1,13 @@
+\begin{tikzpicture}[font=\small,>=Stealth,
+			blk/.style={draw,minimum height=0.8cm,anchor=west,inner sep=0pt}]
+		\node[blk,fill=red!25,minimum width=5.6cm] (tr) at (0,0) {Huấn luyện};
+		\node[blk,fill=gray!20,minimum width=0.7cm] (p1) at (tr.east) {$P$};
+		\node[blk,fill=blue!20,minimum width=2.6cm] (va) at (p1.east) {Kiểm định ($V$)};
+		\node[blk,fill=gray!20,minimum width=0.7cm] (p2) at (va.east) {$P$};
+		\node[blk,fill=gray!40,minimum width=0.9cm] (em) at (p2.east) {$E$};
+		\node[blk,fill=green!25,minimum width=2.4cm] (te) at (em.east) {Kiểm tra};
+		\draw[->] (-0.2,-1.1) -- (13.3,-1.1) node[right] {$t$};
+		\node[below,font=\small] at (te.south west) {$p_k$};
+		\node[above=0.2cm,font=\small,align=center] at (p1.north) {\eng{purge}};
+		\node[above=0.2cm,font=\small,align=center] at ($(p2.north)!0.5!(em.north)$) {\eng{purge} + \eng{embargo}};
+	\end{tikzpicture}

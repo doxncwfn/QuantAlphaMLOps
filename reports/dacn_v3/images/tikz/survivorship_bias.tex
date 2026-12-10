@@ -1,0 +1,16 @@
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum width=2.4cm, minimum height=0.75cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}}
+]
+\node[box] (all) at (0,0) {Toàn bộ cổ phiếu\\tại $t_0$};
+\node[box] (surv) at (-2.0,-1.6) {Cổ phiếu còn\\niêm yết};
+\node[box, dashed] (delist) at (2.0,-1.6) {Cổ phiếu hủy\\niêm yết / phá sản};
+\node[box] (bias) at (-2.0,-3.2) {Mẫu chỉ gồm\\mã sống sót\\(lệch tăng)};
+\node[box] (pit) at (2.0,-3.2) {Mẫu không lệch\\(gồm lợi suất\\hủy niêm yết)};
+
+\draw[arr] (all) -- (surv);
+\draw[arr] (all) -- (delist);
+\draw[arr] (surv) -- (bias);
+\draw[arr] (surv) -- (pit);
+\draw[arr] (delist) -- (pit);
+\end{tikzpicture}

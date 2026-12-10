@@ -1,0 +1,27 @@
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, minimum width=2.4cm, minimum height=0.55cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}}
+]
+\node[font=\small] (v) at (-1.8,0) {$V$};
+\node[font=\small] (k) at (0,0) {$K$};
+\node[font=\small] (q) at (1.8,0) {$Q$};
+
+\node[blk, minimum width=1.3cm] (lv) at (-1.8,0.85) {Linear};
+\node[blk, minimum width=1.3cm] (lk) at (0,0.85) {Linear};
+\node[blk, minimum width=1.3cm] (lq) at (1.8,0.85) {Linear};
+
+\node[blk, minimum width=4.8cm] (sdpa) at (0,1.85) {Scaled Dot-Product Attention ($\times h$)};
+\node[blk, minimum width=3.2cm] (concat) at (0,2.75) {Concat};
+\node[blk, minimum width=3.2cm] (lin) at (0,3.6) {Linear};
+\node[font=\small] (out) at (0,4.35) {Multi-Head Output};
+
+\draw[arr] (v) -- (lv);
+\draw[arr] (k) -- (lk);
+\draw[arr] (q) -- (lq);
+\draw[arr] (lv) -- (lv |- sdpa.south);
+\draw[arr] (lk) -- (sdpa.south);
+\draw[arr] (lq) -- (lq |- sdpa.south);
+\draw[arr] (sdpa) -- (concat);
+\draw[arr] (concat) -- (lin);
+\draw[arr] (lin) -- (out);
+\end{tikzpicture}

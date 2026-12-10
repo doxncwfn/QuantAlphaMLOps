@@ -1,0 +1,27 @@
+\begin{tikzpicture}[
+			x=1.5cm, y=0.95cm,
+			train/.style={draw=red!55!black, fill=red!30, text=black, semithick},
+			val/.style={draw=blue!55!black, fill=blue!30, text=black, semithick},
+			test/.style={draw=green!50!black, fill=green!30, text=black, semithick}
+		]
+
+		% Axes
+		\draw[->, thick] (0, -0.45) -- (0, 6.4) node[above] {Iteration};
+		\draw[->, thick] (-0.35, 0) -- (8.3, 0) node[right] {Time};
+
+		% 5 iterations (expanding window)
+		\foreach \i in {1,...,5} {
+				% Iteration label on the y-axis
+				\node[left=6pt] at (0, {\i + 0.5}) {\i};
+
+				% Train, Validate, Test blocks
+				\draw[train] (0, \i)        rectangle ({\i + 1}, {\i + 1}) node[midway] {Train};
+				\draw[val]   ({\i + 1}, \i) rectangle ({\i + 2}, {\i + 1}) node[midway] {Validate};
+				\draw[test]  ({\i + 2}, \i) rectangle ({\i + 3}, {\i + 1}) node[midway] {Test};
+			}
+
+		% Out-of-sample period arrow
+		\draw[<->, semithick] (3, 0.5) -- (8, 0.5)
+		node[midway, above=2pt] {Out-of-sample period};
+
+	\end{tikzpicture}

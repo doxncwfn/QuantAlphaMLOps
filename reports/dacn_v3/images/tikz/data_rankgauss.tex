@@ -1,0 +1,13 @@
+\begin{tikzpicture}[font=\small,>=Stealth]
+		\def\ya{2.2}\def\yb{1.1}\def\yc{0}
+		\draw[->] (0,\ya) -- (11,\ya) node[right]{giá trị gốc $x$};
+		\draw[->] (0,\yb) -- (11,\yb) node[right]{phân vị $u$};
+		\draw[->] (0,\yc) -- (11,\yc) node[right]{$z=\Phi^{-1}(u)$};
+		\foreach \t in {0,1,2,3,4,5}{\draw (\t*2,\ya-0.06) -- (\t*2,\ya+0.06); \node[above] at (\t*2,\ya+0.05) {\t};}
+		\foreach \t/\l in {0/0,5/0{,}5,10/1}{\draw (\t,\yb-0.06) -- (\t,\yb+0.06); \node[above] at (\t,\yb+0.05) {$\l$};}
+		\foreach \t/\l in {-2/-2,0/0,2/2}{\draw (\t*2.5+5,\yc-0.06) -- (\t*2.5+5,\yc+0.06); \node[below] at (\t*2.5+5,\yc-0.06) {$\l$};}
+		\foreach \a/\u/\z in {0.2/0.0625/-1.534,0.3/0.1875/-0.887,0.35/0.3125/-0.489,0.5/0.4375/-0.157,0.6/0.5625/0.157,0.9/0.6875/0.489,1.4/0.8125/0.887,5.0/0.9375/1.534}{
+				\draw[gray!60] (\a*2,\ya) -- (\u*10,\yb) -- (\z*2.5+5,\yc);
+				\fill[blue!70] (\a*2,\ya) circle (2pt); \fill[orange!80!black] (\u*10,\yb) circle (2pt); \fill[green!50!black] (\z*2.5+5,\yc) circle (2pt);}
+		\node[red!70!black] at (10,\ya+0.5) {giá trị ngoại lai};
+	\end{tikzpicture}

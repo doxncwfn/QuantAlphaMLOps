@@ -1,0 +1,193 @@
+\begin{tikzpicture}[
+			font=\sffamily,
+			% Node styles using built-in TikZ/xcolor colors
+			smallcell/.style={
+					draw=blue!75!black, fill=blue!40, line width=0.9pt,
+					rounded corners=4pt, minimum width=2.4cm, minimum height=1.15cm,
+					font=\sffamily\large
+				},
+			outcircle/.style={
+					draw=purple!85!black, fill=purple!35, line width=0.9pt,
+					circle, minimum size=1.25cm, inner sep=0pt, font=\sffamily\large
+				},
+			incircle/.style={
+					draw=green!55!black, fill=green!45!lime!60, line width=0.9pt,
+					circle, minimum size=1.25cm, inner sep=0pt, font=\sffamily\large
+				},
+			gate/.style={
+					draw=orange, fill=orange!60!yellow!70, text=olive!80!black, line width=0.8pt,
+					rounded corners=2.5pt, minimum width=0.68cm, minimum height=0.52cm,
+					inner sep=2pt, font=\sffamily\small
+				},
+			tanhgate/.style={
+					gate, minimum width=0.95cm
+				},
+			op/.style={
+					draw=orange, fill=orange!45!yellow!60, text=orange, line width=0.8pt,
+					circle, minimum size=0.48cm, inner sep=0pt, font=\bfseries\normalsize
+				},
+			% Arrow & line styles
+			barrow/.style={
+					-{Stealth[length=5.5pt, width=4pt]}, line width=0.8pt, black
+				},
+			oline/.style={
+					draw=orange, line width=0.95pt
+				},
+			oarrow/.style={
+					oline, -{Stealth[length=5.5pt, width=4.2pt]}
+				},
+			midarrow/.style={
+					draw=orange, -{Stealth[length=4pt, width=3.5pt]}
+				},
+			odot/.style={
+					fill=orange, circle, inner sep=1.4pt
+				}
+		]
+
+		% =========================================================
+		% 1. Main containers and external I/O circles
+		% =========================================================
+		% Expanded LSTM unit box
+		\draw[draw=blue!60!black, fill=blue!25, line width=0.9pt, rounded corners=5pt]
+		(0, 0) rectangle (6.85, 4.0);
+		\node[anchor=south west, font=\sffamily\large] at (0, 4.02) {LSTM unit};
+
+		% Previous and next LSTM cells
+		\node[smallcell] (cell_prev) at (-2.35, 2.0) {$c_{t-1}, h_{t-1}$};
+		\node[smallcell] (cell_next) at (9.20, 2.0)  {$c_{t+1}, h_{t+1}$};
+
+		% Output circles (top)
+		\node[outcircle] (o_prev) at (-2.35, 5.4) {$o_{t-1}$};
+		\node[outcircle] (o_t)    at (5.70, 5.4)  {$o_t$};
+		\node[outcircle] (o_next) at (9.20, 5.4)  {$o_{t+1}$};
+
+		% Input circles (bottom)
+		\node[incircle] (x_prev) at (-2.35, -1.4) {$x_{t-1}$};
+		\node[incircle] (x_t)    at (0.75, -1.4)  {$x_t$};
+		\node[incircle] (x_next) at (9.20, -1.4)  {$x_{t+1}$};
+
+		% =========================================================
+		% 2. Black structural arrows
+		% =========================================================
+		% Left cell arrows
+		\draw[barrow] (-3.95, 2.0) -- (-3.62, 2.0);
+		\draw[barrow] (x_prev.north) ++(0, 0.08) -- ($(cell_prev.south) - (0, 0.08)$);
+		\draw[barrow] (cell_prev.north) ++(0, 0.08) -- ($(o_prev.south) - (0, 0.08)$);
+		\draw[barrow] (-0.95, 2.0) -- (-0.20, 2.0);
+
+		% Middle LSTM unit arrows
+		\draw[barrow] (0.75, -0.70) -- (0.75, -0.10);
+		\draw[barrow] (5.70, 4.10)  -- (5.70, 4.68);
+		\draw[barrow] (7.05, 2.0)   -- (7.80, 2.0);
+
+		% Right cell arrows and ellipsis
+		\draw[barrow] (x_next.north) ++(0, 0.08) -- ($(cell_next.south) - (0, 0.08)$);
+		\draw[barrow] (cell_next.north) ++(0, 0.08) -- ($(o_next.south) - (0, 0.08)$);
+		\draw[barrow] (10.55, 2.0) -- (11.30, 2.0);
+		\node[font=\sffamily\Large] at (11.72, 2.0) {$\cdots$};
+
+		% =========================================================
+		% 3. Internal LSTM gates and pointwise operations
+		% =========================================================
+		% Layer boxes
+		\node[gate]     (sig1)  at (1.25, 1.50) {$\sigma$};
+		\node[gate]     (sig2)  at (2.30, 1.50) {$\sigma$};
+		\node[tanhgate] (tanh1) at (3.55, 1.50) {$\tanh$};
+		\node[gate]     (sig3)  at (4.75, 1.50) {$\sigma$};
+		\node[tanhgate] (tanh2) at (4.80, 2.85) {$\tanh$};
+
+		% Pointwise operations
+		\node[op] (mul1) at (1.25, 3.50) {$\times$};
+		\node[op] (add1) at (3.55, 3.50) {$+$};
+		\node[op] (mul2) at (3.55, 2.60) {$\times$};
+		\node[op] (mul3) at (5.55, 2.15) {$\times$};
+
+		% =========================================================
+		% 4. Orange data-flow paths
+		% =========================================================
+		% --- Top cell state line (c_{t-1} -> c_t -> c_{t+1}) ---
+		\draw[oline, rounded corners=7pt]
+		(-1.37, 2.35) -- (0.25, 2.35) -- (0.25, 3.50) -- (mul1.west);
+		\draw[oline] (mul1.east) -- (add1.west);
+		\draw[oline, rounded corners=7pt]
+		(add1.east) -- (6.60, 3.50) -- (6.60, 2.35) -- (8.22, 2.35);
+
+		% --- Bottom hidden state & input lines (h_{t-1}, x_t) ---
+		\draw[oline, rounded corners=7pt]
+		(-1.37, 1.65) -- (0.25, 1.65) -- (0.25, 0.60) -- (4.75, 0.60) -- (sig3.south);
+
+		% Input x_t merging into bottom line
+		\draw[oline]
+		(0.45, -1.15) -- (0.45, 0.20)
+		.. controls (0.45, 0.56) and (0.68, 0.60) .. (1.05, 0.60);
+
+		% Branches into gates
+		\draw[oline] (1.25, 0.60) -- (sig1.south);
+		\draw[oline] (1.40, 0.60) .. controls (2.05, 0.60) and (2.30, 0.80) .. (sig2.south);
+		\draw[oline] (2.55, 0.60) .. controls (3.25, 0.60) and (3.55, 0.80) .. (tanh1.south);
+
+		% --- Gate-to-operation connections ---
+		\draw[oarrow] (sig1.north) -- (mul1.south);
+		\draw[oarrow] (sig2.north) -- (2.30, 2.35)
+		.. controls (2.30, 2.58) and (2.42, 2.60) .. (mul2.west);
+		\draw[oline]  (tanh1.north) -- (mul2.south);
+		\draw[oline]  (mul2.north)  -- (add1.south);
+
+		% Cell state branch through tanh2 to mul3
+		\draw[oline] (3.88, 3.50)
+		.. controls (4.12, 3.50) and (4.02, 2.85) .. (tanh2.west);
+		\draw[oline] (tanh2.east)
+		.. controls (5.52, 2.85) and (5.55, 2.75) .. (mul3.north);
+
+		% Output gate sig3 to mul3
+		\draw[oarrow] (sig3.north)
+		.. controls (4.75, 2.10) and (4.90, 2.15) .. (mul3.west);
+
+		% --- Output h_t branches ---
+		% Upward branch to o_t (with jump over c_t line)
+		\draw[oline]
+		(mul3.east) .. controls (6.05, 2.15) and (6.10, 2.25) .. (6.10, 2.55)
+		-- (6.10, 3.38)
+		arc[start angle=-90, end angle=90, radius=0.12]
+		-- (6.10, 5.25);
+
+		% Rightward branch to next cell
+		\draw[oline]
+		(mul3.south) .. controls (5.55, 1.72) and (5.75, 1.65) .. (6.05, 1.65)
+		-- (8.22, 1.65);
+
+		% =========================================================
+		% 5. Mid-path small orange arrows and endpoint dots
+		% =========================================================
+		\draw[midarrow] (-0.62, 2.35) -- (-0.48, 2.35);
+		\draw[midarrow] (-0.62, 1.65) -- (-0.48, 1.65);
+		\draw[midarrow] (0.45, -0.52) -- (0.45, -0.38);
+		\draw[midarrow] (2.05, 0.60)  -- (2.19, 0.60);
+		\draw[midarrow] (4.95, 3.50)  -- (5.09, 3.50);
+		\draw[midarrow] (6.10, 4.40)  -- (6.10, 4.54);
+		\draw[midarrow] (7.35, 2.35)  -- (7.50, 2.35);
+		\draw[midarrow] (7.35, 1.65)  -- (7.50, 1.65);
+
+		% Endpoint dots inside external nodes
+		\node[odot] at (-1.37, 2.35) {};
+		\node[odot] at (-1.37, 1.65) {};
+		\node[odot] at (0.45, -1.15) {};
+		\node[odot] at (6.10, 5.25)  {};
+		\node[odot] at (8.22, 2.35)  {};
+		\node[odot] at (8.22, 1.65)  {};
+
+		% =========================================================
+		% 6. Internal state and gate labels
+		% =========================================================
+		\node[text=orange, font=\sffamily\small] at (0.58, 3.74) {$c_{t-1}$};
+		\node[text=orange, font=\sffamily\small] at (0.58, 0.94) {$h_{t-1}$};
+		\node[text=orange, font=\sffamily\small] at (0.78, 0.25) {$x_t$};
+		\node[text=orange, font=\sffamily\small] at (5.30, 3.74) {$c_t$};
+		\node[text=orange, font=\sffamily\small] at (6.36, 4.30) {$h_t$};
+		\node[text=orange, font=\sffamily\small] at (6.36, 1.35) {$h_t$};
+
+		\node[text=olive, font=\sffamily\normalsize] at (0.98, 2.75) {$F_t$};
+		\node[text=olive, font=\sffamily\normalsize] at (2.62, 2.88) {$I_t$};
+		\node[text=olive, font=\sffamily\normalsize] at (4.48, 2.15) {$O_t$};
+
+	\end{tikzpicture}

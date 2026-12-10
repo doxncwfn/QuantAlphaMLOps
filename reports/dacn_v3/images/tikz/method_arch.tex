@@ -1,0 +1,28 @@
+\begin{tikzpicture}[>=Stealth,font=\small,
+				blk/.style={draw,rounded corners,align=center,minimum height=1.0cm,text width=2.1cm,fill=blue!6},
+				io/.style={draw,align=center,minimum height=0.8cm,text width=1.9cm,fill=gray!10}]
+			% hàng trên: nhánh thời gian
+			\node[io] (x) at (0,0) {$X_t$\\$K{\times}60{\times}34$};
+			\node[circle,draw,inner sep=1pt] (mul) at (1.75,0) {$\odot$};
+			\node[blk] (emb) at (3.55,0) {Tuyến tính\\$34 \to 64$ + GELU};
+			\node[blk] (lstm) at (6.15,0) {LSTM 2 lớp\\ẩn 64, \eng{dropout} 0{,}2};
+			\node[blk] (pool) at (8.75,0) {\eng{Attention pooling}\\$[h_L;\, p] \to 64$, LN};
+			\node[io] (e) at (11.25,0) {$e_{i,t}$\\$K{\times}64$};
+			% cổng
+			\node[io] (q) at (0,2.0) {$q_t \in \mathbb{R}^{28}$};
+			\node[blk,fill=orange!12,text width=3.3cm] (gate) at (3.2,2.0) {$F\cdot\softmax\!\big(\tfrac{W_gq_t+b_g}{\tau_g}\big)$};
+			\draw[->] (q) -- (gate);
+			\draw[->] (gate.south) -- node[right]{$\bm{\psi}_t \in \mathbb{R}^{34}$} (1.75,0.25) -- (mul);
+			\draw[->] (x) -- (mul); \draw[->] (mul) -- (emb); \draw[->] (emb) -- (lstm); \draw[->] (lstm) -- (pool); \draw[->] (pool) -- (e);
+			% hàng dưới: cross-section
+			\node[blk,fill=green!8,text width=3.0cm] (tfm) at (9.6,-2.3) {Transformer 2 lớp, 4 \eng{head},\\\eng{pre-norm}, FFN 128,\\không \eng{positional encoding}};
+			\node[blk] (head) at (6.1,-2.3) {Đầu ra\\$[e;z] \to 64 \to 1$};
+			\node[blk,fill=yellow!15] (cal) at (3.0,-2.3) {Chuẩn hóa z-score\\theo \eng{cross-section}};
+			\node[io] (s) at (0.4,-2.3) {$\hat{s}_{i,t}$\\$K$ điểm};
+			\node[io,text width=1.4cm] (m) at (12.4,-2.3) {mặt nạ\\$m_t$};
+			\draw[->] (e.south) |- (tfm.east);
+			\draw[->] (m) -- (tfm);
+			\draw[->] (tfm) -- node[above]{$z_{i,t}$} (head);
+			\draw[->] (e.south) ++(-0.4,0) -- ++(0,-0.95) -| node[pos=0.25,above]{nối tắt $e_{i,t}$} (head.north);
+			\draw[->] (head) -- node[above]{$s_{i,t}$} (cal); \draw[->] (cal) -- (s);
+		\end{tikzpicture}

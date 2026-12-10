@@ -1,0 +1,181 @@
+\begin{tikzpicture}[
+		font=\small,
+		root/.style={
+				draw, rounded corners, fill=gray!15,
+				text width=9cm, align=center,
+				inner sep=4pt, font=\small\bfseries
+			},
+		pillar/.style={
+				draw, rounded corners, fill=blue!8,
+				text width=4.9cm, align=center,
+				minimum height=0.9cm, inner sep=3pt,
+				font=\small\bfseries
+			},
+		branch/.style={
+				draw, text width=4.9cm, align=left,
+				minimum height=1.65cm,
+				inner sep=4pt, anchor=north
+			},
+		inherit/.style={
+				branch, fill=green!10
+			},
+		bench/.style={
+				inherit, dashed, thick
+			},
+		topic/.style={
+				draw, rounded corners, fill=orange!12,
+				text width=15.2cm, align=center,
+				inner sep=5pt, font=\small
+			},
+		arr/.style={
+				-{Stealth[length=2mm]}, semithick
+			},
+		ref/.style={
+				font=\scriptsize, text=red!65!black
+			}
+	]
+
+	% ==================================================
+	% ROOT
+	% ==================================================
+	\node[root] (root) at (0,0) {
+		Hệ thống định lượng cổ phiếu theo \eng{cross-section}
+	};
+
+	% ==================================================
+	% THREE PILLARS
+	% ==================================================
+	\node[pillar] (p1) at (-5.3,-1.6) {
+		Mô hình dự báo\\và tạo \eng{alpha}
+	};
+
+	\node[pillar] (p2) at (0,-1.6) {
+		Tối ưu danh mục\\và kiểm soát rủi ro
+	};
+
+	\node[pillar] (p3) at (5.3,-1.6) {
+		MLOps tài chính\\và kiến trúc dữ liệu
+	};
+
+	% Root connections
+	\draw[arr] (root.south) -- ++(0,-0.35) -| (p1.north);
+	\draw[arr] (root.south) -- (p2.north);
+	\draw[arr] (root.south) -- ++(0,-0.35) -| (p3.north);
+
+	% ==================================================
+	% ROW 1
+	% ==================================================
+
+	% Pillar 1
+	\node[branch] (b11) at (-5.3,-2.4) {
+		\textbf{Nhân tố tuyến tính}\\
+		{\small \cite{FamaMacBeth1973,FamaFrench1993,FamaFrench2015}}\\
+		{\small \cite{JegadeeshTitman1993,Carhart1997}}
+	};
+
+	% Pillar 2
+	\node[inherit] (b21) at (0,-2.4) {
+		\textbf{Trung bình--phương sai và co rút}\\
+		{\small \cite{Markowitz1952,Michaud1989,DeMiguel2009}}\\
+		{\small \cite{LedoitWolf2003,LedoitWolf2004,LedoitWolf2017}}
+	};
+
+	% Pillar 3
+	\node[inherit] (b31) at (5.3,-2.4) {
+		\textbf{Rò rỉ thời gian và \eng{overfitting}}\\
+		{\small \cite{LopezdePrado2018,Bailey2014}}\\
+		{\small \cite{Bailey2017,Arnott2019}}
+	};
+
+	% ==================================================
+	% ROW 2
+	% ==================================================
+
+	% Pillar 1
+	\node[inherit] (b12) at (-5.3,-4.7) {
+		\textbf{Học máy phi tuyến và \eng{learning-to-rank}}\\
+		{\small \cite{Gu2020,Krauss2017,Poh2021}}
+	};
+
+	% Pillar 2
+	\node[inherit] (b22) at (0,-4.7) {
+		\textbf{Tối ưu lồi có chi phí}\\
+		{\small \cite{GarleanuPedersen2013,Boyd2017}}\\
+		{\small \cite{DiamondBoyd2016,Stellato2020}}
+	};
+
+	% Pillar 3
+	\node[inherit] (b32) at (5.3,-4.7) {
+		\textbf{\eng{Point-in-time}, thiên lệch}\\
+		\textbf{sống sót, hủy niêm yết}\\
+		{\small \cite{Brown1992,Elton1996}}\\
+		{\small \cite{Shumway1997,ShumwayWarther1999}}
+	};
+
+	% ==================================================
+	% ROW 3
+	% ==================================================
+
+	% Pillar 1
+	\node[inherit] (b13) at (-5.3,-7.0) {
+		\textbf{Học sâu, SDF và cơ chế chú ý}\\
+		{\small \cite{Chen2024,Wang2019,Cong2021}}\\
+		{\small \cite{Yoo2021,Li2024MASTER}}
+	};
+
+	% Pillar 2
+	\node[bench] (b23) at (0,-7.0) {
+		\textbf{Nối tín hiệu--trọng số \eng{end-to-end}}\\
+		{\small \cite{Zhang2020,GuijarroOrdonez2021}}\\
+		{\small \cite{Epstein2025}}
+	};
+
+	% Pillar 3
+	\node[inherit] (b33) at (5.3,-7.0) {
+		\textbf{Nợ kỹ thuật và tái lập}\\
+		{\small \cite{Sculley2015,Pimentel2019,Yang2020}}
+	};
+
+	% ==================================================
+	% PILLAR CONNECTIONS
+	% ==================================================
+
+	% Pillars to first row
+	\draw[arr] (p1.south) -- (b11.north);
+	\draw[arr] (p2.south) -- (b21.north);
+	\draw[arr] (p3.south) -- (b31.north);
+
+	% Vertical connections: Pillar 1
+	\draw[arr] (b11.south) -- (b12.north);
+	\draw[arr] (b12.south) -- (b13.north);
+
+	% Vertical connections: Pillar 2
+	\draw[arr] (b21.south) -- (b22.north);
+	\draw[arr] (b22.south) -- (b23.north);
+
+	% Vertical connections: Pillar 3
+	\draw[arr] (b31.south) -- (b32.north);
+	\draw[arr] (b32.south) -- (b33.north);
+
+	% ==================================================
+	% RESEARCH CONTRIBUTION
+	% ==================================================
+
+	\node[topic, below=4mm of b23] (qam) {
+		\textbf{Đề tài.}
+		Xếp hạng bằng LSTM có \eng{gating} theo thị trường
+		và Transformer theo \eng{cross-section}, huấn luyện
+		bằng hàm \eng{loss} Spearman dựa trên \eng{soft ranking};
+		danh mục \eng{long--short} tối ưu lồi có phạt
+		\eng{turnover} và rủi ro nhân tố PCA;
+		\eng{pipeline} \eng{point-in-time} có
+		\eng{purge}, \eng{embargo} và tái lập
+		(Chương~\ref{ch:method} và Chương~\ref{ch:system})
+	};
+
+	% Connections to research contribution
+	\draw[arr] (b13.south) -- (b13.south |- qam.north);
+	\draw[arr] (b23.south) -- (qam.north);
+	\draw[arr] (b33.south) -- (b33.south |- qam.north);
+
+\end{tikzpicture}

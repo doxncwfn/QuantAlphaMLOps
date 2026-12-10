@@ -1,0 +1,68 @@
+\pagenumbering{Roman}
+\fancyfoot[C]{
+	\ttfamily
+	\thepage
+}
+
+\frontchapter{Lời cam đoan}
+Nhóm sinh viên thực hiện, gồm Doãn Phương Hùng Cường, Nguyễn Thiên Hào và Phạm Quang Hiếu, xin trân trọng nộp Báo cáo Đồ án Chuyên ngành với tiêu đề \tbd{Title}, nhằm đáp ứng một phần các yêu cầu học thuật của chương trình đào tạo. Nhóm cam đoan báo cáo này là kết quả trung thực của quá trình nghiên cứu độc lập, thiết kế kiến trúc hệ thống và kiểm chứng thực nghiệm do chính Nhóm thực hiện dưới sự hướng dẫn của {\color{red}Tiến sĩ Phạm An Vinh} và {\color{red}Tiến sĩ Nguyễn An Khương}.
+
+Nhóm xin khẳng định rõ các nội dung sau đây liên quan đến tính liêm chính học thuật, chuẩn mực đạo đức nghiên cứu và quyền tác giả:
+
+\begin{itemize}[topsep=0pt, itemsep=0pt, parsep=0pt] \item \textbf{Tính nguyên gốc và ghi nhận nguồn sở hữu trí tuệ:} Toàn bộ phương pháp luận, thuật toán, nguồn dữ liệu và tài liệu nghiên cứu được sử dụng trong báo cáo nhưng không phải do Nhóm tự xây dựng hoặc sáng tạo đều đã được ghi nhận, trích dẫn và dẫn nguồn đầy đủ, tuân thủ nghiêm ngặt các tiêu chuẩn học thuật hiện hành.
+	\item \textbf{Quyền sở hữu mã nguồn và khả năng tái lập:} Toàn bộ sản phẩm đều do chính các tác giả thiết kế và phát triển. Các thư viện bên thứ ba, nền tảng mã nguồn mở hoặc hạ tầng điện toán đám mây được sử dụng đều được trích dẫn phù hợp và sử dụng theo điều khoản giấy phép tương ứng.
+	\item \textbf{Công khai việc sử dụng AI và các mô hình ngôn ngữ lớn:} Trí tuệ nhân tạo tạo sinh (AI) và mô hình ngôn ngữ lớn (LLMs) chỉ được sử dụng như công cụ hỗ trợ nhằm hoàn thiện cú pháp, biên tập câu chữ và tổ chức cấu trúc nội dung. Không kiến trúc cốt lõi, phân tích thực nghiệm, logic xây dựng đặc trưng (feature engineering) hay kết luận nghiên cứu nào được tạo ra bởi các công cụ tự động. Nhóm hoàn toàn chịu trách nhiệm và có toàn quyền đối với toàn bộ nội dung học thuật và trí tuệ được trình bày.
+	\item \textbf{Tính toàn vẹn dữ liệu và tính xác thực:} Mọi thí nghiệm, chỉ số và kết quả được trình bày đều phản ánh trung thực kết quả triển khai thực tế, không có bất kỳ hành vi bịa đặt, làm sai lệch hoặc cố ý che giấu dữ liệu nào.
+	\item \textbf{Tính độc quyền của công trình nghiên cứu:} Công trình là sản phẩm nguyên bản và chưa từng được nộp, dù là toàn bộ hay một phần, để xét cấp bất kỳ học vị, văn bằng hoặc chứng chỉ chuyên môn nào khác tại Trường hoặc bất kỳ cơ sở đào tạo nào khác.
+\end{itemize}
+Nếu phát hiện gian lận, nhóm thực hiện đề tài chịu hoàn toàn trách nhiệm trước Khoa và Nhà trường.
+
+\begin{flushright}
+	\textit{Thành phố Hồ Chí Minh, \today}
+\end{flushright}
+
+\vspace{3cm}
+
+\noindent
+\begin{minipage}{0.35\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Doãn Phương Hùng Cường}
+\end{minipage}
+\hfill
+\begin{minipage}{0.3\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Nguyễn Thiên Hào}
+\end{minipage}
+\hfill
+\begin{minipage}{0.3\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Phạm Quang Hiếu}
+\end{minipage}
+\clearpage
+
+\newpage
+\frontchapter{Lời cảm ơn}
+
+\newpage
+\frontchapter{Tóm tắt}
+Đề tài xây dựng hệ thống xếp hạng cổ phiếu Mỹ theo \eng{cross-section} và chuyển thứ hạng thành danh mục \eng{long--short} đánh giá sau chi phí giao dịch. Toàn bộ hệ thống tuân thủ ràng buộc \eng{point-in-time}: mọi đại lượng tại ngày quyết định chỉ dùng dữ liệu đã có trước ngày đó.
+
+Dữ liệu gồm giá ngày giai đoạn 2000--2024 của mọi cổ phiếu từng thuộc chỉ số Russell 1000 từ CRSP qua WRDS, bao gồm cả các mã đã hủy niêm yết. Mỗi ngày, hệ thống chấm điểm tối đa 1000 mã thanh khoản nhất dựa trên cửa sổ 60 phiên của 34 đặc trưng giá--khối lượng và vector trạng thái thị trường 28 chiều.
+
+Mô hình xếp hạng gồm bốn khối: cổng đặc trưng điều khiển theo trạng thái thị trường, LSTM kết hợp \eng{attention pooling} trên từng mã, Transformer theo \eng{cross-section} không dùng \eng{positional encoding}, và hàm \eng{loss} Spearman dựa trên \eng{soft ranking}. Ba mô hình dự báo ba nhãn lợi suất (thô 1 ngày, chia rủi ro 1 ngày và 5 ngày), được kiểm chứng bằng \eng{walk-forward} 9 \eng{fold} trên giai đoạn 2007--2024 có \eng{purge} và \eng{embargo}. Tầng danh mục tối ưu trên mô hình rủi ro EWMA PCA có mặt nạ \eng{point-in-time}, kết hợp làm mượt tín hiệu \texttt{EMA5} và vùng không giao dịch (\texttt{NTB35}) với ràng buộc trung hòa tuyệt đối $Cw = \mathbf{0}$.
+
+Trên giai đoạn \eng{out-of-sample} 2011--2024 với quy mô vốn 20 triệu USD, hệ thống nâng Sharpe ròng 5~\ac{bps} từ 0{,}601 (cấu hình gốc) lên 1{,}130 (\texttt{V28\_NoR5\_EMA5\_Both\_PCA504}, \eng{turnover} 4{,}60\%/ngày, Ledoit--Wolf $p = 0{,}0079$), trong khi cấu hình \texttt{V28\_NoR5\_Core4\_ERC\_NTB35} đạt 14/14 năm dương (Sharpe ròng 5~\ac{bps} bằng 1{,}062, \eng{turnover} 3{,}18\%/ngày, độ lệch ròng và ngành 0{,}00\%). Toàn bộ quy trình được hiện thực trong hệ thống MLOps \texttt{qam}, kiểm chứng bằng kiểm thử \eng{look-ahead} và tái lập từng bit trên CPU.
+
+Báo cáo cố định trước khung đánh giá gồm \eng{baseline}, hai nhóm cấu hình báo cáo tách riêng và các kiểm định độ tin cậy. Kết quả tín hiệu và danh mục trên dữ liệu thật sẽ được bổ sung ở giai đoạn sau \todo{Cần bổ sung số liệu}.
+
+\vspace{0.5em}
+\noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.
+
+\newpage
+\input{parts/glossary}

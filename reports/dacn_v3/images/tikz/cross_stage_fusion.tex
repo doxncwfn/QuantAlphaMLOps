@@ -1,0 +1,14 @@
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, minimum width=3.0cm, minimum height=0.65cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}}
+]
+\node[blk] (r1) at (-2.4, 1.5) {Tín hiệu \texttt{raw\_t1}\\(Lợi suất thô 1 ngày)};
+\node[blk] (k1) at (2.4, 1.5)  {Tín hiệu \texttt{risk\_t1}\\(Lợi suất chia rủi ro 1 ngày)};
+
+\node[blk, minimum width=8.2cm] (pca) at (0, 0) {Làm mượt \texttt{EMA5} + PIT-Masked EWMA PCA + Vùng đệm \texttt{NTB35}};
+\node[blk, minimum width=6.8cm] (out) at (0, -1.4) {Danh mục \texttt{v28\_fixed} ($Cw = \mathbf{0}$, $\mathrm{MaxNet} = 0\%$, $\mathrm{MaxSec} = 0\%$)};
+
+\draw[arr] (r1.south) -- (r1.south |- pca.north);
+\draw[arr] (k1.south) -- (k1.south |- pca.north);
+\draw[arr] (pca.south) -- (out.north);
+\end{tikzpicture}

@@ -1,0 +1,18 @@
+\begin{tikzpicture}[>=Stealth,font=\small,
+			tok/.style={circle,draw,fill=blue!10,minimum size=0.75cm,inner sep=0pt}]
+		\foreach \n/\x in {A/0,B/1.2,C/2.4,D/3.6,E/4.8}{\node[tok] (\n) at (\x,0) {$\mathbf e_{\n}$};}
+		\node[tok,fill=orange!25] (zc) at (2.4,2.4) {$\mathbf z_{C}$};
+		\foreach \n/\wd in {A/0.6,B/2.2,C/1.4,D/0.4,E/1.8}{\draw[->,line width=\wd pt,orange!70!black] (\n) -- (zc);}
+		\node[align=center,font=\small] at (2.4,-1.0) {Mã C tổng hợp thông tin từ mọi mã;\\độ dày mũi tên tỷ lệ với trọng số chú ý};
+		\begin{scope}[xshift=7.0cm]
+			\node[align=left,font=\small] at (0,2.2) {Thứ tự 1:};
+			\node[align=left,font=\small] at (0,0.9) {Thứ tự 2:};
+			\foreach \n/\x in {A/1.2,B/2.0,C/2.8}{\node[draw,fill=blue!10,minimum size=0.55cm] at (\x,2.2) {\n};}
+			\foreach \n/\x in {C/1.2,A/2.0,B/2.8}{\node[draw,fill=blue!10,minimum size=0.55cm] at (\x,0.9) {\n};}
+			\draw[->] (3.3,2.2) -- node[above,font=\small]{$f_\Theta$} (4.1,2.2);
+			\draw[->] (3.3,0.9) -- node[above,font=\small]{$f_\Theta$} (4.1,0.9);
+			\node[font=\small] at (5.2,2.2) {$(s_A,s_B,s_C)$};
+			\node[font=\small] at (5.2,0.9) {$(s_C,s_A,s_B)$};
+			\node[align=center,font=\small] at (3.0,-0.2) {Đổi thứ tự đầu vào chỉ đổi thứ tự đầu ra;\\điểm của mỗi mã giữ nguyên};
+		\end{scope}
+	\end{tikzpicture}

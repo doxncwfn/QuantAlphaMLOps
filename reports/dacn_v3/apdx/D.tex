@@ -1,0 +1,90 @@
+% Phụ lục D. Hướng dẫn tái lập
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Hướng dẫn tái lập
+}
+\part{Hướng dẫn tái lập}\label{ch:app-reproduce}
+
+Phụ lục này hướng dẫn chạy lại toàn bộ thực nghiệm bằng hệ thống \texttt{qam}, từ cài đặt đến ba tác vụ dữ liệu, huấn luyện và danh mục. Các lệnh dưới đây là toàn bộ giao diện dòng lệnh của hệ thống; mọi tham số còn lại nằm trong tệp cấu hình (mục~\ref{sec:sys-modules-config}).
+
+\section*{Yêu cầu}
+
+Hệ thống yêu cầu Python 3.11 trở lên. Kiểm chứng trùng khớp từng bit sử dụng Python 3.12, PyTorch 2.14, NumPy 2.5, pandas 3.0, Polars 2.1, DuckDB 1.5 và SciPy 1.18; phiên bản khác có thể làm thay đổi các bit cuối. Dữ liệu \ac{CRSP} có bản quyền không nằm trong kho mã; để tạo tệp kho DuckDB, người chạy cần quyền truy cập \ac{WRDS} hoặc cơ sở dữ liệu của nhóm theo hướng dẫn tại \texttt{data/README.md}. Bộ kiểm thử chạy hoàn toàn không cần dữ liệu thật.
+
+\section*{Cài đặt}
+
+\begin{verbatim}
+pip install -e '.[dev]'         # thêm ,tracking để dùng W&B
+python -m pytest -q             # dữ liệu tổng hợp, ~25 phút
+python -m pytest -q -m "not slow"   # bỏ kiểm thử chậm
+\end{verbatim}
+
+\section*{Biến môi trường}
+
+Biến môi trường chỉ chứa đường dẫn và công tắc phụ thuộc máy; chúng không đi vào cấu hình hay giá trị băm (Bảng~\ref{tab:app-env}). Hệ thống không đọc tệp \texttt{.env} nào.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Biến môi trường của hệ thống \texttt{qam}.}
+	\label{tab:app-env}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Biến}            & \textbf{Mặc định}                          & \textbf{Ý nghĩa}                                  \\
+		\midrule
+		\texttt{QAM\_WAREHOUSE}  & \texttt{data/warehouse/russell1000.duckdb} & Tệp kho dữ liệu                                   \\
+		\texttt{QAM\_DATA\_ROOT} & \texttt{data/}                             & Thư mục chứa bảng đặc trưng và bảng nhãn          \\
+		\texttt{QAM\_RUNS\_ROOT} & \texttt{runs/}                             & Thư mục chứa các thư mục lần chạy                 \\
+		\texttt{QAM\_WANDB}      & không đặt                                  & Đặt \texttt{1} để ghi tham số và độ đo lên W\&B   \\
+		\texttt{QAM\_DEVICE}     & \texttt{auto}                              & \texttt{auto}, \texttt{cpu} hoặc \texttt{cuda}    \\
+		\texttt{QAM\_THREADS}    & không đặt                                  & Số luồng CPU của PyTorch khi huấn luyện và dự báo \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Để tái lập từng bit, đặt \texttt{QAM\_DEVICE=cpu}, cố định \texttt{QAM\_THREADS} bằng số luồng đã ghi trong \texttt{meta.json} của lần chạy gốc, và dùng đúng phiên bản thư viện đã ghi ở đó.
+
+\section*{Chạy thực nghiệm}
+
+Ba thí nghiệm mô hình ứng với ba nhãn mục tiêu dùng chung bảng dữ liệu, nên lệnh \texttt{qam data} chỉ tính bảng một lần và các lần sau dùng lại. Tác vụ danh mục cần lần chạy huấn luyện đã hoàn tất của cả ba thí nghiệm mô hình.
+
+\begin{verbatim}
+# Tác vụ dữ liệu (tùy chọn --start/--end ghi đè giai đoạn trong tệp)
+qam data v27pit_raw_t1 [--start YYYY-MM-DD] [--end YYYY-MM-DD]
+qam data v27pit_risk_t1
+qam data v27pit_risk_t5
+
+# Tác vụ huấn luyện
+qam train v27pit_raw_t1
+qam train v27pit_risk_t1
+qam train v27pit_risk_t5
+
+# Tác vụ danh mục
+qam portfolio v27pit_cost_resilient
+qam portfolio v27pit_pca_admm
+\end{verbatim}
+
+Lệnh \texttt{python -m qam.cli} tương đương với \texttt{qam}. Lỗi cấu hình (tệp cấu hình sai, thiếu lần chạy dữ liệu, thiếu kho dữ liệu) được báo trước khi tạo thư mục lần chạy và trả mã thoát 1.
+
+\section*{Đầu ra}
+
+Mỗi lệnh tạo một thư mục mới dưới \texttt{runs/<tác vụ>/}. Các tệp chính được liệt kê ở Bảng~\ref{tab:app-outputs}; số liệu của Chương~\ref{ch:experiments} và Phụ lục~\ref{ch:app-results} được đọc trực tiếp từ các tệp này.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các tệp đầu ra chính.}
+	\label{tab:app-outputs}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Tệp}                                     & \textbf{Nội dung}                                                                                \\
+		\midrule
+		\texttt{runs/train/<id>/predictions.parquet}     & Điểm số đã hiệu chỉnh của mỗi mã, mỗi ngày kiểm tra, kèm \eng{fold}                              \\
+		\texttt{runs/train/<id>/evaluation/metrics.json} & \ac{IC} và \ac{IC} đuôi theo \eng{fold} và toàn giai đoạn                                        \\
+		\texttt{runs/train/<id>/history.parquet}         & Hàm \eng{loss}, \ac{IC} kiểm định và \eng{epoch} được chọn của mỗi \eng{fold} và \eng{seed}      \\
+		\texttt{runs/portfolio/<id>/pnl.parquet}         & Các chuỗi lợi suất mô phỏng theo ngày của mỗi danh mục                                           \\
+		\texttt{runs/portfolio/<id>/leaderboard.parquet} & Bảng thống kê của mọi danh mục, kèm cờ đánh dấu cấu hình có hằng số chọn trên giai đoạn kiểm tra \\
+		\texttt{runs/portfolio/<id>/tables/}             & Các bảng độ nhạy chi phí, theo \eng{fold}, kiểm định và phân rã nhân tố                          \\
+		\texttt{runs/<tác vụ>/<id>/meta.json}            & Nguồn gốc của lần chạy (mục~\ref{sec:sys-testing-repro})                                         \\
+		\bottomrule
+	\end{tabularx}
+\end{table}

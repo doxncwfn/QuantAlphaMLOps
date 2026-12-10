@@ -1,0 +1,179 @@
+% Chương 1. Giới thiệu
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\fancyfoot{} % Remove Roman page counter
+\startfooter{Đồ án Chuyên ngành: HK261-DAGD1-041\\
+	Giới thiệu
+}
+\part{Giới thiệu}\label{ch:intro}
+
+Đề tài xây dựng hệ thống xếp hạng cổ phiếu Mỹ theo \eng{cross-section} và chuyển thứ hạng thành danh mục (portfolio) \eng{long--short} có tính chi phí giao dịch (transaction cost). Chương này trình bày động lực, phát biểu toán học của bài toán, năm yêu cầu kiểm thử được, sáu thách thức cùng hướng giải quyết, và khép lại bằng đóng góp, kết quả dự kiến cùng bố cục báo cáo.
+
+% ---------------------------------------------------------------------
+\section{Bối cảnh và động lực}\label{sec:intro-motivation}
+
+Các mô hình học sâu dự báo lợi suất (return) cổ phiếu vượt trội hơn mô hình tuyến tính nhờ khả năng biểu diễn quan hệ phi tuyến và tương tác giữa nhiều đặc trưng (feature). Trên thị trường cổ phiếu Mỹ, Gu, Kelly và Xiu~\cite{Gu2020} chỉ ra mạng nơ-ron và cây quyết định tăng cường đạt lợi suất \eng{out-of-sample} (trên dữ liệu ngoài mẫu huấn luyện) cao hơn hồi quy tuyến tính, chủ yếu nhờ khai thác tương tác giữa động lượng, thanh khoản và biến động (volatility). Kết quả này là cơ sở để đề tài lựa chọn học sâu làm bộ tạo tín hiệu.
+\glossentry{return}{lợi suất}\glossentry{feature}{đặc trưng}\glossentry{volatility}{biến động}\glossentry{out-of-sample}{}
+
+Kiến trúc đề tài kết hợp ba thành phần nhằm khai thác đồng thời ba chiều thông tin của dữ liệu cổ phiếu. Theo chiều thời gian, mạng \ac{LSTM} trích xuất các mẫu hình phụ thuộc chuỗi từ lịch sử giá và khối lượng của từng mã, tương tự cách tiếp cận trên S\&P~500~\cite{FischerKrauss2018}. Theo chiều \eng{cross-section} (tập các mã trong cùng một ngày), cơ chế \eng{self-attention} của Transformer~\cite{Vaswani2017} cho phép mỗi mã tổng hợp ngữ cảnh từ mọi mã còn lại để đánh giá giá trị tương đối. Ngoài ra, vì mức hữu ích của từng đặc trưng biến thiên theo trạng thái thị trường, đề tài tích hợp cơ chế \eng{gating} theo MASTER~\cite{Li2024MASTER} để sinh trọng số điều chỉnh đặc trưng theo bối cảnh vĩ mô.
+\glossentry{cross-section}{}\glossentry{self-attention}{}\glossentry{gating}{}
+
+Chiến lược \eng{long--short} trung tính thị trường mua các mã xếp hạng cao và bán khống các mã xếp hạng thấp, nên lợi nhuận phụ thuộc vào thứ tự tương đối hơn là độ lớn tuyệt đối của lợi suất dự báo. Poh và cộng sự~\cite{Poh2021} chứng minh các hàm mục tiêu \eng{learning-to-rank} (học trực tiếp thứ tự) phù hợp với bài toán này hơn hồi quy sai số bình phương vốn nhạy với giá trị ngoại lai. Do đó, mô hình được huấn luyện bằng hàm \eng{loss} theo thứ hạng và đánh giá trực tiếp bằng tương quan hạng giữa điểm dự báo và lợi suất thực tế.
+\glossentry{long--short}{}\glossentry{portfolio}{danh mục}\glossentry{transaction cost}{chi phí giao dịch}\glossentry{learning-to-rank}{}\glossentry{loss}{}
+
+Cuối cùng, một tín hiệu chỉ có giá trị đầu tư khi mọi đại lượng cấu thành đều là \eng{point-in-time}, tức chỉ sử dụng thông tin đã biết trước thời điểm ra quyết định. Việc chỉ giữ các mã còn niêm yết gây ra thiên lệch sống sót (survivorship bias)~\cite{Brown1992}, còn việc dùng ngưỡng chuẩn hóa hay phân ngành từ tương lai tạo ra lỗi \eng{look-ahead}~\cite{LopezdePrado2018}. Những sai lệch này không gây lỗi thực thi nhưng làm kết quả \eng{backtest} cao giả tạo so với giao dịch thực. Vì vậy, đề tài áp đặt tính \eng{point-in-time} làm ràng buộc xuyên suốt toàn bộ \eng{pipeline}, từ xử lý dữ liệu đến xây dựng danh mục, và xác minh bằng kiểm thử (testing) tự động.
+\glossentry{survivorship bias}{thiên lệch sống sót}\glossentry{normalization}{chuẩn hóa}\glossentry{testing}{kiểm thử}\glossentry{point-in-time}{}\glossentry{look-ahead}{}\glossentry{backtest}{}\glossentry{pipeline}{}
+
+% ---------------------------------------------------------------------
+\section{Phát biểu bài toán và phạm vi}\label{sec:intro-problem}
+
+Bài toán gồm hai tầng nối tiếp: tầng tín hiệu xếp hạng cổ phiếu mỗi ngày và tầng danh mục chuyển thứ hạng thành tỷ trọng nắm giữ sau chi phí. Mục này phát biểu thiết lập, đầu vào, đầu ra, mục tiêu của hai tầng, đồng thời xác định phạm vi dữ liệu và đánh giá.
+
+\paragraph{Thiết lập.} Gọi $\mathcal{D}$ là lịch phiên giao dịch và $\mathcal{U}$ là tập mọi cổ phiếu từng thuộc chỉ số Russell~1000 trong giai đoạn nghiên cứu. Ngày quyết định $t \in \mathcal{D}$ là thời điểm ngay sau khi phiên $t-1$ đóng cửa. Tại ngày $t$, \eng{universe} $\mathcal{S}_t \subseteq \mathcal{U}$ gồm tối đa $K = 1000$ mã có thanh khoản cao nhất, được chọn theo quy tắc \eng{point-in-time} chỉ dùng dữ liệu giá và khối lượng trước $t$. Gọi $R_{i,t}$ là lợi suất tổng của mã $i$ từ giá đóng cửa phiên $t-1$ đến phiên $t$, đã gồm cổ tức và lợi suất hủy niêm yết.
+\glossentry{universe}{}
+
+\paragraph{Đầu vào.} Tại ngày $t$, mô hình nhận ba đại lượng:
+\begin{enumerate}
+	\item tensor đặc trưng $X_t \in \mathbb{R}^{K \times L \times F}$, trong đó mỗi mã có một cửa sổ $L = 60$ phiên gần nhất (các phiên $t-L, \dots, t-1$) của $F = 34$ đặc trưng giá--khối lượng đã chuẩn hóa theo từng ngày;
+	\item mặt nạ $m_t \in \{0,1\}^K$, bằng 0 tại các vị trí đệm hoặc các mã có cửa sổ thiếu quá nhiều dữ liệu;
+	\item vector trạng thái thị trường $q_t \in \mathbb{R}^{28}$, tổng hợp từ các mã của \eng{universe} với dữ liệu tới phiên $t-1$.
+\end{enumerate}
+
+\paragraph{Nhãn.} Gọi $\sigma_{i,t} = \max\big(\max(\mathrm{vol}_{20}, \mathrm{vol}_{60})_{i,t-1},\ 0{,}005\big)$ là mức biến động ngày của mã $i$, tính từ độ lệch chuẩn của lợi suất log trên 20 và 60 phiên tới $t-1$. Đề tài dùng ba nhãn (label) mục tiêu:
+\begin{equation}
+	y^{(1)}_{i,t} = R_{i,t}, \qquad
+	y^{(2)}_{i,t} = \frac{R_{i,t}}{\sigma_{i,t}}, \qquad
+	y^{(3)}_{i,t} = \frac{\prod_{k=0}^{4}(1 + R_{i,t+k}) - 1}{\sigma_{i,t}\sqrt{5}},
+	\label{eq:intro-labels}
+\end{equation}
+lần lượt là lợi suất thô 1 ngày, lợi suất chia rủi ro 1 ngày và lợi suất chia rủi ro 5 ngày. Nhãn của ngày $t$ trải trên khoảng $[t, t+h-1]$ với tầm dự báo $h \in \{1, 5\}$.
+\glossentry{label}{nhãn}
+
+\paragraph{Đầu ra.} Với mỗi nhãn $j \in \{1, 2, 3\}$, một mô hình $f_{\Theta_j}$ trả về vector điểm
+\begin{equation}
+	s^{(j)}_t = f_{\Theta_j}\big(X_t, m_t, q_t\big) \in \mathbb{R}^{K},
+	\label{eq:intro-output}
+\end{equation}
+trong đó chỉ thứ tự của các điểm trong cùng một ngày có ý nghĩa. Ba vector điểm ứng với ba nhãn là ba tín hiệu $s^{\text{raw}}_{1}, s^{\text{risk}}_{1}, s^{\text{risk}}_{5}$ (chỉ số dưới là kỳ hạn tính bằng phiên). Tầng danh mục nhận ba vector điểm cùng dữ liệu rủi ro tới $t-1$ và trả về vector tỷ trọng $w_t$, với $w_{i,t} > 0$ là vị thế mua và $w_{i,t} < 0$ là vị thế bán khống.
+
+\paragraph{Mục tiêu.} Bài toán có hai mục tiêu, mỗi tầng một mục tiêu.
+\begin{enumerate}
+	\item \textbf{Tầng tín hiệu:} tối đa hóa tương quan hạng \eng{out-of-sample} giữa điểm và nhãn:
+	      \begin{equation}
+		      \max_{\Theta_j}\ \frac{1}{|\mathcal{T}|}\sum_{t \in \mathcal{T}} \rho_S\big(s^{(j)}_t, y^{(j)}_t\big),
+		      \label{eq:intro-signal-goal}
+	      \end{equation}
+	      với $\mathcal{T}$ là tập ngày kiểm tra và $\rho_S$ là hệ số tương quan hạng Spearman tính trên các mã hợp lệ của ngày $t$ (định nghĩa ở mục~\ref{sec:bg-signal-oos}).
+	\item \textbf{Tầng danh mục:} tối đa hóa tỷ số Sharpe của lợi suất ròng sau chi phí giao dịch
+	      \begin{equation}
+		      r^{\text{net}}_t = \sum_i w_{i,t} R_{i,t} - \mathrm{TC}_t(w_t, w^{\text{d}}_t),
+		      \label{eq:intro-net-return}
+	      \end{equation}
+	      trong đó $w^{\text{d}}_t$ là danh mục của ngày trước sau khi trôi theo giá và $\mathrm{TC}_t$ gồm phí giao dịch, phí vay bán khống, chi phí vốn và tác động giá (mục~\ref{sec:bg-portfolio-costs}).
+\end{enumerate}
+
+\paragraph{Phạm vi.} Đề tài xét cổ phiếu Mỹ từng thuộc Russell~1000 với dữ liệu giá ngày từ \ac{CRSP} qua \ac{WRDS} giai đoạn 2000--2024, bao gồm các mã đã hủy niêm yết, sáp nhập hoặc phá sản để loại thiên lệch sống sót. Mô hình được kiểm chứng theo lược đồ \eng{walk-forward} gồm 14 \eng{fold} phủ liên tục giai đoạn 2010--2024. Do danh mục dùng năm 2010 để khởi động các bước ước lượng nhân quả, giai đoạn đánh giá danh mục \eng{out-of-sample} là 2011--2024.
+\glossentry{walk-forward}{}\glossentry{fold}{}
+
+Ba nội dung nằm ngoài phạm vi đề tài: (1) không mô hình hóa khớp lệnh thực tế mà ước lượng chi phí theo mục~\ref{sec:method-simulation}; (2) không giao dịch trực tiếp hay kết nối nhà môi giới; và (3) chưa đưa vào dữ liệu sau ngày 31/12/2024.
+
+% ---------------------------------------------------------------------
+\section{Mục tiêu và yêu cầu}\label{sec:intro-objectives}
+
+Mục tiêu tổng quát của đề tài là xây dựng hệ thống \ac{MLOps} xếp hạng cổ phiếu theo \eng{cross-section} bằng kiến trúc lai LSTM--Transformer và chuyển thứ hạng thành danh mục \eng{long--short} đánh giá được sau chi phí, tuân thủ các ràng buộc \eng{point-in-time}, không thiên lệch sống sót và có chi phí giao dịch. Mục tiêu này cụ thể hóa thành năm mục tiêu thành phần:
+\begin{enumerate}
+	\item xây dựng dữ liệu \eng{point-in-time}: \eng{universe} không thiên lệch sống sót, 34 đặc trưng và vector trạng thái thị trường chỉ dùng thông tin trước ngày quyết định;
+	\item xây dựng mô hình xếp hạng gồm cổng theo thị trường, \ac{LSTM} theo thời gian và Transformer theo \eng{cross-section}, huấn luyện cho ba nhãn mục tiêu;
+	\item xây dựng tầng danh mục \eng{long--short} có kiểm soát \eng{turnover}, tức tỷ lệ giá trị danh mục được mua bán mỗi kỳ, và mô phỏng đủ các loại chi phí;
+	\item hiện thực toàn bộ quy trình thành một hệ thống tái lập (reproducibility) được, với cấu hình (configuration) tách khỏi mã nguồn và kiểm thử tự động;
+	\item đánh giá tín hiệu và danh mục bằng các kiểm định thống kê có kiểm soát thiên lệch lựa chọn.
+\end{enumerate}
+\glossentry{turnover}{}\glossentry{reproducibility}{tái lập}\glossentry{configuration}{cấu hình}
+
+Từ các mục tiêu trên, đề tài đặt ra năm yêu cầu. Mỗi yêu cầu đi kèm một tiêu chí kiểm tra cụ thể:
+\begin{enumerate}[label=R\arabic*.]
+	\item \textbf{\eng{Point-in-time}.} Mọi đại lượng tại ngày $t$ (\eng{universe}, đặc trưng, trạng thái thị trường, mức rủi ro, tỷ trọng danh mục) chỉ dùng dữ liệu trước $t$. Tiêu chí kiểm tra: kiểm thử \eng{look-ahead} (thay đổi dữ liệu tương lai thì kết quả quá khứ không đổi) và kiểm thử ổn định khi nối thêm dữ liệu (kéo dài ngày kết thúc thì các giá trị đã tính không đổi).
+	\item \textbf{Không rò rỉ nhãn.} Không mẫu huấn luyện nào có cửa sổ nhãn chồng lấn với tập kiểm định hoặc tập kiểm tra. Tiêu chí kiểm tra: lược đồ \eng{walk-forward} mở rộng, với \eng{purge} bằng tầm dự báo dài nhất cộng 1 phiên và \eng{embargo} 5 phiên trước tập kiểm tra; kiểm thử xác nhận khoảng cách giữa các tập.
+	\item \textbf{Chất lượng tín hiệu.} Trung bình tương quan hạng \eng{out-of-sample} hằng ngày của mỗi mô hình dương và có ý nghĩa thống kê. Tiêu chí kiểm tra: thống kê $t$ của chuỗi tương quan hạng hằng ngày trên 14 \eng{fold}.
+	\item \textbf{Hiệu quả danh mục.} Danh mục \eng{long--short} có tỷ số Sharpe ròng dương ở mức phí 2 \ac{bps} và 5~bps mỗi chiều giao dịch. Tiêu chí kiểm tra: so sánh với danh mục đồng tỷ trọng trên các mã của \eng{universe} (đại diện cho thị trường Russell~1000) bằng kiểm định chênh lệch Sharpe của Ledoit--Wolf.
+	\item \textbf{Tái lập.} Chạy lại cùng một cấu hình cho kết quả trùng khớp từng bit trên \ac{CPU}, với cùng số luồng tính toán và cùng phiên bản thư viện. Tiêu chí kiểm tra: kiểm thử so khớp từng bit giữa hai lần chạy trên dữ liệu tổng hợp.
+\end{enumerate}
+\glossentry{purge}{}\glossentry{embargo}{}
+
+% ---------------------------------------------------------------------
+\section{Thách thức và hướng giải quyết}\label{sec:intro-challenges}
+
+Bài toán đối mặt với sáu thách thức chính từ bản chất dữ liệu tài chính và yêu cầu giao dịch sau chi phí:
+\begin{enumerate}
+	\item \textbf{Rò rỉ dữ liệu}: Dữ liệu dễ vướng thiên lệch sống sót và lỗi \eng{look-ahead}, đặc biệt ở các đại lượng tổng hợp theo \eng{cross-section} như lợi suất thị trường hoặc phân ngành.
+	\item \textbf{Nhiễu cao và biến động chế độ}: Tỷ số tín hiệu trên nhiễu của lợi suất ngày thấp, trong khi chế độ thị trường thay đổi theo chu kỳ khiến cửa sổ kiểm định ngắn dễ chọn nhầm mô hình.
+	\item \textbf{Hàm mục tiêu không khả vi}: Toán tử xếp hạng là hàm hằng từng khúc có đạo hàm bằng 0 hầu khắp nơi, nên không dùng trực tiếp cho lan truyền ngược.
+	\item \textbf{Bất biến hoán vị}: Danh sách $K$ mã không có thứ tự tự nhiên; mô hình phụ thuộc vị trí sẽ học phải quy luật giả.
+	\item \textbf{Suy giảm do chi phí}: Chi phí giao dịch tỷ lệ với \eng{turnover}, khiến tín hiệu biến động nhanh dễ đạt Sharpe ròng âm dù Sharpe gộp dương.
+	\item \textbf{\eng{Overfitting} khi chọn cấu hình}: Lựa chọn cấu hình dựa trên kết quả của chính giai đoạn kiểm tra gây sai lệch lạc quan~\cite{Bailey2014,Bailey2017}.
+\end{enumerate}
+Bảng~\ref{tab:intro-challenges} tóm tắt hướng giải quyết và mục xử lý tương ứng cho từng thách thức.
+\glossentry{alpha}{}\glossentry{overfitting}{}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Thách thức, hướng giải quyết và mục xử lý}\label{tab:intro-challenges}
+	{\small
+		\renewcommand{\arraystretch}{1.25}
+		\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
+			\toprule
+			\textbf{Thách thức}                                                                                                                                                              & \textbf{Hướng giải quyết} & \textbf{Mục xử lý} \\
+			\midrule
+			Thiên lệch sống sót và \eng{look-ahead}                                                                                                                                          &
+			\eng{Universe} \eng{point-in-time} dựng từ mọi mã từng thuộc Russell~1000; lợi suất hủy niêm yết; lợi suất thị trường và phân ngành tính theo các mã là thành viên tại từng ngày &
+			\ref{sec:data-timeline}, \ref{sec:data-universe}, \ref{sec:data-features}                                                                                                                                                         \\
+			Tỷ số tín hiệu trên nhiễu thấp, chế độ thị trường thay đổi                                                                                                                       &
+			Cổng đặc trưng điều khiển bởi trạng thái thị trường; \eng{walk-forward} 14 \eng{fold}; chọn \eng{epoch} theo tổ hợp của \ac{IC} và IC đuôi                                       &
+			\ref{sec:method-architecture}, \ref{sec:method-training}                                                                                                                                                                          \\
+			Toán tử xếp hạng không khả vi                                                                                                                                                    &
+			Hàm \eng{loss} Spearman dựa trên \eng{soft ranking} với nhiệt độ $\tau$                                                                                                          &
+			\ref{sec:method-training}                                                                                                                                                                                                         \\
+			Thứ tự các mã không mang thông tin                                                                                                                                               &
+			Kiến trúc \eng{permutation-equivariant}: không \eng{positional encoding}, không \eng{embedding} định danh mã                                                                     &
+			\ref{sec:method-architecture}                                                                                                                                                                                                     \\
+			Chi phí giao dịch làm suy giảm \eng{alpha}                                                                                                                                       &
+			Làm mượt tín hiệu; vùng không giao dịch; tối ưu lồi có phạt L1 trên lượng giao dịch                                                                                              &
+			\ref{sec:method-portfolio}                                                                                                                                                                                                        \\
+			\eng{Overfitting} do lựa chọn trên giai đoạn kiểm tra                                                                                                                            &
+			Tách cấu hình định trước khỏi cấu hình có hằng số chọn trên giai đoạn kiểm tra; kiểm định đa giả thuyết                                                                          &
+			\ref{sec:exp-setup}, \ref{sec:exp-reliability}                                                                                                                                                                                    \\
+			\bottomrule
+		\end{tabularx}
+	}
+\end{table}
+\glossentry{epoch}{}\glossentry{soft ranking}{}\glossentry{permutation-equivariant}{}\glossentry{positional encoding}{}\glossentry{embedding}{}
+
+Các thách thức thứ hai, thứ ba và thứ tư thuộc tầng tín hiệu, nên Chương~\ref{ch:method} giải quyết chúng trong cùng một kiến trúc và quy trình huấn luyện. Ngược lại, thách thức thứ nhất thuộc tầng dữ liệu và chi phối mọi chương sau; mục~\ref{sec:data-timeline} đặt ra hợp đồng thời gian mà các bước còn lại phải tuân theo. Mục~\ref{sec:method-challenges} lập luận lại cách mỗi hướng giải quyết trong Bảng~\ref{tab:intro-challenges} xử lý thách thức tương ứng.
+
+% ---------------------------------------------------------------------
+\section{Đóng góp và bố cục báo cáo}\label{sec:intro-contributions}
+
+\paragraph{Đóng góp.} Đề tài có bốn đóng góp chính:
+\begin{enumerate}
+	\item một quy trình dữ liệu \eng{point-in-time} cho cổ phiếu Mỹ, gồm \eng{universe} không thiên lệch sống sót, 34 đặc trưng với lợi suất thị trường tính trên các mã là thành viên tại từng ngày, và phân ngành theo từng ngày;
+	\item một mô hình xếp hạng kết hợp cổng theo thị trường, \ac{LSTM} theo thời gian và Transformer theo \eng{cross-section}, có tính \eng{permutation-equivariant} theo chiều cổ phiếu và huấn luyện bằng hàm \eng{loss} Spearman dựa trên \eng{soft ranking};
+	\item một tầng danh mục \eng{long--short} chịu phí, gồm làm mượt tín hiệu, vùng không giao dịch, tối ưu có phạt L1 bằng \ac{ADMM} trên mô hình rủi ro nhân tố, và một bộ mô phỏng tính phí giao dịch, phí vay bán khống, chi phí vốn và tác động giá;
+	\item hệ thống \ac{MLOps} \texttt{qam} tái lập kết quả từng bit trên CPU, với cấu hình thí nghiệm tách khỏi mã nguồn và kiểm thử \eng{look-ahead} tự động cho các chiến lược.
+\end{enumerate}
+
+\paragraph{Kết quả dự kiến.} Ở tầng tín hiệu, cả ba mô hình dự kiến đạt tương quan hạng \eng{out-of-sample} trung bình dương trên 14 \eng{fold} \todo{Cần bổ sung số liệu}. Ở tầng danh mục, danh mục chịu phí dự kiến giữ Sharpe ròng dương ở mức phí 2~bps và 5~bps với \eng{turnover} thấp hơn danh mục cơ sở \todo{Cần bổ sung số liệu}. Ở tầng hệ thống, mọi kết quả đều tái lập được từ cấu hình và trùng khớp trên CPU. Ngoài ra, báo cáo tách riêng cấu hình định trước với cấu hình có hằng số chọn trên giai đoạn kiểm tra để phân biệt bằng chứng nhân quả với kết quả lạc quan.
+
+\paragraph{Bố cục báo cáo.} Phần còn lại của báo cáo gồm bảy chương:
+\begin{itemize}
+	\item Chương~\ref{ch:background} trình bày cơ sở lý thuyết về tín hiệu, kiểm chứng \eng{out-of-sample}, mô hình học sâu cho xếp hạng, danh mục và đánh giá hiệu quả.
+	\item Chương~\ref{ch:related} tổng quan các công trình liên quan theo ba trụ: mô hình tạo \eng{alpha}, tối ưu danh mục và \ac{MLOps} tài chính.
+	\item Chương~\ref{ch:data} mô tả nguồn dữ liệu, dòng thời gian thông tin, \eng{universe}, đặc trưng và nhãn.
+	\item Chương~\ref{ch:method} trình bày kiến trúc mô hình, quy trình huấn luyện, cách xây dựng danh mục chịu phí và lý do chọn từng phương án.
+	\item Chương~\ref{ch:system} mô tả kiến trúc, thiết kế mô-đun và kiểm thử của hệ thống \texttt{qam}.
+	\item Chương~\ref{ch:experiments} đánh giá chất lượng tín hiệu, hiệu quả đầu tư của danh mục và hệ thống \ac{MLOps}.
+	\item Chương~\ref{ch:conclusion} tổng kết kết quả và nêu kế hoạch cho giai đoạn luận văn.
+\end{itemize}
+
+\section*{Tóm tắt chương}
+
+Chương này phát biểu bài toán hai tầng: tầng tín hiệu xếp hạng tối đa $K = 1000$ cổ phiếu Mỹ mỗi ngày từ tensor đặc trưng $60 \times 34$ và vector trạng thái thị trường 28 chiều cho ba nhãn mục tiêu; tầng danh mục chuyển thứ hạng thành danh mục \eng{long--short} tối đa hóa Sharpe ròng sau chi phí. Năm yêu cầu R1--R5 cụ thể hóa các tiêu chí kiểm thử về \eng{point-in-time}, rò rỉ nhãn, tín hiệu, danh mục và tái lập, trong khi sáu thách thức và hướng xử lý được tổng hợp trong Bảng~\ref{tab:intro-challenges}. Chương~\ref{ch:background} trình bày cơ sở lý thuyết và công thức làm nền cho các hướng giải quyết này.

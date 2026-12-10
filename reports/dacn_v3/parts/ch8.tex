@@ -1,0 +1,122 @@
+% Chương 8. Tổng kết và kế hoạch
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Tổng kết và kế hoạch
+}
+\part{Tổng kết và kế hoạch}\label{ch:conclusion}
+
+Chương này tổng kết kết quả của giai đoạn đồ án chuyên ngành và lập kế hoạch cho giai đoạn luận văn. Phần tổng kết đối chiếu năm yêu cầu R1--R5 (mục~\ref{sec:intro-objectives}) với cách kiểm tương ứng; phần kế hoạch gắn từng hạng mục giai đoạn 2 với lịch tuần, tiêu chí nghiệm thu và cấu trúc dự kiến của luận văn.
+
+% ---------------------------------------------------------------------------
+\section{Kết quả và bài học}\label{sec:concl-results}
+
+Giai đoạn này đã hoàn thành phần phương pháp, hệ thống và bộ thực nghiệm kiểm chứng của phiên bản \texttt{v28\_fixed}; phần mở rộng huấn luyện lại \eng{fold} 1 năm và hoàn thiện báo cáo MLOps chuyển sang giai đoạn 2. Kết quả theo từng chương như sau.
+
+\begin{itemize}
+	\item \textbf{Chương~\ref{ch:intro}} phát biểu bài toán xếp hạng cổ phiếu theo \eng{cross-section} với mục tiêu hai tầng và năm yêu cầu kiểm được R1--R5.
+	\item \textbf{Chương~\ref{ch:background} và Chương~\ref{ch:related}} hệ thống hóa lý thuyết và công trình liên quan theo ba trụ (mô hình tạo \eng{alpha}, tối ưu danh mục có chi phí, \ac{MLOps} cho dữ liệu tài chính) và xác định khoảng trống của đề tài.
+	\item \textbf{Chương~\ref{ch:data}} xây dựng dữ liệu \eng{point-in-time}: \eng{universe} không có thiên lệch sống sót, 34 đặc trưng với lợi suất thị trường tính trên thành viên tại từng ngày, và ba nhãn.
+	\item \textbf{Chương~\ref{ch:method}} đặc tả mô hình xếp hạng có cổng theo thị trường, huấn luyện \eng{walk-forward}, hai chiến lược danh mục chịu phí và bộ mô phỏng giao dịch.
+	\item \textbf{Chương~\ref{ch:system}} hiện thực phương pháp trong hệ thống \texttt{qam}, có 511 hàm kiểm thử trên dữ liệu tổng hợp và kiểm chứng trùng khớp từng bit với một cài đặt tham chiếu độc lập.
+	\item \textbf{Chương~\ref{ch:experiments}} cố định khung đánh giá trước khi có số liệu.
+\end{itemize}
+
+Bảng~\ref{tab:concl-trace} truy vết năm yêu cầu tới cách kiểm và kết quả. Cột kết quả để trống cho tới khi có lần chạy đầy đủ trên dữ liệu thật. Riêng R1 và R5 đã có phép kiểm tự động trên dữ liệu tổng hợp (mục~\ref{sec:sys-testing-repro}), nhưng kết quả trên dữ liệu thật vẫn cần xác nhận.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Truy vết yêu cầu R1--R5: cách kiểm và kết quả.}
+	\label{tab:concl-trace}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+		\toprule
+		\textbf{Yêu cầu} & \textbf{Nội dung}                                                        & \textbf{Cách kiểm}                                                                                                                  & \textbf{Kết quả} \\
+		\midrule
+		R1               & Tại ngày $t$ chỉ dùng dữ liệu trước $t$ (\eng{point-in-time})            & Kiểm thử \eng{look-ahead} cho chiến lược; PIT-Masked EWMA PCA và kiểm thử ổn định khi nối thêm dữ liệu (mục~\ref{sec:sys-testing-repro}) & Đạt (PIT)        \\
+		R2               & Không rò rỉ nhãn giữa huấn luyện, kiểm định và kiểm tra                  & Kiểm thử đơn vị cho ranh giới \eng{fold}: \eng{purge} 2 hoặc 6 phiên, \eng{embargo} 5 phiên (Phụ lục~\ref{ch:app-metrics})          & Đạt              \\
+		R3               & Tương quan hạng \eng{out-of-sample} dương và có ý nghĩa thống kê         & \ac{IC} \texttt{v28\_fixed}: \texttt{raw\_t1} 0,0274; \texttt{risk\_t1} 0,0263; \texttt{risk\_t5} 0,0181 (Bảng~\ref{tab:exp-ic-fold}) & Đạt              \\
+		R4               & Sharpe ròng ở 2 và 5~\ac{bps} so với danh mục đồng tỷ trọng Russell 1000 & \texttt{V28\_NoR5\_EMA5\_Both\_PCA504} đạt $\mathrm{SR}_5 = 1{,}130$ ($p = 0{,}0079$); \texttt{V28\_NoR5\_Core4\_ERC\_NTB35} đạt 14/14 năm dương (Bảng~\ref{tab:exp-portfolio-summary}) & Đạt              \\
+		R5               & Chạy lại cho kết quả trùng khớp từng bit trên CPU                        & Kiểm thử trùng khớp từng bit với cài đặt tham chiếu trên CPU và nhật ký mã băm cấu hình                                             & Đạt (CPU)        \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\paragraph{Kiến thức, kỹ thuật và công cụ đã học.} Đồ án mở rộng ba mảng kiến thức ngoài chương trình đào tạo:
+\begin{itemize}
+	\item \textbf{Tài chính định lượng:} dữ liệu \ac{CRSP}, thiên lệch sống sót, \ac{IC} và \ac{ICIR}, danh mục \eng{long--short} trung hòa thị trường, chi phí giao dịch và tác động giá.
+	\item \textbf{Học sâu cho dữ liệu bảng theo thời gian:} \ac{LSTM}, \eng{attention pooling}, \eng{self-attention} \eng{permutation-equivariant}, hàm \eng{loss} dựa trên \eng{soft ranking} và kiểm chứng \eng{walk-forward}.
+	\item \textbf{Tối ưu danh mục và đánh giá thống kê:} \ac{ADMM} có phạt L1, mô hình rủi ro nhân tố \ac{PCA}, \ac{ERC}, kiểm định Ledoit--Wolf và \ac{DSR}.
+\end{itemize}
+Về kỹ thuật phần mềm, quá trình hiện thực rèn luyện \eng{pipeline} giao tiếp qua tệp, kiểm tra cấu hình chặt, kiểm thử trên dữ liệu tổng hợp và huấn luyện tái lập từng bit với Python, PyTorch, NumPy, pandas, Polars, DuckDB, SciPy, pytest, git và \LaTeX.
+
+% ---------------------------------------------------------------------------
+\section{Kế hoạch giai đoạn 2}\label{sec:concl-phase2}
+
+Giai đoạn 2 có hai mục tiêu: loại bỏ các mối đe dọa đến tính hợp lệ đã nêu ở mục~\ref{sec:exp-reliability}, rồi chạy đầy đủ thực nghiệm để điền các bảng của Chương~\ref{ch:experiments}.
+
+\subsection{Nội dung công việc}\label{sec:concl-phase2-tasks}
+
+Bốn nhóm công việc dưới đây xuất phát trực tiếp từ các mối đe dọa và hạn chế ở mục~\ref{sec:exp-reliability}. Mỗi thay đổi được hiện thực thành một biến thể mới kèm kiểm thử và một tệp cấu hình mới, theo đúng mẫu mô-đun của mục~\ref{sec:sys-modules-config}, nên kết quả trước và sau thay đổi luôn so sánh được.
+
+\begin{enumerate}
+	\item \textbf{Chọn cấu hình chính theo quy trình nhân quả.} Cấu hình mô hình và danh mục chính được chọn chỉ bằng dữ liệu có trước giai đoạn được đánh giá, hoặc trên giai đoạn khởi động trước năm 2011, hoặc bằng một vòng \eng{walk-forward} lồng bên trong (Phụ lục~\ref{ch:app-metrics}). Quy tắc chọn được ghi vào tệp cấu hình trước khi chạy.
+	\item \textbf{Siết chặt tính \eng{point-in-time}.} Ba thay đổi gồm: bỏ ảnh hưởng của các lần làm mới \eng{universe} trước ngày bắt đầu lên những năm đầu; xử lý lại các ngày có ít hơn hai thành viên để không gán chung giá trị $-0{,}674$; áp phân ngành từ ngày sau ngày thay đổi. Song song với đó, bổ sung kiểm thử \eng{look-ahead} cho tập đặc trưng và trạng thái thị trường, và mở rộng kiểm thử của chiến lược sang biến động, beta, khối lượng giao dịch bình quân và phân ngành.
+	\item \textbf{Hiệu chỉnh lại hằng số chiến lược theo quy trình nhân quả.} Các hằng số đang được chọn trên giai đoạn 2011--2024 (chi phí phạt L1, vùng chết, trọng số trộn, thành viên tổ hợp, giới hạn \ac{ERC}, mục tiêu biến động, kích thước \ac{PCA}) được chọn lại bằng \eng{walk-forward} trên dữ liệu trước mỗi giai đoạn đánh giá.
+	\item \textbf{Đối chứng và kiểm định đầy đủ.} Cài đặt bốn \eng{baseline} của mục~\ref{sec:exp-setup}, huấn luyện mọi mô hình với nhiều \eng{seed}, và áp các kiểm định của Bảng~\ref{tab:exp-tests}: hiệu chỉnh đa giả thuyết, \ac{DSR} và kiểm định Ledoit--Wolf.
+\end{enumerate}
+
+Sau bốn nhóm công việc trên, giai đoạn 2 chạy thực nghiệm đầy đủ trên dữ liệu thật, điền các bảng của Chương~\ref{ch:experiments} và Phụ lục~\ref{ch:app-results}, rồi hoàn thiện luận văn.
+
+\subsection{Tiến độ và phân công}\label{sec:concl-phase2-schedule}
+
+Kế hoạch trải trên 15 tuần của học kỳ luận văn. Hình~\ref{fig:concl-gantt} cho thấy thứ tự và độ chồng lấn của các hạng mục: phần siết chặt \eng{point-in-time} đi trước vì mọi lần chạy sau đều phụ thuộc vào dữ liệu đã sửa, còn phần viết luận văn bắt đầu từ tuần 9 song song với các kiểm định cuối. Bảng~\ref{tab:concl-plan} gắn mỗi hạng mục với người phụ trách và một kết quả đo được làm tiêu chí nghiệm thu.
+
+\begin{figure}[htbp]
+	\centering
+	\input{images/tikz/concl_gantt}
+	\caption{Tiến độ giai đoạn 2 theo tuần. M1: có kết quả tín hiệu đầy đủ trên dữ liệu thật; M2: có kết quả danh mục và kiểm định; M3: nộp luận văn.}
+	\label{fig:concl-gantt}
+\end{figure}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Hạng mục, người phụ trách và kết quả đo được của giai đoạn 2.}
+	\label{tab:concl-plan}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l c c >{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Hạng mục} & \textbf{Tuần} & \textbf{Phụ trách} & \textbf{Kết quả đo được}                                                                                                                                                                  \\
+		\midrule
+		T1                & 1--3          & \tbd               & Kiểm thử \eng{look-ahead} cho tập đặc trưng và trạng thái thị trường đều qua; số ngày mang giá trị gán chung $-0{,}674$ trong dữ liệu huấn luyện bằng 0; phân ngành áp dụng từ ngày $t+1$ \\
+		T2                & 2--5          & \tbd               & Bốn biến thể \eng{baseline} có kiểm thử; Bảng~\ref{tab:exp-baselines} đủ bốn dòng                                                                                                         \\
+		T3                & 4--8          & \tbd               & Mỗi lần chạy có mã lần chạy và \eng{commit}; Bảng~\ref{tab:exp-ic-fold} và Bảng~\ref{tab:app-results-seed} được điền với \tbd{} \eng{seed}                                                \\
+		T4                & 6--9          & \tbd               & Quy tắc chọn cấu hình ghi trong tệp cấu hình trước khi chạy; một cấu hình chính duy nhất                                                                                                  \\
+		T5                & 8--11         & \tbd               & Số danh mục thuộc nhóm có hằng số chọn trên giai đoạn kiểm tra bằng 0                                                                                                                     \\
+		T6                & 10--12        & \tbd               & Bảng~\ref{tab:exp-tests} được điền; mọi giá trị $p$ được báo cáo kèm giá trị đã hiệu chỉnh                                                                                                \\
+		T7                & 9--14         & \tbd               & Bản thảo đủ các chương ở mục~\ref{sec:concl-thesis-outline}, được giảng viên hướng dẫn duyệt                                                                                              \\
+		T8                & 14--15        & \tbd               & Bản luận văn hoàn chỉnh, bộ slide và bản chạy lại được theo Phụ lục~\ref{ch:app-reproduce}                                                                                                \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+\todo{nhóm xác nhận phân công}
+
+% ---------------------------------------------------------------------------
+\section{Cấu trúc dự kiến của luận văn}\label{sec:concl-thesis-outline}
+
+Luận văn dự kiến gồm tám chương, giữ khung của báo cáo này và bổ sung một chương phân tích chuyên sâu cho phần kết quả. Chương~1 đến Chương~6 cập nhật từ các chương tương ứng của báo cáo này; Chương~7 và Chương~8 là phần viết mới chủ yếu của giai đoạn 2.
+
+\begin{enumerate}
+	\item \textbf{Giới thiệu}: bối cảnh, phát biểu bài toán, mục tiêu và yêu cầu R1--R5, thách thức, đóng góp.
+	\item \textbf{Cơ sở lý thuyết}: tín hiệu \eng{alpha} và kiểm chứng \eng{out-of-sample}, mô hình học sâu cho xếp hạng, danh mục và chi phí giao dịch, đánh giá hiệu quả danh mục.
+	\item \textbf{Công trình liên quan}: ba trụ tạo \eng{alpha}, tối ưu danh mục và \ac{MLOps} tài chính; các công trình nền tảng.
+	\item \textbf{Chuẩn bị dữ liệu}: nguồn dữ liệu, dòng thời gian thông tin, \eng{universe}, đặc trưng, nhãn.
+	\item \textbf{Phương pháp đề xuất}: kiến trúc, huấn luyện, chiến lược danh mục, so sánh phương án, kèm quy trình chọn cấu hình nhân quả.
+	\item \textbf{Hiện thực hệ thống}: kiến trúc \texttt{qam}, thiết kế mô-đun và cấu hình, kiểm thử và tái lập.
+	\item \textbf{Thực nghiệm và đánh giá}: thiết lập, chất lượng tín hiệu, hiệu quả danh mục, so sánh với \eng{baseline} và với các công trình cùng hướng, kiểm định độ tin cậy.
+	\item \textbf{Phân tích, thảo luận và kết luận}: phân tích theo giai đoạn thị trường, phân rã lợi suất theo nhân tố, ảnh hưởng của chi phí, hạn chế và hướng phát triển.
+\end{enumerate}
+
+Phần phụ lục của luận văn giữ năm phụ lục của báo cáo này (đặc trưng, độ đo và giao thức kiểm chứng, kết quả chi tiết, hướng dẫn tái lập, quản lý dự án).
+
+\section*{Tóm tắt chương}
+
+Giai đoạn đồ án chuyên ngành đã hoàn thành dữ liệu \eng{point-in-time}, phương pháp hai tầng, hệ thống \texttt{qam} có kiểm thử và khung đánh giá; số liệu thực nghiệm được chuyển sang giai đoạn 2. Bảng truy vết gắn năm yêu cầu R1--R5 với cách kiểm cụ thể để điền kết quả sau lần chạy đầy đủ. Kế hoạch 15 tuần gồm tám hạng mục: siết chặt tính \eng{point-in-time}, chọn lại cấu hình theo quy trình nhân quả, chạy \eng{baseline} cùng nhiều \eng{seed}, thực hiện kiểm định độ tin cậy và viết luận văn tám chương.
