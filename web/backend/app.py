@@ -21,7 +21,9 @@ from web.backend.analytics import (
     compute_sleeves_tranches,
     run_sandbox_simulation,
 )
-from web.backend.schemas import SandboxRequest
+from web.backend.peer_influence import compute_peer_influence
+from web.backend.playground import get_playground_catalog, run_playground
+from web.backend.schemas import PlaygroundRequest, SandboxRequest
 from web.backend.sources import SourceRegistry, get_registry
 from web.backend.warehouse import WarehouseReader, get_warehouse
 
@@ -209,6 +211,7 @@ def create_app(
         sleeve: str | None = None,
         start: str | None = None,
         end: str | None = None,
+        days: int = Query(default=63, ge=5, le=504),
         mode: str = "top_bot",
         top_k: int = Query(default=6, ge=1, le=20),
         bot_k: int = Query(default=6, ge=0, le=20),
@@ -221,7 +224,7 @@ def create_app(
         id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()] if ids else None
         return compute_rank_paths(
             src, role, sleeve, _wh(),
-            start=start, end=end, mode=mode, top_k=top_k, bot_k=bot_k, ids=id_list,
+            start=start, end=end, days=days, mode=mode, top_k=top_k, bot_k=bot_k, ids=id_list,
         )
 
     @app.get("/api/box3d")
@@ -278,6 +281,38 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(e))
         return compute_gate_alpha_regimes(src, role, _wh(), compare_roles=compare_roles)
 
+    @app.get("/api/diagnostics/peer-influence")
+    def diagnostics_peer_influence(
+        source: str | None = None,
+        role: str = "raw_t1",
+        security_id: int = Query(default=14593),
+        start: str | None = None,
+        end: str | None = None,
+        days: int | None = Query(default=252, ge=5, le=5000),
+        regime: str = "All",
+        top_k: int = Query(default=12, ge=3, le=20),
+        hide_hubs: bool = False,
+        hub_top_n: int = Query(default=20, ge=5, le=100),
+    ) -> dict[str, Any]:
+        try:
+            src = _reg().get(source)
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+        return compute_peer_influence(
+            src,
+            role,
+            security_id,
+            _wh(),
+            _reg(),
+            start=start,
+            end=end,
+            days=days,
+            regime=regime,
+            top_k=top_k,
+            hide_hubs=hide_hubs,
+            hub_top_n=hub_top_n,
+        )
+
     @app.get("/api/attribution/risk")
     def attribution_risk(source: str | None = None) -> dict[str, Any]:
         try:
@@ -291,6 +326,17 @@ def create_app(
         try:
             src = _reg().get(req.source)
             return run_sandbox_simulation(src, req, _wh())
+        except (KeyError, ValueError) as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.get("/api/playground/catalog")
+    def playground_catalog() -> dict[str, Any]:
+        return get_playground_catalog(_reg())
+
+    @app.post("/api/playground/run")
+    def playground_run(req: PlaygroundRequest) -> dict[str, Any]:
+        try:
+            return run_playground(req, _reg(), _wh())
         except (KeyError, ValueError) as e:
             raise HTTPException(status_code=400, detail=str(e))
 

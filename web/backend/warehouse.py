@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+import threading
 from typing import Any
 
 import duckdb
@@ -25,6 +26,7 @@ class WarehouseReader:
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = (path or settings().warehouse).resolve()
+        self._lock = threading.Lock()
         self._dir_cache: pd.DataFrame | None = None
         self._dir_map: dict[int, dict[str, Any]] | None = None
         self._ff6_cache: pd.DataFrame | None = None
@@ -38,76 +40,79 @@ class WarehouseReader:
         """Cached directory of all securities keyed by security_id (CRSP PERMNO)."""
         if self._dir_cache is not None:
             return self._dir_cache
-        with self._connect() as con:
-            meta = con.sql(
-                """
-                WITH ranked AS (
+        with self._lock:
+            if self._dir_cache is not None:
+                return self._dir_cache
+            with self._connect() as con:
+                meta = con.sql(
+                    """
+                    WITH ranked AS (
+                        SELECT
+                            security_id::BIGINT AS security_id,
+                            ticker,
+                            comnam,
+                            siccd,
+                            valid_from,
+                            valid_to,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY security_id
+                                ORDER BY (ticker IS NULL) ASC, valid_from DESC, valid_to DESC NULLS LAST
+                            ) AS rn
+                        FROM silver.security_history
+                    ),
+                    all_tickers AS (
+                        SELECT
+                            security_id::BIGINT AS security_id,
+                            STRING_AGG(DISTINCT ticker, ', ' ORDER BY ticker) AS tickers_all
+                        FROM silver.security_history
+                        WHERE ticker IS NOT NULL AND ticker <> ''
+                        GROUP BY security_id
+                    ),
+                    cov AS (
+                        SELECT
+                            security_id::BIGINT AS security_id,
+                            MIN(date)::DATE AS min_date,
+                            MAX(date)::DATE AS max_date,
+                            COUNT(*)::BIGINT AS n_days,
+                            AVG(CASE WHEN date >= DATE '2020-01-01' THEN ABS(close) * volume END) AS adv_recent
+                        FROM silver.v_prices
+                        GROUP BY security_id
+                    )
                     SELECT
-                        security_id::BIGINT AS security_id,
-                        ticker,
-                        comnam,
-                        siccd,
-                        valid_from,
-                        valid_to,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY security_id
-                            ORDER BY (ticker IS NULL) ASC, valid_from DESC, valid_to DESC NULLS LAST
-                        ) AS rn
-                    FROM silver.security_history
-                ),
-                all_tickers AS (
-                    SELECT
-                        security_id::BIGINT AS security_id,
-                        STRING_AGG(DISTINCT ticker, ', ' ORDER BY ticker) AS tickers_all
-                    FROM silver.security_history
-                    WHERE ticker IS NOT NULL AND ticker <> ''
-                    GROUP BY security_id
-                ),
-                cov AS (
-                    SELECT
-                        security_id::BIGINT AS security_id,
-                        MIN(date)::DATE AS min_date,
-                        MAX(date)::DATE AS max_date,
-                        COUNT(*)::BIGINT AS n_days,
-                        AVG(CASE WHEN date >= DATE '2020-01-01' THEN ABS(close) * volume END) AS adv_recent
-                    FROM silver.v_prices
-                    GROUP BY security_id
-                )
-                SELECT
-                    c.security_id,
-                    COALESCE(r.ticker, CAST(c.security_id AS VARCHAR)) AS ticker,
-                    COALESCE(r.comnam, '') AS comnam,
-                    r.siccd,
-                    COALESCE(t.tickers_all, COALESCE(r.ticker, '')) AS tickers_all,
-                    c.min_date,
-                    c.max_date,
-                    c.n_days,
-                    c.adv_recent
-                FROM cov c
-                LEFT JOIN ranked r ON c.security_id = r.security_id AND r.rn = 1
-                LEFT JOIN all_tickers t ON c.security_id = t.security_id
-                ORDER BY c.adv_recent DESC NULLS LAST, c.security_id ASC
-                """
-            ).df()
-        meta["sector"] = meta["siccd"].map(sic_to_sector12)
-        meta["min_date"] = pd.to_datetime(meta["min_date"]).dt.strftime("%Y-%m-%d")
-        meta["max_date"] = pd.to_datetime(meta["max_date"]).dt.strftime("%Y-%m-%d")
-        self._dir_cache = meta
-        self._dir_map = {
-            int(row.security_id): {
-                "security_id": int(row.security_id),
-                "ticker": str(row.ticker),
-                "comnam": str(row.comnam),
-                "sector": str(row.sector),
-                "tickers_all": str(row.tickers_all),
-                "min_date": str(row.min_date),
-                "max_date": str(row.max_date),
-                "n_days": int(row.n_days),
-                "adv_recent": _clean_float(row.adv_recent),
+                        c.security_id,
+                        COALESCE(r.ticker, CAST(c.security_id AS VARCHAR)) AS ticker,
+                        COALESCE(r.comnam, '') AS comnam,
+                        r.siccd,
+                        COALESCE(t.tickers_all, COALESCE(r.ticker, '')) AS tickers_all,
+                        c.min_date,
+                        c.max_date,
+                        c.n_days,
+                        c.adv_recent
+                    FROM cov c
+                    LEFT JOIN ranked r ON c.security_id = r.security_id AND r.rn = 1
+                    LEFT JOIN all_tickers t ON c.security_id = t.security_id
+                    ORDER BY c.adv_recent DESC NULLS LAST, c.security_id ASC
+                    """
+                ).df()
+            meta["sector"] = meta["siccd"].map(sic_to_sector12)
+            meta["min_date"] = pd.to_datetime(meta["min_date"]).dt.strftime("%Y-%m-%d")
+            meta["max_date"] = pd.to_datetime(meta["max_date"]).dt.strftime("%Y-%m-%d")
+            self._dir_cache = meta
+            self._dir_map = {
+                int(row.security_id): {
+                    "security_id": int(row.security_id),
+                    "ticker": str(row.ticker),
+                    "comnam": str(row.comnam),
+                    "sector": str(row.sector),
+                    "tickers_all": str(row.tickers_all),
+                    "min_date": str(row.min_date),
+                    "max_date": str(row.max_date),
+                    "n_days": int(row.n_days),
+                    "adv_recent": _clean_float(row.adv_recent),
+                }
+                for row in meta.itertuples(index=False)
             }
-            for row in meta.itertuples(index=False)
-        }
-        return self._dir_cache
+            return self._dir_cache
 
     def get_security_map(self) -> dict[int, dict[str, Any]]:
         if self._dir_map is None:

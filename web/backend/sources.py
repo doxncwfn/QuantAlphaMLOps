@@ -32,6 +32,8 @@ class DatasetSource:
     root: Path
     role_predictions: dict[str, Path] = field(default_factory=dict)
     role_gate_alpha: dict[str, Path] = field(default_factory=dict)
+    role_peer_influence: dict[str, Path] = field(default_factory=dict)
+    role_peer_meta: dict[str, Path] = field(default_factory=dict)
     role_metrics_per_date: dict[str, Path] = field(default_factory=dict)
     sleeves: dict[str, SleeveInfo] = field(default_factory=dict)
     schedule_paths: dict[str, Path] = field(default_factory=dict)
@@ -154,12 +156,12 @@ def _classify_output_sleeve(name: str, folder_tag: str) -> tuple[str, bool, bool
             True,
             "ADMM L1 / deadzone / pool constants fixed after reading OOS results (v27pit_cost_resilient).",
         )
-    if folder_tag == "v30_experiments":
+    if folder_tag == "experiments" or folder_tag.endswith("_experiments"):
         return (
-            "v30_CostResilient",
+            "Experiments",
             False,
             True,
-            "v30 cost-resilient ADMM / ERC sleeve (experimental output).",
+            "Experimental ADMM / ERC sleeve output.",
         )
     if name.startswith("G_"):
         return (
@@ -185,6 +187,8 @@ def _discover_output_version(
 
     role_preds: dict[str, Path] = {}
     role_gates: dict[str, Path] = {}
+    role_peers: dict[str, Path] = {}
+    role_pmeta: dict[str, Path] = {}
 
     # Prefer canonical role order when present, then discover any additional predictions_*.parquet
     preferred_order = ("raw_t1", "risk_t1", "risk_t5")
@@ -206,6 +210,12 @@ def _discover_output_version(
         gp = base_dir / f"gate_alpha_{r}.parquet"
         if gp.exists():
             role_gates[r] = gp
+        pi = base_dir / f"peer_influence_{r}.parquet"
+        if pi.exists():
+            role_peers[r] = pi
+        pm = base_dir / f"peer_meta_{r}.parquet"
+        if pm.exists():
+            role_pmeta[r] = pm
 
     if not role_preds:
         return None
@@ -246,6 +256,8 @@ def _discover_output_version(
         root=base_dir,
         role_predictions=role_preds,
         role_gate_alpha=role_gates,
+        role_peer_influence=role_peers,
+        role_peer_meta=role_pmeta,
         sleeves=sleeves,
         schedule_paths=schedules,
         tables_dirs=tables_dirs,
@@ -350,40 +362,46 @@ class SourceRegistry:
         for src in _discover_qam_runs(self.runs_root):
             found[src.id] = src
 
-        v27_root = self.repo_root / "outputs" / "v27_fixed"
-        v27f = _discover_output_version(
-            v27_root,
-            source_id="v27_fixed",
-            label="v27_fixed · PIT Thesis (2010–2024)",
-            kind="v27_fixed",
-            weight_folders=[
-                ("regime_forensics_opt", v27_root / "regime_forensics_opt" / "weights"),
-                ("cost_resilient", v27_root / "cost_resilient" / "weights"),
-                ("portfolio_suite", v27_root / "portfolio_suite" / "weights"),
-            ],
-            table_folders=[
-                v27_root / "cost_resilient" / "tables",
-                v27_root / "portfolio_suite" / "tables",
-                v27_root / "regime_forensics_opt" / "tables",
-                v27_root / "regime_forensics_opt_nb",
-                v27_root / "portfolio_eval",
-                v27_root,
-            ],
-        )
-        if v27f is not None:
-            found[v27f.id] = v27f
+        outputs_root = self.repo_root / "outputs"
+        if outputs_root.exists():
+            for d in sorted(outputs_root.iterdir()):
+                if not d.is_dir() or d.name.startswith("."):
+                    continue
+                weight_folders: list[tuple[str, Path]] = []
+                table_folders: list[Path] = []
+                if (d / "weights").is_dir():
+                    weight_folders.append((d.name, d / "weights"))
+                if (d / "tables").is_dir():
+                    table_folders.append(d / "tables")
+                for sub in sorted(d.iterdir()):
+                    if not sub.is_dir() or sub.name.startswith("."):
+                        continue
+                    wdir = sub / "weights"
+                    if wdir.is_dir():
+                        weight_folders.append((sub.name, wdir))
+                    tdir = sub / "tables"
+                    if tdir.is_dir():
+                        table_folders.append(tdir)
+                    elif any(sub.glob("*.csv")):
+                        table_folders.append(sub)
+                table_folders.append(d)
 
-        v30_root = self.repo_root / "outputs" / "v30"
-        v30 = _discover_output_version(
-            v30_root,
-            source_id="v30",
-            label="v30 · Idio Decay5 Clean (2010–2024)",
-            kind="v30",
-            weight_folders=[("v30_experiments", v30_root / "experiments" / "weights")],
-            table_folders=[v30_root / "experiments" / "tables", v30_root],
-        )
-        if v30 is not None:
-            found[v30.id] = v30
+                src = _discover_output_version(
+                    d,
+                    source_id=d.name,
+                    label=d.name,
+                    kind="outputs",
+                    weight_folders=weight_folders,
+                    table_folders=table_folders,
+                )
+                if src is not None:
+                    tags = [f"{len(src.role_predictions)}R"]
+                    if src.sleeves:
+                        tags.append(f"{len(src.sleeves)}S")
+                    if src.role_peer_influence:
+                        tags.append("PeerAttn")
+                    src.label = f"{d.name} · {' · '.join(tags)}"
+                    found[src.id] = src
 
         self._sources = found
 
@@ -396,6 +414,7 @@ class SourceRegistry:
                     "label": s.label,
                     "kind": s.kind,
                     "roles": s.roles,
+                    "has_peer_influence": bool(s.role_peer_influence),
                     "sleeves": [
                         {
                             "name": sl.name,
@@ -414,8 +433,9 @@ class SourceRegistry:
     def get(self, source_id: str | None = None) -> DatasetSource:
         if source_id and source_id in self._sources:
             return self._sources[source_id]
-        if "v27_fixed" in self._sources:
-            return self._sources["v27_fixed"]
+        for s in self._sources.values():
+            if any(sl.has_weights for sl in s.sleeves.values()):
+                return s
         if self._sources:
             return next(iter(self._sources.values()))
         raise KeyError("No dataset sources found under runs/ or outputs/")

@@ -6,11 +6,13 @@ from pathlib import Path
 import duckdb
 import numpy as np
 import pandas as pd
+import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
-from web.backend import analytics
+from web.backend import analytics, playground
 from web.backend.app import create_app
+from web.backend.schemas import AllocationSpec, OverlaySpec, PlaygroundMemberSpec
 from web.backend.sources import SourceRegistry
 from web.backend.warehouse import WarehouseReader
 
@@ -127,6 +129,7 @@ def _make_synth_env(tmp_path: Path) -> tuple[WarehouseReader, SourceRegistry]:
     analytics._SLEEVE_PNL_CACHE.clear()
     analytics._DENSE_PANEL_CACHE.clear()
     analytics._REGIME_CACHE.clear()
+    playground.clear_playground_caches()
 
     return WarehouseReader(wh_path), SourceRegistry(repo_root=tmp_path, runs_root=tmp_path / "runs")
 
@@ -196,12 +199,16 @@ def test_full_api_contract(tmp_path: Path) -> None:
     assert len(ts["ic_daily"]) == n
     assert len(ts["turn_1way"]) == n
 
-    # Tab 3: Daily Ranking Paths
+    # Tab 3: Daily Ranking Paths (default 63d + explicit 126d / 252d trading-day windows)
     rp = client.get("/api/rankings/paths?source=v27_fixed&role=raw_t1&top_k=4&bot_k=4").json()
     assert len(rp["series"]) == 8
     assert len(rp["dates"]) == 63
     assert any(x is not None for x in rp["series"][0]["pred_rank"])
     assert any(x is not None for x in rp["series"][0]["score"])
+    rp126 = client.get("/api/rankings/paths?source=v27_fixed&role=raw_t1&days=126&top_k=4&bot_k=4").json()
+    assert len(rp126["dates"]) == 126
+    rp252 = client.get("/api/rankings/paths?source=v27_fixed&role=raw_t1&days=252&top_k=4&bot_k=4").json()
+    assert len(rp252["dates"]) == 252
 
     # Tab 4: 3D Day Box anchored at date t
     target = rp["dates"][-10]
@@ -238,3 +245,100 @@ def test_full_api_contract(tmp_path: Path) -> None:
     st = client.get("/api/sleeves/tranches?source=v27_fixed&role=raw_t1").json()
     assert len(st["tranche_sweep"]) == 5
     assert st["tranche_sweep"][-1]["turn_reduction_pct"] > 0
+
+    # Tab 9: Strategy Playground catalog + mixed weight/rule/Method-B ensemble
+    cat = client.get("/api/playground/catalog").json()
+    assert len(cat["allocators"]) == 8
+    pg = client.post(
+        "/api/playground/run",
+        json={
+            "name": "Mixed Test Ensemble",
+            "base_source": "v27_fixed",
+            "members": [
+                {"id": "w1", "kind": "weight_sleeve", "source": "v27_fixed", "sleeve": "TEST_SLEEVE"},
+                {"id": "r1", "kind": "rule_sleeve", "source": "v27_fixed", "role": "raw_t1", "rule": "top10_HOLD5", "hold_days": 3},
+                {
+                    "id": "b1",
+                    "kind": "score_blend",
+                    "source": "v27_fixed",
+                    "norm": "rank",
+                    "blend_roles": [{"source": "v27_fixed", "role": "raw_t1", "weight": 1.0}],
+                    "rule": "top10_Buf10_20",
+                },
+            ],
+            "allocation": {"method": "erc", "warmup": 60, "rebal_freq": 21, "purge": 6, "w_max": 0.60},
+            "overlay": {"exec_mode": "l1_band", "band_bps": 10.0, "vol_target_enabled": True, "dd_brake_enabled": True},
+            "cost_bps": 5.0,
+            "oos_only": True,
+        },
+    )
+    assert pg.status_code == 200, pg.text
+    pbody = pg.json()
+    assert len(pbody["constituents"]) == 3
+    assert len(pbody["nav_ens"]) == len(pbody["nav_ew"]) > 100
+    assert pbody["netting"]["netted_1way_pct"] <= pbody["netting"]["unnetted_1way_pct"] + 1e-6
+
+    # Peer Influence: graceful empty fallback when peer_influence_raw_t1.parquet absent
+    pi_miss = client.get("/api/diagnostics/peer-influence?source=v27_fixed&role=raw_t1&security_id=10001")
+    assert pi_miss.status_code == 200
+    assert pi_miss.json()["available"] is False
+
+    # Peer Influence: synthetic outputs/v27_refined with sorted peer_influence + peer_meta
+    v27r = tmp_path / "outputs" / "v27_refined"
+    v27r.mkdir(parents=True, exist_ok=True)
+    (v27r / "predictions_raw_t1.parquet").write_bytes((tmp_path / "outputs" / "v27_fixed" / "predictions_raw_t1.parquet").read_bytes())
+    pred_dates = sorted(pl.read_parquet(v27r / "predictions_raw_t1.parquet")["date"].unique().to_list())
+    rng_p = np.random.default_rng(99)
+    p_rows, m_rows = [], []
+    for d in pred_dates:
+        m_rows.append({"target_id": 10001, "date": d, "self_attn": 0.14, "attn_entropy": 2.15, "peer_infl_sum": 0.08})
+        for j, pid in enumerate(range(10002, 10012)):
+            w = float(0.08 / (j + 1))
+            infl = float((1 if j % 2 == 0 else -1) * w * (0.5 + rng_p.random()))
+            p_rows.append({"target_id": 10001, "date": d, "peer_id": pid, "attn_l2": w, "attn_rollout": w * 1.1, "signed_infl": infl})
+    pl.DataFrame(p_rows).sort(["target_id", "date"]).write_parquet(v27r / "peer_influence_raw_t1.parquet")
+    pl.DataFrame(m_rows).sort(["target_id", "date"]).write_parquet(v27r / "peer_meta_raw_t1.parquet")
+    reg.refresh()
+
+    pi_ok = client.get("/api/diagnostics/peer-influence?source=v27_refined&role=raw_t1&security_id=10001&days=120&top_k=8")
+    assert pi_ok.status_code == 200
+    pib = pi_ok.json()
+    assert pib["available"] is True and pib["empty"] is False
+    assert pib["n_days"] == 120
+    assert len(pib["peers"]) == 8
+    assert len(pib["pos_peers"]) > 0 and len(pib["neg_peers"]) > 0
+    assert len(pib["sectors"]) > 0
+    assert len(pib["timeline"]["dates"]) == 120
+    assert any(p["ret_corr"] is not None for p in pib["peers"])
+    # Regime filter narrows active days cleanly
+    pi_reg = client.get("/api/diagnostics/peer-influence?source=v27_refined&role=raw_t1&security_id=10001&days=500&regime=Bull")
+    assert pi_reg.status_code == 200 and pi_reg.json()["available"] is True
+
+
+def test_playground_allocation_and_overlays_no_lookahead() -> None:
+    dates = pd.bdate_range("2019-01-02", periods=220)
+    rng = np.random.default_rng(123)
+    R_cand = pd.DataFrame(rng.normal(0.0005, 0.01, size=(len(dates), 3)), index=dates, columns=["a", "b", "c"])
+    R_pert = R_cand.copy()
+    cut = 160
+    R_pert.iloc[cut:] = -0.12  # Severe future shock starting at t0 = cut
+
+    members = [
+        PlaygroundMemberSpec(id="a", kind="weight_sleeve", sleeve="a"),
+        PlaygroundMemberSpec(id="b", kind="weight_sleeve", sleeve="b"),
+        PlaygroundMemberSpec(id="c", kind="weight_sleeve", sleeve="c"),
+    ]
+    alloc = AllocationSpec(method="erc", warmup=60, rebal_freq=21, purge=6, w_max=0.60)
+    s1 = playground.build_allocation_schedule(R_cand, dates, members, alloc)
+    s2 = playground.build_allocation_schedule(R_pert, dates, members, alloc)
+    pd.testing.assert_frame_equal(s1.iloc[: cut + 1], s2.iloc[: cut + 1])
+
+    # Causal lag-1 Method G overlays must also be strictly invariant up to cut
+    W = rng.normal(0.0, 0.02, size=(len(dates), 10))
+    ret1 = rng.normal(0.0003, 0.015, size=(len(dates), 10))
+    ret2 = ret1.copy()
+    ret2[cut:] = -0.25
+    ov = OverlaySpec(exec_mode="l1_band", band_bps=15.0, vol_target_enabled=True, dd_brake_enabled=True)
+    W1 = playground.apply_causal_overlays(W, ret1, ov)
+    W2 = playground.apply_causal_overlays(W, ret2, ov)
+    np.testing.assert_array_equal(W1[: cut + 1], W2[: cut + 1])

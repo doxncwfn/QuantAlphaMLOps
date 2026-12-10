@@ -589,6 +589,7 @@ def compute_rank_paths(
     warehouse: WarehouseReader,
     start: str | None = None,
     end: str | None = None,
+    days: int | None = None,
     mode: str = "top_bot",
     top_k: int = 6,
     bot_k: int = 6,
@@ -604,8 +605,10 @@ def compute_rank_paths(
 
     end_d = all_dates[-1] if end is None else pd.Timestamp(end).date()
     if start is None:
-        idx_end = min(len(all_dates) - 1, int(np.searchsorted(all_dates, end_d)))
-        start_d = all_dates[max(0, idx_end - 62)]
+        idx_end = min(len(all_dates) - 1, max(0, int(np.searchsorted(all_dates, end_d, side="right")) - 1))
+        n = max(5, min(int(days or 63), 504))
+        start_d = all_dates[max(0, idx_end - n + 1)]
+        end_d = all_dates[idx_end]
     else:
         start_d = pd.Timestamp(start).date()
 
@@ -1162,12 +1165,26 @@ def compute_risk_attribution(source: DatasetSource) -> dict[str, Any]:
         df = pd.read_csv(cg_fp)
         for r in df.to_dict(orient="records"):
             cost_grid.append({k: (_safe(v) if isinstance(v, (int, float, np.number)) else str(v)) for k, v in r.items()})
+    elif leaderboard:
+        for r in leaderboard[:8]:
+            if r["gross_sharpe"] is not None or r["net5_sharpe"] is not None:
+                cost_grid.append(
+                    {
+                        "Strategy": r["strategy"],
+                        "Sh_0bp": r["gross_sharpe"],
+                        "Sh_2bp": r["net2_sharpe"],
+                        "Sh_5bp": r["net5_sharpe"],
+                    }
+                )
 
     ff6_rows: list[dict[str, Any]] = []
     ff6_candidates = [
         "tab12_ff6_attribution.csv",
         "tab06_ff6_attribution_and_sectors.csv",
         "tab08_factor_attribution_ff6.csv",
+        "regime_forensics_frontier_leaderboard.csv",
+        "cost_resilient_full_metrics_oos.csv",
+        "full_24_sleeves_oos.csv",
         *[f"factor_attribution_{r}.csv" for r in source.roles],
     ]
     for fname in ff6_candidates:
@@ -1177,14 +1194,19 @@ def compute_risk_attribution(source: DatasetSource) -> dict[str, Any]:
         df = pd.read_csv(fp)
         name_col = "Strategy" if "Strategy" in df.columns else ("Portfolio" if "Portfolio" in df.columns else df.columns[0])
         for r in df.to_dict(orient="records"):
+            a2 = _safe(r.get("Alpha2_Ann(%)", r.get("Alpha2(%)", r.get("Alpha_Ann(%)", r.get("FF6_Alpha_Ann(%)", r.get("FF6_Alpha2(%)"))))))
+            a5 = _safe(r.get("Alpha5_Ann(%)", r.get("Alpha5(%)", r.get("FF6_A5(%)"))))
+            t_stat = _safe(r.get("Alpha2_t", r.get("Alpha_tstat", r.get("FF6_Alpha_t", r.get("FF6_t")))))
+            if a2 is None and a5 is None and _safe(r.get("MKT", r.get("Beta_MKT"))) is None:
+                continue
             ff6_rows.append(
                 {
                     "strategy": str(r.get(name_col, "")),
                     "r2": _safe(r.get("R2", r.get("R2_Net5"))),
-                    "alpha2_pct": _safe(r.get("Alpha2_Ann(%)", r.get("Alpha2(%)", r.get("Alpha_Ann(%)", r.get("FF6_Alpha_Ann(%)"))))),
-                    "alpha2_t": _safe(r.get("Alpha2_t", r.get("Alpha_tstat", r.get("FF6_Alpha_t")))),
-                    "alpha5_pct": _safe(r.get("Alpha5_Ann(%)", r.get("Alpha5(%)"))),
-                    "alpha5_t": _safe(r.get("Alpha5_t")),
+                    "alpha2_pct": a2,
+                    "alpha2_t": t_stat,
+                    "alpha5_pct": a5,
+                    "alpha5_t": _safe(r.get("Alpha5_t", r.get("FF6_t"))),
                     "MKT": _safe(r.get("MKT", r.get("Beta_MKT"))),
                     "SMB": _safe(r.get("SMB", r.get("Beta_SMB"))),
                     "HML": _safe(r.get("HML", r.get("Beta_HML"))),
@@ -1243,6 +1265,8 @@ def compute_sleeves_tranches(
     for lid, fname in (
         ("pca_frontier_ladder", "tab13_ablation_ladder.csv"),
         ("cost_resilient_ladder", "tab07_ablation_and_pareto_frontier.csv"),
+        ("regime_frontier_ladder", "regime_forensics_frontier_leaderboard.csv"),
+        ("cost_resilient_oos", "cost_resilient_full_metrics_oos.csv"),
         ("v30_progression", "v30_cost_resilient_leaderboard.csv"),
     ):
         fp = source.find_table(fname)
@@ -1254,14 +1278,14 @@ def compute_sleeves_tranches(
             items.append(
                 {
                     "step": str(r.get("Step", r.get("Strategy", ""))),
-                    "block": str(r.get("Block", lid)),
+                    "block": str(r.get("Block", r.get("Group", lid))),
                     "strategy": str(r.get("Strategy", "")),
                     "gross_sh": _safe(r.get("Gross_Sh", r.get("Gross_Sharpe"))),
                     "net2_sh": _safe(r.get("Net2_Sh", r.get("Net2_Sharpe"))),
                     "net5_sh": _safe(r.get("Net5_Sh", r.get("Net5_Sharpe"))),
                     "allin5_sh": _safe(r.get("AllIn5_Sh", r.get("AllIn5_Sharpe"))),
-                    "mdd5_pct": _safe(r.get("Comp_MDD5(%)", r.get("Comp_MaxDD5(%)", r.get("Comp_MaxDD2(%)")))),
-                    "turn_1way_pct": _safe(r.get("Daily1Way(%)")),
+                    "mdd5_pct": _safe(r.get("Comp_MDD5(%)", r.get("CompMDD5(%)", r.get("MDD5(%)", r.get("Comp_MaxDD5(%)", r.get("Comp_MaxDD2(%)")))))),
+                    "turn_1way_pct": _safe(r.get("Daily1Way(%)", r.get("1Way(%/d)"))),
                 }
             )
         if items:
@@ -1536,8 +1560,13 @@ def run_sandbox_simulation(
 
     nav_b, dd_b = _nav_and_dd(b_all)
     nav_w, dd_w = _nav_and_dd(w_all)
+    nav_wg, dd_wg = _nav_and_dd(w_g)
     sh_b = _rolling_sharpe(b_all, 63)
     sh_w = _rolling_sharpe(w_all, 63)
+    sh_wg = _rolling_sharpe(w_g, 63)
+    turn_b = 0.5 * b_tr * 100.0
+    turn_w = 0.5 * w_tr * 100.0
+    turn_w_ma = pd.Series(turn_w).rolling(21, min_periods=5).mean().to_numpy(dtype=np.float64)
 
     def _pack_kpis(g: np.ndarray, n: np.ndarray, a: np.ndarray, tr: np.ndarray, bps: float) -> dict[str, float | None]:
         def _sh(r: np.ndarray) -> float:
@@ -1569,8 +1598,14 @@ def run_sandbox_simulation(
         "dates": [d.strftime("%Y-%m-%d") for d in dates_s],
         "nav_baseline": _safe_list(nav_b, 5),
         "nav_whatif": _safe_list(nav_w, 5),
+        "nav_gross_whatif": _safe_list(nav_wg, 5),
         "dd_baseline": _safe_list(dd_b, 3),
         "dd_whatif": _safe_list(dd_w, 3),
+        "dd_gross_whatif": _safe_list(dd_wg, 3),
         "sharpe_baseline": _safe_list(sh_b, 3),
         "sharpe_whatif": _safe_list(sh_w, 3),
+        "sharpe_gross_whatif": _safe_list(sh_wg, 3),
+        "turn_baseline": _safe_list(turn_b, 3),
+        "turn_whatif": _safe_list(turn_w, 3),
+        "turn_whatif_roll21": _safe_list(turn_w_ma, 3),
     }
