@@ -1,19 +1,253 @@
-% Chương 6. Hiện thực hệ thống
-% Nội dung để trống, sẽ viết sau khi đánh giá phần MLOps.
-% Bản nháp trước đó: drafts/ch6_he_thong_ban_nhap.tex (không được \input).
-% Giữ các nhãn mục vì các chương khác tham chiếu tới chúng.
-\chapter{Hiện thực hệ thống}\label{ch:system}
+% Chương 6. Thiết kế và hiện thực hệ thống
+\chapter{Thiết kế và hiện thực hệ thống}\label{ch:system}
 
-\todo{Chương này sẽ được viết sau khi đánh giá phần MLOps}
+Chương này trình bày thiết kế kiến trúc phần mềm tổng thể và phần hiện thực hóa phương pháp của Chương~\ref{ch:data} và Chương~\ref{ch:method} trong hệ thống \texttt{qam}. Để tránh nợ kỹ thuật đặc thù của các hệ thống học máy---như mã nối ghép tùy tiện, phụ thuộc dữ liệu ngầm và độ lệch giữa môi trường nghiên cứu với vận hành~\cite{Sculley2015,Pimentel2019}---hệ thống được thiết kế theo chuẩn kỹ thuật phần mềm xoay quanh ba nguyên tắc: (i)~mọi mô-đun giao tiếp qua hợp đồng dữ liệu và tệp bất biến tường minh, không dùng trạng thái ẩn trong bộ nhớ; (ii)~tách biệt rõ các tác vụ có tần suất chạy khác nhau theo mẫu \eng{FTI (Feature -- Training -- Batch Inference)}; và (iii)~mọi đầu ra đều truy vết được đầy đủ về mã nguồn, cấu hình, phiên bản dữ liệu và môi trường tính toán.
 
-\section{Kiến trúc hệ thống}\label{sec:sys-architecture}
+Chương phân định rõ hai mức độ hoàn thiện: các mô-đun lõi của \texttt{qam} phục vụ tiền xử lý, huấn luyện \eng{walk-forward}, mô phỏng danh mục và kiểm chứng tái lập đã được \textbf{hiện thực hoàn chỉnh ở Giai đoạn~1 (\texttt{[P1]})}; các mô-đun phục vụ tự động hóa vận hành, cổng kiểm định dữ liệu, đăng ký mô hình, chốt chặn rủi ro tiền giao dịch và giám sát suy giảm được \textbf{đặc tả thiết kế chi tiết (\texttt{[P2]})} về giao diện, luồng dữ liệu, trạng thái và cơ chế xử lý lỗi để triển khai nối tiếp ở Giai đoạn~2.
+\glossentry{pipeline}{chuỗi các bước xử lý nối tiếp}
 
-\tbd
+% ---------------------------------------------------------------------------
+\section{Kiến trúc tổng thể hệ thống}\label{sec:sys-architecture}
 
+Hình~\ref{fig:sys-architecture} trình bày đồ thị kiến trúc tổng thể của hệ thống theo ba phân vùng luồng xử lý chính kết nối qua tầng điều phối và cấu hình dùng chung:
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{mlops_system_architecture.pdf}
+\caption[Kiến trúc phần mềm và MLOps tổng thể]{Đồ thị kiến trúc phần mềm và \ac{MLOps} tổng thể gồm ba phân vùng: (A)~Nạp dữ liệu đa nguồn hằng ngày (\eng{Massive}, \eng{Tiingo}, \eng{yfinance}) và ETL vào kho DuckDB; (B)~Luồng suy luận hằng ngày sau giờ đóng cửa qua \eng{Model Endpoint} (\texttt{POST /predict}) tới tầng danh mục và giám sát; và (C)~Luồng tái huấn luyện hằng năm hoặc khi có \eng{drift} trên lõi \texttt{qam} rồi cập nhật \eng{Champion} lên \eng{endpoint}. Viền liền là thành phần đã hiện thực trong \texttt{qam}; viền nét đứt là thiết kế mở rộng cho Giai đoạn~2.}
+\label{fig:sys-architecture}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Phân vùng A -- Nạp dữ liệu đa nguồn và kho dữ liệu (\eng{Daily ETL}):} Kết hợp ba nguồn API giá ngày (\eng{Massive/Polygon.io}, \eng{Tiingo}, \eng{yfinance}) qua bộ ETL hợp nhất và cổng hợp đồng dữ liệu (\texttt{M1}) trước khi ghi nguyên tử vào kho DuckDB hai tầng (\texttt{bronze} $\rightarrow$ \texttt{silver}).
+  \item \textbf{Phân vùng B -- Luồng suy luận hằng ngày và quản trị danh mục (\eng{Daily Inference}):} Sau giờ đóng cửa, \texttt{M2} biến đổi dữ liệu thành 34 đặc trưng và 28 chỉ báo thị trường, gọi \eng{Model Endpoint} (\texttt{M5}, \texttt{POST /predict}) để lấy điểm xếp hạng $\mathbf{s}_t$, rồi chuyển qua bộ tối ưu danh mục kèm kho trạng thái và cổng rủi ro tiền giao dịch (\texttt{M6}) và lớp giám sát hằng ngày (\texttt{M7b}).
+  \item \textbf{Phân vùng C -- Luồng tái huấn luyện hằng năm hoặc khi có \eng{drift} (\eng{Annual / Drift Retrain}):} Dùng chung mô-đun biến đổi \texttt{M2} ghi ra kho bảng khóa hàm băm (\eng{Feature/Target Store}), huấn luyện \eng{walk-forward} qua \texttt{qam train} (\texttt{M3}), kiểm duyệt qua cổng thăng hạng trên \eng{Model Registry} (\texttt{M4}) rồi triển khai phiên bản \eng{Champion} mới lên \texttt{M5}.
+  \item \textbf{Tầng cấu hình, CI/CD và điều phối (\texttt{C1}, \texttt{M7a}):} Tệp cấu hình \ac{YAML} đóng băng, đường ống kiểm thử CI/CD và bộ điều phối \eng{DAG} lập lịch tự động hai chu kỳ: \emph{Daily DAG} (hằng ngày sau đóng cửa) và \emph{Annual/Drift Retrain DAG} (định kỳ hằng năm theo kỳ tái cơ cấu Russell~1000 hoặc khi \texttt{M7b} phát cảnh báo suy giảm).
+\end{itemize}
+
+\paragraph{Các quyết định kiến trúc cốt lõi.}
+Kiến trúc trên dựa trên ba quyết định thiết kế mang tính bất biến của hệ thống.
+
+\emph{Thứ nhất, giao tiếp giữa các tác vụ hoàn toàn qua tệp bất biến trên đĩa.} Trong phần lõi đã hiện thực, quy trình nghiên cứu chia thành ba lệnh độc lập \texttt{qam data}, \texttt{qam train} và \texttt{qam portfolio}. Việc bỏ truyền trạng thái qua bộ nhớ chung cho phép chạy lại riêng tầng danh mục khi đổi chiến lược mà không phải huấn luyện lại mô hình, mọi kết quả trung gian đều kiểm tra được trên đĩa, và ranh giới giữa các tác vụ trùng khít với ranh giới thông tin: tầng danh mục chỉ nhận điểm số đã hiệu chỉnh, không thể đọc trọng số mạng hay dữ liệu huấn luyện.
+
+\emph{Thứ hai, định danh kho đặc trưng bằng hàm băm nội dung (\eng{Content-Addressed Store}).} Hai bảng đặc trưng và nhãn do \texttt{M2} sinh ra được lưu tại \texttt{data/features/<khóa>/} và \texttt{data/targets/<khóa>/}, với khóa tính theo:
+\begin{equation}
+  \text{khóa} = H\big(\text{mục \texttt{data:} của cấu hình} \,\|\, \text{định danh kho dữ liệu} \,\|\, \text{mã nguồn sinh bảng}\big),
+  \label{eq:sys-table-key}
+\end{equation}
+trong đó định danh kho dữ liệu là kích thước và thời điểm sửa đổi tệp DuckDB, còn mã nguồn sinh bảng gồm toàn bộ byte của các mô-đun xử lý giá, chọn \eng{universe}, chuẩn hóa, trạng thái thị trường và tập đặc trưng. Cùng đầu vào luôn tái sử dụng đúng một bảng (ba thí nghiệm nhãn khác nhau dùng chung bảng đặc trưng); ngược lại, sửa một dòng mã lập tức đổi khóa và buộc tính lại. Bảng chỉ hiển thị sau khi ghi xong theo cơ chế nguyên tử (ghi vào thư mục tạm rồi đổi tên) kèm tệp \texttt{manifest.json}.
+
+\emph{Thứ ba, thư mục lần chạy bất biến và tách biệt suy luận theo lô.} Mỗi lần chạy tạo một thư mục không ghi đè theo mẫu \texttt{runs/<tác vụ>/<UTC>\_<thí nghiệm>\_<băm6>/}, chứa \texttt{experiment.resolved.yaml}, \texttt{meta.json} (trạng thái \texttt{running}/\texttt{done}/\texttt{failed}) và \texttt{run.log}. Ở pha vận hành, dịch vụ suy luận (\texttt{M5}) đọc trực tiếp lát cắt đặc trưng mới nhất từ cùng kho đặc trưng do \texttt{M2} sinh ra và nạp đúng trọng số phiên bản \eng{Champion} từ \texttt{M4}, qua đó triệt tiêu độ lệch giữa lúc huấn luyện và lúc chạy thật (\eng{training--serving skew}).
+
+% ---------------------------------------------------------------------------
 \section{Thiết kế mô-đun và cấu hình}\label{sec:sys-modules-config}
 
-\tbd
+\subsection{Đặc tả thiết kế chi tiết bảy mô-đun (M1--M7)}\label{sec:sys-module-specs}
 
-\section{Kiểm thử và tái lập}\label{sec:sys-testing-repro}
+Bảng~\ref{tab:sys-module-contracts} tóm tắt hợp đồng đầu vào, đầu ra và chế độ xử lý lỗi của bảy mô-đun trong đồ thị kiến trúc (Hình~\ref{fig:sys-architecture}). Các mục dưới đây đặc tả chi tiết trách nhiệm, luồng xử lý nội bộ và điều kiện bất biến của từng mô-đun.
 
-\tbd
+\begin{table}[htbp]
+\centering
+\caption{Hợp đồng giao diện, trạng thái hiện thực và chế độ chặn lỗi của các mô-đun M1--M7.}
+\label{tab:sys-module-contracts}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.3cm} c >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Mô-đun} & \textbf{Mức} & \textbf{Đầu vào chính} & \textbf{Đầu ra / Artifact} & \textbf{Bất biến \& xử lý lỗi} \\
+\midrule
+\texttt{M1} Data Contract & P2 & Bảng mới từ nguồn giá \& \texttt{silver.russell} & Dữ liệu sạch đạt chuẩn + báo cáo kiểm định JSON & Chặn ngay (\eng{fail-fast}) nếu trùng khóa, giá $\le 0$, khuyết $>2\%$ hoặc vi phạm $t-1$. \\
+\midrule
+\texttt{M2} DataProcessor & P1 & \texttt{silver.v\_prices}, \texttt{silver.russell}, YAML & \texttt{features/<khóa>/}, \texttt{targets/<khóa>/}, \texttt{manifest.json} & Ghi nguyên tử; kiểm tra không rò rỉ tương lai (\eng{append-stability}). \\
+\midrule
+\texttt{M3} Trainer & P1 & Bảng đặc trưng, bảng nhãn, YAML & \texttt{runs/train/<id>/}: checkpoint, dự báo, độ đo & Cố định \eng{seed} và số luồng \ac{CPU}; tách \eng{purge}/\eng{embargo} giữa các \eng{fold}. \\
+\midrule
+\texttt{M4} Model Registry & P1+P2 & Artifacts từ \texttt{M3}, chỉ số \eng{Champion} hiện tại & Phiên bản gắn nhãn \texttt{Staging}/\texttt{Champion}/\texttt{Archived} & Cổng thăng hạng định lượng; từ chối nếu không vượt \eng{Champion}; \eng{rollback} tức thì. \\
+\midrule
+\texttt{M5} Batch Inference & P1+P2 & Lát cắt $\mathbf{X}_{t-60:t}, \mathbf{q}_t$ + \eng{Champion} & Vector điểm xếp hạng $\mathbf{s}_t \in \mathbb{R}^K$ & Khớp chặt lược đồ cột đặc trưng; suy luận \ac{CPU} tất định, không \texttt{NaN}. \\
+\midrule
+\texttt{M6} Portfolio \& Risk Gate & P1+P2 & Điểm $\mathbf{s}_t$, $\mathbf{w}_{t-1}$ từ State Store, SIC/FF6 & Trọng số $\mathbf{w}_t$, bảng lệnh, cập nhật State Store & Chặn cứng nếu $|\sum w_i| \ge 10^{-5}$, $\sum|w_i| > 2{,}0$, vượt trần mã/ADV hoặc có \texttt{NaN}. \\
+\midrule
+\texttt{M7} Orchestrator \& Monitor & P2 & Nhật ký chạy, $\mathbf{X}_t$, $\mathbf{s}_t$, lợi suất thực $R_{t+1}$ & Lịch \eng{DAG}, chỉ số PSI/\ac{IC} trượt, tín hiệu \eng{trigger} & Retry khi lỗi nguồn; phát \eng{Retrain Trigger} hoặc ngắt mạch khi suy giảm. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{M1. Bộ ETL đa nguồn và Cổng hợp đồng dữ liệu (\eng{Multi-Source ETL \& Data Contract} -- Thiết kế \texttt{P2}).}
+Để cập nhật dữ liệu giá ngày (\eng{End-of-Day}) cho $\sim$1.000 cổ phiếu Mỹ sau năm 2024 mà không phụ thuộc vào một nhà cung cấp đơn lẻ, \texttt{M1} kết hợp ba nguồn API theo thứ tự ưu tiên phân tầng như so sánh ở Bảng~\ref{tab:sys-data-apis}: \textbf{Massive (trước đây là Polygon.io)} làm nguồn chính (dữ liệu chuẩn sàn/SIP, hỗ trợ kéo toàn thị trường theo ngày), \textbf{Tiingo} làm nguồn thứ cấp đối chiếu và bù lịch sử dài hạn (30+ năm, điều chỉnh cổ tức/chia tách sạch), và \textbf{yfinance} làm nguồn dự phòng cuối cùng cho các mã tạm khuyết ở hai nguồn trên.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh ba nguồn API dữ liệu giá ngày cổ phiếu Mỹ trong luồng ETL (\texttt{M1}).}
+\label{tab:sys-data-apis}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Nguồn API} & \textbf{Vai trò ETL} & \textbf{Giới hạn \& Chi phí} & \textbf{Đặc điểm kỹ thuật} \\
+\midrule
+Massive (Polygon.io) & Nguồn chính & Miễn phí: 5~lệnh/phút (2~năm); Starter \$29/tháng: không giới hạn (5~năm) & Dữ liệu trực tiếp từ SIP/sàn, hỗ trợ tải theo ngày toàn thị trường (\eng{grouped daily}), độ tin cậy cao cho vận hành. \\
+\midrule
+Tiingo & Nguồn thứ cấp \& đối chiếu & Miễn phí: 50~lệnh/giờ, 500~mã/tháng; Power \$30/tháng: 100k~lệnh/ngày & Lịch sử Mỹ sâu 30+ năm, giá điều chỉnh cổ tức/chia tách sạch, phù hợp đối chiếu và bù khuyết mã. \\
+\midrule
+yfinance & Nguồn dự phòng (\eng{fallback}) & Miễn phí (không SLA, giới hạn IP không chính thức) & Tiện lấp mã khuyết tạm thời nhưng dễ thay đổi cấu trúc web; bản ghi phải gắn cờ \texttt{source='yfinance'} để kiểm toán. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Luồng xử lý bên trong \texttt{M1} gồm ba bước: (1)~hợp nhất theo khóa $(\text{date}, \text{security\_id})$ với quy tắc ưu tiên \texttt{Massive > Tiingo > yfinance} và ghi cảnh báo nếu chênh lệch giá đóng cửa giữa hai nguồn chính vượt $1\%$; (2)~chạy cổng hợp đồng dữ liệu (\eng{Pandera}) kiểm tra lược đồ cột, khử trùng lặp khóa chính, giá đóng cửa dương ($\text{close} > 0$), khối lượng không âm, tỷ lệ khuyết trong \eng{universe} dưới $2\%$ và dấu thời gian không vượt mốc $t-1$; (3)~ghi nguyên tử (\eng{atomic upsert}) vào tầng \texttt{bronze} rồi làm mới bảng chuẩn hóa \texttt{silver} trong kho DuckDB. Nếu vi phạm quy tắc nghiêm trọng, \texttt{M1} dừng ngay \eng{DAG} (\eng{fail-fast}) và xuất báo cáo lỗi JSON.
+
+\paragraph{M2. Bộ xử lý đặc trưng và nhãn (\texttt{DataProcessor} / \texttt{qam data} -- Hiện thực \texttt{P1}).}
+Mô-đun \texttt{M2} triển khai luồng cố định gồm năm công đoạn: (1)~truy vấn bảng giá \texttt{silver.v\_prices} (kèm 550 ngày lịch làm nóng) và bảng thành viên hằng năm \texttt{silver.russell}; (2)~chọn \eng{universe} \eng{point-in-time} theo đúng lịch tái cơ cấu tháng 6 (neo vào phiên đầu tháng 7 hằng năm, làm mới mỗi \ac{TTL} $= 60$ phiên với vùng đệm $10\%$); (3)~gọi họ biến thể \texttt{FeatureSet} tính 34 đặc trưng thô rồi chuẩn hóa RankGauss theo hạng giữa trên các mã thành viên của từng ngày; (4)~gọi \texttt{MarketState} tính vector trạng thái thị trường 28 chiều theo cửa sổ mở rộng dịch trễ một phiên; và (5)~tính ba nhãn huấn luyện cùng mặt nạ thiếu dữ liệu. Đầu ra được ghi vào kho khóa hàm băm theo~\eqref{eq:sys-table-key}.
+
+\paragraph{M3. Bộ huấn luyện và đánh giá (\texttt{Trainer} / \texttt{qam train} -- Hiện thực \texttt{P1}).}
+Mô-đun \texttt{M3} đọc bảng đặc trưng và bảng nhãn từ lần chạy \texttt{M2} mới nhất ở trạng thái \texttt{done} (hoặc theo mã lần chạy cố định). Luồng nội bộ gồm bốn bước: (1)~sinh lịch chia 14 \eng{fold} \eng{walk-forward} mở rộng kèm khoảng cách ly \eng{purge} (2 hoặc 6 phiên tùy chân trời nhãn) và \eng{embargo} 5 phiên; (2)~với từng \eng{fold} và từng \eng{seed}, khởi tạo mô hình qua họ \texttt{Model} và huấn luyện bằng hàm mục tiêu \texttt{Loss}; (3)~chọn \eng{epoch} tốt nhất trên tập kiểm định qua \texttt{Selector} mà không nhìn tập kiểm tra; và (4)~hiệu chỉnh điểm dự báo ngoài mẫu theo từng ngày qua \texttt{Calibrator}, tính các độ đo tín hiệu (\ac{IC}, \ac{ICIR}, Tail~\ac{IC}) và ghi toàn bộ tệp trọng số cùng dự báo vào thư mục \texttt{runs/train/<id>/}.
+
+\paragraph{M4. Kho đăng ký mô hình và Cổng thăng hạng (\eng{Model Registry \& Promotion Gate} -- \texttt{P1+P2}).}
+Ở Giai đoạn~1, siêu dữ liệu và tệp trọng số được quản lý bất biến trong thư mục \texttt{runs/train/}. Thiết kế Giai đoạn~2 bổ sung lớp \eng{MLflow Model Registry} quản lý vòng đời trạng thái tuyến tính:
+\[
+  \texttt{Staging} \;\xrightarrow{\text{đạt kiểm thử}}\; \texttt{Challenger} \;\xrightarrow{\text{Cổng thăng hạng}}\; \texttt{Champion} \;\xrightarrow{\text{thay thế}}\; \texttt{Archived}.
+\]
+Cổng thăng hạng (\eng{Promotion Gate}) là một hàm quyết định tự động, chỉ gắn nhãn \texttt{Champion} cho \texttt{Challenger} khi đồng thời thỏa ba điều kiện trên cùng giai đoạn kiểm chứng \eng{walk-forward} và cùng mức phí: (1)~Sharpe ròng sau chi phí vượt \texttt{Champion} hiện hành; (2)~số \eng{fold} có hiệu quả dương đạt ngưỡng tối thiểu; và (3)~kiểm định chống \eng{overfitting} (\ac{DSR}/\ac{PBO} và thống kê $t$ \ac{HAC}) hợp lệ. Khi phát sinh sự cố vận hành, thao tác quay lui (\eng{rollback}) chỉ cần chuyển con trỏ \texttt{Champion} về phiên bản \texttt{Archived} liền trước mà không cần huấn luyện lại.
+
+\paragraph{M5. Dịch vụ suy luận và nền tảng lưu trữ mô hình (\eng{Model Serving Endpoint} -- \texttt{P1+P2}).}
+Sau khi \texttt{M2} hoàn tất biến đổi lát cắt đặc trưng $\mathbf{X}_{t-60:t}$ và trạng thái thị trường $\mathbf{q}_t$, hệ thống gọi tới \eng{endpoint} phục vụ mô hình (\texttt{HTTP POST /predict}) được đóng gói độc lập để tách biệt phần tính đặc trưng với phần suy luận mạng nơ-ron. Mỗi phiên chỉ cần gửi một lô duy nhất cho $\sim$1.000 mã, nên tải lưu lượng có dạng xung ngắn (chạy vài giây mỗi ngày, thời gian còn lại rảnh 99\%). Vì vậy, hệ thống ưu tiên kiến trúc \emph{serverless} có khả năng tự co về 0 (\eng{scale-to-zero}) thay vì thuê máy chủ chạy 24/7. Bảng~\ref{tab:sys-hosting-compare} so sánh hai nền tảng lưu trữ tiêu biểu cho mô hình PyTorch của đề tài: \textbf{Google Cloud Run} và \textbf{Modal}.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh hai nền tảng lưu trữ \eng{Model Endpoint} cho suy luận PyTorch hằng ngày (\texttt{M5}).}
+\label{tab:sys-hosting-compare}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Tiêu chí} & \textbf{Google Cloud Run (Serverless Container)} & \textbf{Modal (Python-Native Serverless AI)} \\
+\midrule
+Cơ chế triển khai & Đóng gói \texttt{FastAPI + PyTorch} thành \eng{Docker image} chuẩn OCI, gọi qua HTTPS. & Khai báo trực tiếp bằng decorator Python (\texttt{@app.function}, \texttt{@modal.fastapi\_endpoint}). \\
+\midrule
+Phần cứng \& Chi phí & Tính phí theo mili-giây \ac{CPU}/RAM (hỗ trợ \ac{GPU} L4); \$0 khi rảnh (\eng{scale-to-zero}). & Tính phí theo giây cả \ac{CPU} lẫn \ac{GPU} (T4/L4/A10G/A100); \$0 khi rảnh, gói khởi đầu kèm \$30/tháng tín dụng. \\
+\midrule
+Độ trễ khởi động (\eng{Cold start}) & 10--30~giây nếu \eng{image} PyTorch lớn (cần tách trọng số lưu trên Cloud Storage). & Nhanh (vài giây) nhờ bộ nhớ đệm tầng \eng{container} tối ưu riêng cho tác vụ AI. \\
+\midrule
+Phụ thuộc nền tảng & Thấp: \eng{Docker image} chạy nguyên trạng trên mọi máy chủ cục bộ hoặc Kubernetes. & Cao hơn: gắn với SDK và cơ chế điều phối riêng của Modal. \\
+\midrule
+Phù hợp nhất & \textbf{Suy luận hằng ngày trên \ac{CPU}} (khớp từng bit, không khóa nhà cung cấp). & \textbf{Tái huấn luyện hằng năm trên \ac{GPU}} hoặc triển khai nhanh cả train lẫn serve trên một nền tảng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong thiết kế đề xuất, \texttt{M5} triển khai dưới dạng dịch vụ \texttt{FastAPI + PyTorch CPU} đóng gói bằng \eng{Docker} trên \textbf{Google Cloud Run} (cố định số luồng \ac{CPU} để bảo toàn tính tất định), còn tác vụ tái huấn luyện hằng năm trên \ac{GPU} (\texttt{M3}) có thể chạy trên \textbf{Modal} hoặc cụm \ac{GPU} thuê theo giờ. Khi nhận yêu cầu \texttt{POST /predict}, \texttt{M5} đối chiếu danh sách 34 cột đặc trưng với \texttt{manifest.json} đi kèm gói \texttt{Champion} từ \texttt{M4}, chạy lan truyền tiến đa \eng{seed} và trả về vector điểm xếp hạng $\mathbf{s}_t \in \mathbb{R}^K$.
+
+\paragraph{M6. Bộ tối ưu danh mục, Kho trạng thái và Cổng rủi ro (\texttt{Portfolio Engine \& Risk Gate} -- \texttt{P1+P2}).}
+Mô-đun \texttt{M6} tách thành hai khối phối hợp qua một kho trạng thái vị thế (\eng{Position State Store}):
+\begin{itemize}
+  \item \textbf{Khối tối ưu và mô phỏng (\texttt{M6a} -- \texttt{qam portfolio}, Hiện thực \texttt{P1}):} Nhận dự báo từ một hoặc nhiều vai trò tín hiệu (sau khi kiểm tra mọi vai trò dùng cùng bảng dữ liệu, cùng giai đoạn và cùng kho DuckDB), đọc phân ngành \ac{SIC} và nhân tố Fama--French, sau đó gọi họ biến thể \texttt{Strategy} (quy tắc vùng đệm/nắm giữ gối đầu hoặc bài toán lồi \ac{ADMM}--\ac{PCA} phạt vòng quay L1) để sinh trọng số mục tiêu $\mathbf{w}_t$ và mô phỏng chi phí giao dịch cùng tác động giá.
+  \item \textbf{Kho trạng thái và Cổng rủi ro tiền giao dịch (\texttt{M6b} -- Thiết kế \texttt{P2}):} Các chiến lược giảm vòng quay đều có bộ nhớ (phụ thuộc vị thế phiên trước $\mathbf{w}_{t-1}$). Kho trạng thái lưu bản ghi bất biến theo khóa ngày giao dịch để bảo đảm tính bất biến khi chạy lại (\eng{idempotent replay}): chạy lại cùng ngày $t$ luôn đọc đúng $\mathbf{w}_{t-1}$ và cho ra cùng $\mathbf{w}_t$. Trước khi xuất bảng lệnh cuối cùng và ghi nhận $\mathbf{w}_t$ vào kho trạng thái, \texttt{M6b} kiểm tra bốn chốt chặn cứng: trung hòa thị trường ($|\sum_i w_{i,t}| < 10^{-5}$), đòn bẩy tổng ($\sum_i |w_{i,t}| \le 2{,}0$), trần tỷ trọng từng mã và giới hạn theo phần trăm \ac{ADV}, và không chứa \texttt{NaN}/\texttt{Inf}. Bất kỳ vi phạm nào đều chặn lệnh và giữ nguyên vị thế cũ kèm cảnh báo khẩn.
+\end{itemize}
+
+\paragraph{M7. Điều phối luồng và Giám sát vận hành (\eng{Orchestrator \& Monitor} -- Thiết kế \texttt{P2}).}
+Mô-đun \texttt{M7} gồm hai nhóm thành phần vận hành song song:
+\begin{itemize}
+  \item \textbf{Bộ điều phối \eng{DAG} (\texttt{M7a}):} Triển khai trên \eng{Prefect} hoặc \eng{Apache Airflow}, quản lý hai đồ thị luồng tách biệt: (i)~\emph{Daily Post-Close DAG} (\texttt{M1} $\rightarrow$ \texttt{M2} $\rightarrow$ \texttt{M5} $\rightarrow$ \texttt{M6} $\rightarrow$ \texttt{M7b}) chạy sau giờ đóng cửa với chính sách thử lại có trễ khi nguồn API cập nhật chậm; và (ii)~\emph{Annual / Drift Retrain DAG} (\texttt{M2} $\rightarrow$ \texttt{M3} $\rightarrow$ \texttt{M4} $\rightarrow$ cập nhật \eng{endpoint} \texttt{M5}) chạy định kỳ hằng năm sau kỳ tái cơ cấu Russell~1000 tháng~6 hoặc sớm hơn khi nhận tín hiệu kích hoạt từ \texttt{M7b}.
+  \item \textbf{Giám sát độ lệch, chạy thử song song và ngắt mạch (\texttt{M7b--M7d}):} Hằng ngày, \texttt{M7b} tính chỉ số dịch chuyển phân phối đặc trưng (PSI / \eng{mean-shift}) so với tập huấn luyện và cập nhật \ac{IC} trượt 20/60 phiên khi lợi suất thực tế $R_{t+1}$ xuất hiện. Trước khi cấp vốn cho phiên bản \texttt{Champion} mới, \texttt{M7c} chạy song song danh mục giả lập (\eng{Shadow Portfolio}) trong 30--60 phiên để đối chiếu chi phí thực tế với chi phí mô phỏng. Bộ cảnh báo \texttt{M7d} phân hai ngưỡng: mức \emph{Cảnh báo} (PSI tăng bất thường hoặc \ac{IC} 20 phiên âm) gửi tín hiệu kích hoạt \emph{Retrain DAG}; mức \emph{Nghiêm trọng} (suy giảm kéo dài hoặc \eng{drawdown} vượt trần) kích hoạt ngắt mạch giảm tỷ trọng phơi nhiễm hoặc quay lui về \texttt{Champion} cũ.
+\end{itemize}
+
+\subsection{Thiết kế họ biến thể và hệ thống cấu hình của \texttt{qam}}\label{sec:sys-variants-config}
+
+Bên trong lõi đã hiện thực (\texttt{M2}, \texttt{M3}, \texttt{M6a}), mỗi tác vụ tuân theo một mẫu kiến trúc phần mềm thống nhất gồm ba lớp tệp: (1)~một bộ thực thi (\eng{executor}: \texttt{DataProcessor}, \texttt{Trainer}, \texttt{Simulator}) có luồng cố định; (2)~các mô-đun hàm dùng chung (chọn \eng{universe}, nạp lô dữ liệu, mô phỏng giao dịch); và (3)~các thư mục biến thể (\eng{variant}) chứa các lựa chọn nghiên cứu thay đổi giữa các thí nghiệm.
+
+Mỗi họ biến thể ở Bảng~\ref{tab:sys-families} là một lớp trừu tượng; mỗi biến thể là một lớp con khai báo thuộc tính \texttt{name} trùng tên tệp và tự đăng ký vào sổ đăng ký (\eng{registry}) của họ khi nạp. Khai báo trùng tên gây lỗi ngay lúc khởi động. Nhờ cơ chế tự đăng ký theo tên, việc bổ sung một mô hình \eng{baseline}, hàm \eng{loss} hay chiến lược danh mục mới chỉ cần thêm một tệp biến thể mà không sửa luồng thực thi chính.
+
+\begin{table}[htbp]
+\centering
+\caption{Bảy họ biến thể và giao diện trừu tượng trong lõi \texttt{qam}.}
+\label{tab:sys-families}
+\small
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Họ biến thể} & \textbf{Mô-đun} & \textbf{Giao diện và hợp đồng bất biến} \\
+\midrule
+\texttt{FeatureSet}  & \texttt{M2} & Tính ma trận đặc trưng thô $[D, N, F]$ từ bảng giá; hàng $t$ chỉ dùng dữ liệu đến hết phiên $t$ (mục~\ref{sec:data-features}). \\
+\texttt{MarketState} & \texttt{M2} & Tính trạng thái thị trường $[D, M]$; hàng $t$ chỉ dùng dữ liệu đến $t-1$. \\
+\texttt{Model}       & \texttt{M3} & Sinh điểm $[B, K]$ từ lô cửa sổ đặc trưng và trạng thái thị trường; vị trí đệm nhận điểm 0 (mục~\ref{sec:method-architecture}). \\
+\texttt{Loss}        & \texttt{M3} & Tính hàm mất mát trên từng ngày hợp lệ rồi lấy trung bình theo ngày (mục~\ref{sec:method-training}). \\
+\texttt{Selector}    & \texttt{M3} & Chấm điểm từng \eng{epoch} trên tập kiểm định để chọn điểm dừng; điểm cao hơn là tốt hơn. \\
+\texttt{Calibrator}  & \texttt{M3} & Hiệu chỉnh điểm số theo từng ngày trước khi tổ hợp đa \eng{seed}. \\
+\texttt{Strategy}    & \texttt{M6a} & Biến ma trận điểm số thành ma trận tỷ trọng; tỷ trọng tại $t$ chỉ dùng lợi suất đến $t-1$ (mục~\ref{sec:method-portfolio}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lược đồ cấu hình đóng băng (\texttt{C1}).}
+Mọi tham số thí nghiệm được đặt trong duy nhất một tệp \ac{YAML} tách rời mã nguồn (\texttt{model/experiments/} cho \texttt{M2}--\texttt{M3} và \texttt{portfolio/experiments/} cho \texttt{M6a}). Lược đồ cấu hình được kiểm tra chặt bằng Pydantic và đóng băng (\eng{frozen}) ngay khi nạp: khóa thừa, khóa lặp hoặc tham số không khớp chữ ký hàm khởi tạo của biến thể đều bị từ chối trước khi tạo thư mục chạy. Các đại lượng suy ra được (như độ dài \eng{purge}, số chiều đầu vào) không được khai báo trong \ac{YAML} để tránh mâu thuẫn. Biến môi trường chỉ giữ đường dẫn phụ thuộc máy (vị trí kho DuckDB, thiết bị tính toán, số luồng \ac{CPU}) và không bao giờ đi vào giá trị băm cấu hình. Đoạn trích sau minh họa cấu trúc khối của một cấu hình thí nghiệm mô hình:
+
+\begin{verbatim}
+inputs:
+  lookback: 60
+  max_missing: 2
+splits:
+  test_start: 2010-01-01
+  n_folds: 14
+  val_days: 400
+  embargo: 5
+loss:
+  name: soft_rank_spearman
+  params:
+    tau: 0.1
+training:
+  target: raw_1d
+  seed: 42
+  n_seeds: 1
+  max_epochs: 20
+  patience: 4
+\end{verbatim}
+
+% ---------------------------------------------------------------------------
+\section{Kiểm thử, tái lập và CI/CD}\label{sec:sys-testing-repro}
+
+Tính đúng đắn của phần lõi \texttt{qam} được bảo đảm bằng bộ kiểm thử tự động chỉ chạy trên kho DuckDB tổng hợp (\eng{synthetic data}) có cùng lược đồ với kho thật nhưng không chứa dữ liệu có bản quyền. Kho tổng hợp cố ý cài sẵn các tình huống biên của thị trường: mã niêm yết muộn, mã hủy niêm yết, khoảng trống giá, ngày khối lượng bằng 0 và mã đổi phân ngành giữa chừng. Bộ kiểm thử hiện gồm \textbf{511 hàm kiểm thử trong 50 tệp}\footnote{Đếm bằng \texttt{grep -c "def test\_" -r tests/}; số ca thực chạy lớn hơn nhờ kiểm thử tham số hóa.} chia làm năm nhóm:
+
+\begin{itemize}
+  \item \textbf{Kiểm thử đơn vị:} kiểm từng hàm dùng chung (chọn \eng{universe}, 34 đặc trưng, chuẩn hóa RankGauss, nhãn, chia \eng{fold}, hàm \eng{loss}, bộ mô phỏng giao dịch, nạp cấu hình chặt).
+  \item \textbf{Kiểm thử hợp đồng:} chạy tự động cho mọi biến thể đã đăng ký trong bảy họ ở Bảng~\ref{tab:sys-families} (đủ phương thức trừu tượng, trùng tên tệp, đủ hằng số bắt buộc).
+  \item \textbf{Kiểm thử \eng{look-ahead}:} áp dụng cho các chiến lược danh mục.
+  \item \textbf{Kiểm thử ổn định khi nối thêm dữ liệu (\eng{append-stability}):} áp dụng cho tập đặc trưng.
+  \item \textbf{Kiểm thử trùng khớp từng bit} với cài đặt tham chiếu độc lập và kiểm thử chuỗi chạy đầu--cuối qua dòng lệnh.
+\end{itemize}
+\glossentry{append-stability}{ổn định khi nối thêm dữ liệu}
+\glossentry{look-ahead}{dùng thông tin chưa có tại thời điểm quyết định}
+
+\paragraph{Kiểm thử \eng{look-ahead} và ổn định khi nối thêm dữ liệu.}
+Hai phép kiểm này kiểm chứng yêu cầu \eng{point-in-time} R1 (mục~\ref{sec:intro-objectives}) theo hai chiều bổ sung. Kiểm thử \eng{look-ahead} chọn một mốc $t_0$, thay đổi điểm số và lợi suất từ $t_0$ trở đi, rồi xác nhận mọi ma trận tỷ trọng $\mathbf{W}[t]$ với $t < t_0$ không đổi một bit nào. Kiểm thử \eng{append-stability} tính bảng đặc trưng với hai ngày kết thúc $T_1 < T_2$ và kiểm rằng lợi suất thị trường, đặc trưng thô và đặc trưng chuẩn hóa trên phần giao nhau trùng khớp từng bit; mọi công thức vô tình dùng thông tin tương lai đều bị phát hiện ngay. Phạm vi kiểm thử \eng{look-ahead} cho tập đặc trưng, trạng thái thị trường và các đầu vào phụ của chiến lược (biến động, beta, \ac{ADV}, phân ngành) được mở rộng trong Giai đoạn~2 (mục~\ref{sec:concl-phase2-tasks}).
+
+\paragraph{Kiểm chứng trùng khớp từng bit trên \ac{CPU}.}
+Toàn bộ ba tác vụ (\texttt{M2}, \texttt{M3}, \texttt{M6a}) và chuỗi chạy đầu--cuối trên kho tổng hợp được đối chiếu bằng đẳng thức chính xác (không dung sai) với một cài đặt tham chiếu độc lập: mọi mảng đặc trưng, tensor trọng số mạng, điểm dự báo, ma trận tỷ trọng và chuỗi lãi lỗ phải khớp từng bit. Điều kiện cần để đạt trùng khớp từng bit là chạy trên \ac{CPU}, cố định số luồng PyTorch (bốn luồng trong bộ kiểm thử; trên dữ liệu tổng hợp, đổi từ 1 sang 6 luồng làm điểm số lệch tới $0{,}55$ đơn vị z-score do thứ tự cộng song song) và cố định phiên bản thư viện (Python~3.12, PyTorch~2.14, NumPy~2.5, pandas~3.0, Polars~2.1, DuckDB~1.5, SciPy~1.18). Huấn luyện trên \ac{GPU} dùng nhân tính toán không tất định nên chỉ tái lập xấp xỉ; việc đối chiếu trên dữ liệu thật được thực hiện ở Giai đoạn~2 \todo{Cần bổ sung số liệu: kết quả đối chiếu trên dữ liệu thật}.
+
+\paragraph{Truy vết nguồn gốc và quản trị dữ liệu có bản quyền.}
+Mọi kết quả thực nghiệm đều truy vết được đầy đủ theo Bảng~\ref{tab:sys-provenance}. Dữ liệu \ac{CRSP}/\ac{WRDS} có bản quyền nên kho DuckDB, bảng đặc trưng/nhãn và thư mục \texttt{runs/} đều bị loại khỏi kho mã Git; bộ kiểm thử chỉ chạy trên kho tổng hợp nên vận hành độc lập trên mọi máy mà không cần quyền truy cập dữ liệu gốc.
+
+\begin{table}[htbp]
+\centering
+\caption{Thông tin nguồn gốc (\eng{provenance}) được ghi tự động cho mỗi lần chạy.}
+\label{tab:sys-provenance}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Thông tin} & \textbf{Nơi lưu trữ và cơ chế kiểm soát} \\
+\midrule
+Mã nguồn & \texttt{meta.json}: mã băm \eng{commit} Git và cờ trạng thái cây thư mục (\eng{dirty flag}) \\
+Cấu hình & \texttt{experiment.resolved.yaml}: cấu hình đầy đủ sau phân giải, gồm \eng{seed} và số \eng{seed} \\
+Dữ liệu & \texttt{meta.json}: khóa hàm băm bảng đặc trưng/nhãn; \texttt{manifest.json}: định danh tệp kho DuckDB \\
+Môi trường & \texttt{meta.json}, \texttt{model.json}: phiên bản thư viện, thiết bị (\ac{CPU}/\ac{GPU}), số luồng \\
+Liên kết tác vụ & \texttt{meta.json} của tầng danh mục: mã lần chạy huấn luyện của từng vai trò tín hiệu \\
+Trạng thái & \texttt{meta.json}: mốc bắt đầu/kết thúc \ac{UTC}, trạng thái \texttt{done}/\texttt{failed} và dấu vết lỗi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Tích hợp CI/CD và đóng gói môi trường (\texttt{C2} -- Thiết kế \texttt{P2}).}
+Trong Giai đoạn~2, bộ 511 kiểm thử trên kho tổng hợp (cùng các kiểm thử bổ sung cho \texttt{M1} và \texttt{M6b}) được gắn vào đường ống \eng{GitHub Actions} chạy tự động trên mỗi \eng{Pull Request} trước khi trộn mã. Song song đó, mã nguồn \texttt{qam} và bộ thư viện cố định phiên bản được đóng gói thành \eng{Docker image} riêng cho hai môi trường (\ac{CPU} cố định luồng cho suy luận lô \texttt{M5} và \ac{GPU} cho huấn luyện định kỳ \texttt{M3}), bảo đảm tính tái lập đồng nhất giữa máy phát triển, máy kiểm thử và môi trường vận hành.
+
+\section*{Tóm tắt chương}
+
+Chương này đã trình bày kiến trúc phần mềm và \ac{MLOps} tổng thể bốn mặt phẳng của hệ thống, phân định rõ phần lõi đã hiện thực trong \texttt{qam} (\texttt{P1}) và phần thiết kế mở rộng cho vận hành tự động (\texttt{P2}). Bảy mô-đun \texttt{M1}--\texttt{M7} được đặc tả tường minh về giao diện, luồng dữ liệu, kho trạng thái và cơ chế chặn lỗi. Phần lõi hiện thực ba tác vụ giao tiếp qua tệp, kho đặc trưng khóa bằng hàm băm nội dung, bảy họ biến thể đăng ký theo tên, cấu hình \ac{YAML} đóng băng và 511 hàm kiểm thử trên kho tổng hợp xác nhận tính \eng{point-in-time} cùng trùng khớp từng bit trên \ac{CPU}.

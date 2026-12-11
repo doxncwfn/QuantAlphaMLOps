@@ -53,9 +53,10 @@ Bốn nhóm công việc dưới đây xuất phát trực tiếp từ các mố
   \item \textbf{Siết chặt tính \eng{point-in-time}.} Ba thay đổi gồm: bỏ ảnh hưởng của các lần làm mới \eng{universe} trước ngày bắt đầu lên những năm đầu; xử lý lại các ngày có ít hơn hai thành viên để không gán chung giá trị $-0{,}674$; áp phân ngành từ ngày sau ngày thay đổi. Song song với đó, bổ sung kiểm thử \eng{look-ahead} cho tập đặc trưng và trạng thái thị trường, và mở rộng kiểm thử của chiến lược sang biến động, beta, khối lượng giao dịch bình quân và phân ngành.
   \item \textbf{Hiệu chỉnh lại hằng số chiến lược theo quy trình nhân quả.} Các hằng số đang được chọn trên giai đoạn 2011--2024 (chi phí phạt L1, vùng chết, trọng số trộn, thành viên tổ hợp, giới hạn \ac{ERC}, mục tiêu biến động, kích thước \ac{PCA}) được chọn lại bằng \eng{walk-forward} trên dữ liệu trước mỗi giai đoạn đánh giá.
   \item \textbf{Đối chứng và kiểm định đầy đủ.} Cài đặt bốn \eng{baseline} của mục~\ref{sec:exp-setup}, huấn luyện mọi mô hình với nhiều \eng{seed}, và áp các kiểm định của Bảng~\ref{tab:exp-tests}: hiệu chỉnh đa giả thuyết, \ac{DSR} và kiểm định Ledoit--Wolf.
+  \item \textbf{Hiện thực hóa các mô-đun vận hành \ac{MLOps} đã thiết kế ở Chương~\ref{ch:system}.} Triển khai các thành phần mở rộng mức \texttt{P2} đã đặc tả ở mục~\ref{sec:sys-module-specs} (cổng hợp đồng dữ liệu \texttt{M1}, sổ đăng ký mô hình và cổng thăng hạng \texttt{M4}, dịch vụ suy luận lô \ac{CPU} đóng gói \eng{Docker} \texttt{M5}, kho trạng thái và cổng rủi ro tiền giao dịch \texttt{M6b}, bộ điều phối \eng{DAG} cùng giám sát \eng{drift}/\ac{IC} \texttt{M7}, và đường ống CI/CD \texttt{C2}).
 \end{enumerate}
 
-Sau bốn nhóm công việc trên, nhóm chạy đầy đủ trên dữ liệu thật, điền các bảng của Chương~\ref{ch:experiments} và Phụ lục~\ref{ch:app-results}, rồi viết luận văn.
+Sau năm nhóm công việc trên, nhóm chạy đầy đủ trên dữ liệu thật, điền các bảng của Chương~\ref{ch:experiments} và Phụ lục~\ref{ch:app-results}, rồi viết luận văn.
 
 \subsection{Tiến độ và phân công}\label{sec:concl-phase2-schedule}
 
