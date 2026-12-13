@@ -1,0 +1,282 @@
+% Chương 4. Chuẩn bị dữ liệu
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Chuẩn bị dữ liệu
+}
+\part{Chuẩn bị dữ liệu}\label{ch:data}
+
+Chương này trình bày quy trình chuẩn bị dữ liệu từ giá lịch sử thô thành input và label sẵn sàng cho giai đoạn train mô hình xếp hạng. Mục~\ref{sec:data-sources} giới thiệu bài toán dữ liệu, nguồn \ac{CRSP} và định hướng chọn universe Russell 1000. Mục~\ref{sec:data-universe} mô tả quy trình thu thập, kiểm soát chất lượng dữ liệu và lọc universe giao dịch hằng ngày. Mục~\ref{sec:data-features} chi tiết hóa 34 feature, phép chuẩn hóa RankGauss và vector trạng thái thị trường. Mục~\ref{sec:data-timeline} hệ thống hóa dòng thời gian thông tin tại ngày quyết định nhằm tránh look-ahead, trước khi Mục~\ref{sec:data-labels} định nghĩa 2 label lợi suất thô cùng cấu trúc mẫu train.
+
+% =====================================================================
+\section{Dữ liệu sử dụng và nguồn gốc}\label{sec:data-sources}
+
+Để huấn luyện và kiểm định mô hình xếp hạng cổ phiếu trên thị trường Mỹ, đề tài sử dụng dữ liệu lịch sử giá ngày của toàn bộ các cổ phiếu từng thuộc chỉ số Russell 1000 trong giai đoạn 2000--2024, trích xuất từ cơ sở dữ liệu \ac{CRSP} qua hệ thống \ac{WRDS}.
+
+\paragraph{Lý do chọn Russell 1000.} Russell 1000 bao gồm khoảng 1.000 cổ phiếu vốn hóa lớn nhất trong Russell 3000E, đại diện 90--95\% vốn hóa có thể đầu tư của thị trường cổ phiếu Mỹ~\cite{ftserussell2026}. Đề tài chọn Russell 1000 thay cho S\&P 500 hay Russell 3000 vì 3 lý do:
+\begin{enumerate}
+	\item Thành viên được xác định cơ học theo vốn hóa, tránh sai lệch chọn lọc theo lợi nhuận GAAP của ủy ban S\&P 500~\cite{chang2015,bendavid2019}.
+	\item Lịch tái cơ cấu công khai vào tháng 6 hằng năm (nửa năm từ 2026) đã được nghiên cứu rộng rãi về tác động thanh khoản~\cite{ftserussell2026,madhavan2003,petajisto2011,cremers2009,appel2016}.
+	\item Loại bỏ 2.000 mã vốn hóa nhỏ giúp tránh chi phí tác động giá và ràng buộc bán khống cao~\cite{patatoukas2022}, trong khi vẫn giữ $\binom{1000}{2} = 499.500$ cặp so sánh mỗi ngày (gấp khoảng 4 lần S\&P 500).
+\end{enumerate}
+
+\paragraph{Từ danh sách tổng tới universe giao dịch.} Thay vì chỉ lấy danh sách thành viên hiện tại, đề tài hợp danh sách Russell 1000 qua các năm thành một \emph{danh sách tổng} và trích \emph{toàn bộ lịch sử giao dịch} của các mã này, bao gồm cả giai đoạn trước khi vào và sau khi rời chỉ số. Cách làm này giữ lại đầy đủ các mã đã bị thâu tóm, phá sản hoặc hủy niêm yết, qua đó loại bỏ survivorship bias~\cite{Brown1992,Elton1996}. Từ danh sách tổng đó, đề tài áp dụng bộ lọc thanh khoản theo thời gian thực ở Mục~\ref{sec:data-universe} để tạo ra \emph{universe giao dịch} cố định $K = 1000$ mã mỗi ngày.
+
+\paragraph{Phạm vi và các trường dữ liệu cần dùng.} Giai đoạn nghiên cứu kéo dài từ phiên đầu tiên kể từ 01/07/2000 đến 31/12/2024 (tức 03/07/2000--31/12/2024), gồm 10.160.300 dòng, 2.927 mã hoạt động trên 6.163 phiên giao dịch, kèm 550 ngày lịch trước mốc bắt đầu để warmup feature. Dữ liệu bao gồm 2 nhóm:
+\begin{itemize}
+	\item \textbf{Dữ liệu giá--khối lượng theo ngày (\ac{CRSP}):} giá mở cửa, cao nhất, thấp nhất, đóng cửa, khối lượng chưa điều chỉnh, giá đóng cửa điều chỉnh và lợi suất tổng gồm cổ tức (lưu dạng 32-bit float).
+	\item \textbf{Dữ liệu bổ trợ:} 5 nhân tố Fama--French, nhân tố momentum, lãi suất phi rủi ro theo ngày~\cite{FamaFrench2015,Carhart1997} (phục vụ hồi quy alpha và tính chi phí vốn ở Chương~\ref{ch:method}), cùng lịch sử mã ngành \ac{SIC} ánh xạ về 12 ngành kèm ngày hiệu lực (phục vụ bước trung hòa ngành ở tầng danh mục).
+\end{itemize}
+
+% =====================================================================
+\section{Quy trình thu thập dữ liệu và lọc universe}\label{sec:data-universe}
+
+Từ các nguồn dữ liệu đã xác định ở Mục~\ref{sec:data-sources}, dữ liệu trải qua 2 chặng tiền xử lý để sẵn sàng cho bước trích xuất feature và train: (1)~thu thập, chuẩn hóa mã định danh và kiểm soát toàn vẹn; và (2)~lọc universe giao dịch 1.000 mã theo từng kỳ.
+
+\paragraph{Quy trình thu thập và gắn khóa định danh.} Quy trình thu thập gồm 4 bước (Hình~\ref{fig:data-ingestion}). Danh sách thành viên Russell 1000 trong 27 năm (2000--2026) được thu thập từ bản lưu Wayback Machine của nhà cung cấp chỉ số và đối chiếu với danh mục quỹ iShares Russell 1000 \ac{ETF}, gồm 21 tệp PDF, 3 tệp JSON, 2 tệp Excel và 1 tệp CSV. Sau khi phân tích cú pháp và chuẩn hóa 25.364 dòng gốc, danh sách tổng thu được 2.931 mã \ac{PERMNO} (trong đó 4 mã chỉ giao dịch trước ngày 01/07/2000). Toàn bộ lịch sử giá và dữ liệu bổ trợ được truy vấn từ \ac{CRSP}/\ac{WRDS} và gắn khóa cố định theo \ac{PERMNO} thay vì ticker để tránh lỗi tái sử dụng mã giao dịch theo thời gian.
+
+\begin{figure}[htbp]\centering
+	\input{images/tikz/data_ingestion}
+	\caption[Quy trình thu thập dữ liệu]{Quy trình thu thập dữ liệu: từ 27 tệp danh sách Russell 1000 hằng năm và dữ liệu CRSP/WRDS tới tập dữ liệu sạch khóa theo \acs{PERMNO}.}
+	\label{fig:data-ingestion}
+\end{figure}
+
+\paragraph{Kiểm soát toàn vẹn dữ liệu.} Trước khi đưa vào pipeline, dữ liệu thô được xử lý và kiểm tra ở 3 điểm:
+\begin{enumerate}
+	\item \textbf{Gộp lợi suất hủy niêm yết:} Phiên cuối cùng của cổ phiếu bị hủy niêm yết được gộp trực tiếp lợi suất hủy niêm yết $R^{\text{dl}}$ của \ac{CRSP}~\cite{Shumway1997,ShumwayWarther1999}:
+	      \begin{equation}
+		      R^{\text{tổng}}_{i,d} =
+		      \begin{cases}
+			      (1 + R_{i,d})(1 + R^{\text{dl}}_{i,d}) - 1, & \text{nếu cả hai giá trị tồn tại}, \\
+			      R^{\text{dl}}_{i,d},                        & \text{nếu } R_{i,d} \text{ thiếu}.
+		      \end{cases}
+		      \label{eq:data-dlret}
+	      \end{equation}
+	      Để gọn ký hiệu, phần còn lại của chương viết tắt $R_{i,d} \equiv R^{\text{tổng}}_{i,d}$. Trong giai đoạn 07/2000--12/2024, tập dữ liệu ghi nhận 1.443 sự kiện hủy niêm yết---gồm 1.170 sáp nhập (\texttt{merger}), 221 loại khỏi sàn (\texttt{dropped}), 45 chuyển sàn (\texttt{exchange\_change}) và 7 thanh lý (\texttt{liquidation})---trong đó 1.313 mã thuộc tập thành viên Russell~1000 giai đoạn 2000--2024; 1.426 sự kiện có $R^{\text{dl}}$ dạng số và 17 sự kiện khuyết được giữ nguyên trạng thái thiếu.
+	\item \textbf{Khớp mã và danh sách năm:} Có 116 dòng trong các danh sách năm không ghép được với \ac{CRSP} (do nhiễu định dạng PDF hoặc mã niêm yết mới giai đoạn 2025--2026), và danh sách năm 2003 trùng với năm 2002 (tác động thực tế hạn chế do bộ lọc thanh khoản xếp hạng trên toàn danh sách tổng).
+	\item \textbf{Tỷ lệ giá trị thiếu:} Trên 10.160.300 dòng giai đoạn nghiên cứu, tỷ lệ thiếu là 0,60\% ở \texttt{close} (0,6016\%) và \texttt{volume}, 0,61\% ở \texttt{ret\_total} (0,6132\%), và 1,02\% ở \texttt{open} (1,0198\%).
+\end{enumerate}
+
+\paragraph{Lọc universe giao dịch theo thanh khoản.} Từ danh sách tổng đã làm sạch, universe mỗi ngày chọn cố định $K = 1000$ slot thanh khoản nhất, refresh định kỳ mỗi \ac{TTL} $= 60$ phiên (bắt đầu từ phiên đầu tiên kể từ 01/07/2000) với buffer 100 mã\glossentry{buffer}{buffer: khoảng hạng cho phép mã đang nắm giữ ở lại dù đã rơi khỏi ngưỡng vào}. Tiêu chí thanh khoản giữ danh mục ở nhóm có chi phí tác động giá thấp (Mục~\ref{sec:method-simulation}), còn buffer giúp hạn chế đảo mã quanh ngưỡng hạng $K$.
+
+Tại mỗi lần refresh $t_j$, tập ứng viên $\mathcal{E}_j$ gồm các mã có giá đóng cửa hữu hạn tại $t_j - 1$ và ít nhất 20 giá đóng cửa hữu hạn trong 30 phiên gần nhất. Với $b = \lfloor 0{,}1 K \rfloor = 100$:
+\begin{align}
+	\mathrm{DV}_{i,j} & = \textstyle\sum_{d = t_j - 20}^{t_j - 1} C_{i,d}\, V_{i,d}
+	                  &                                                                                                                             & \text{(giá trị giao dịch 20 phiên)}, \label{eq:data-dv}      \\
+	\mathcal{T}_j     & = \topk_{K + b}\big(\mathcal{E}_j;\ \mathrm{DV}_{\cdot,j}\big)
+	                  &                                                                                                                             & \text{(1.100 mã có $\mathrm{DV}$ cao nhất)},                 \\
+	\mathcal{R}_j     & = \mathcal{S}_{j-1} \cap \mathcal{T}_j
+	                  &                                                                                                                             & \text{(mã đang giữ còn trong top 1.100)},                    \\
+	\mathcal{S}_j     & = \mathcal{R}_j \,\cup\, \topk_{K - |\mathcal{R}_j|}\big(\mathcal{T}_j \setminus \mathcal{R}_j;\ \mathrm{DV}_{\cdot,j}\big)
+	                  &                                                                                                                             & \text{(bổ sung mã mới cho đủ $K$ slot)}. \label{eq:data-universe}
+\end{align}
+Giá trị giao dịch $\mathrm{DV}_{i,j}$ dùng giá $C_{i,d}$ và khối lượng $V_{i,d}$ chưa điều chỉnh để phản ánh đúng dòng tiền thực tế; trường hợp bằng nhau xếp theo \ac{PERMNO} nhỏ hơn trước. Nếu $|\mathcal{E}_j| < K$, slot thừa để trống và bị che bởi mask (Mục~\ref{sec:data-labels}). Danh sách $\mathcal{S}_j$ giữ nguyên trong khoảng $[t_j, t_{j+1})$ và chỉ sử dụng dữ liệu trước $t_j$.
+
+\paragraph{Cơ chế buffer và giai đoạn burn-in.} Như minh họa ở Hình~\ref{fig:data-buffer}, mã đang giữ trong universe nằm ở hạng $[K+1, K+b]$ tiếp tục được giữ lại, trong khi mã mới ở cùng khoảng hạng chưa được thêm vào---tương tự cơ chế banding của Russell~\cite{ftserussell2026}. Để danh sách khởi đầu $\mathcal{S}_0$ tại hàng $i_0$ đã qua lọc buffer, quy trình lọc chạy trước giai đoạn burn-in\glossentry{burn-in}{giai đoạn burn-in: các lần chạy trước ngày bắt đầu để trạng thái ban đầu ổn định} dài 300 phiên (tối đa 5 lần refresh mỗi 60 phiên), bắt đầu từ hàng
+\begin{equation}
+	\max\big(31,\ i_0 - 300\big)
+	\label{eq:data-burnin}
+\end{equation}
+tới trước $i_0$ theo quy tắc~\eqref{eq:data-dv}--\eqref{eq:data-universe}. Các kỳ burn-in chỉ dùng để truyền trạng thái $\mathcal{S}_{j-1}$ cho $\mathcal{S}_0$ và cung cấp tập thành viên tính $r^{\text{mkt}}$, không tạo mẫu train. Trên toàn giai đoạn 2000--2024 (6.163 phiên), quy tắc lọc thực hiện 103 lần refresh, bao phủ 2.598 mã duy nhất với tỷ lệ đảo mã trung bình chỉ 3,28\% mỗi kỳ.
+
+\begin{figure}[htbp]\centering
+	\input{images/tikz/data_buffer}
+	\caption[Cơ chế buffer khi refresh universe]{Cơ chế buffer 100 mã giúp giảm đảo mã quanh ngưỡng hạng 1.000 khi refresh universe.}
+	\label{fig:data-buffer}
+\end{figure}
+
+% =====================================================================
+\section{Xử lý feature và chuẩn hóa}\label{sec:data-features}
+
+Trên tập thành viên $\mathcal{S}_j$ đã chốt cho từng phiên, mỗi cổ phiếu được biểu diễn bởi 34 feature ngày tính từ dữ liệu giá--khối lượng, chuẩn hóa cross-section bằng RankGauss, đi kèm vector trạng thái thị trường $q_t \in \mathbb{R}^{28}$. Mọi feature bảo đảm 3 tiêu chí: (1)~point-in-time (hàng $s$ chỉ dùng dữ liệu đến hết phiên $s$); (2)~bất biến thang đo (lợi suất, tỷ số, hạng) để so sánh trực tiếp giữa các mã; và (3)~đầy đủ cho cả mã đã hủy niêm yết. Mô hình không dùng feature tĩnh (ngành, quy mô, định danh); ma trận phân ngành 12 ngành \ac{SIC} được lưu song song và chỉ dùng ở tầng danh mục (Chương~\ref{ch:method}).
+
+\paragraph{Ký hiệu và quy ước cửa sổ.} Với một mã cố định tại phiên $s$, $O_s, H_s, \mathrm{Lo}_s, C_s, V_s$ là giá mở, cao nhất, thấp nhất, đóng cửa và khối lượng chưa điều chỉnh; $P_s$ là giá đóng cửa điều chỉnh; $R_s$ là lợi suất tổng~\eqref{eq:data-dlret}. Hai dạng lợi suất log được dùng:
+\begin{equation}
+	\ell_s = \ln\big(1 + \max(R_s, -0{,}9999)\big), \qquad
+	\ell^{c}_s = \clip\big(\ell_s,\ \ln 0{,}8,\ \ln 1{,}2\big).
+	\label{eq:data-logret}
+\end{equation}
+Cửa sổ trượt đếm theo hàng của bảng giá và yêu cầu đủ $n$ giá trị hợp lệ (thiếu 1 hàng làm giá trị cửa sổ bị thiếu). $\mathrm{mean}_n$ và $\mathrm{std}_n$ là trung bình và độ lệch chuẩn mẫu trên $n$ hàng kết thúc tại $s$; tương quan ($\Corr_n$), hiệp phương sai ($\Cov_n$), phương sai ($\Var_n$) và mô-men trung tâm bậc ba ($m_{3,n}$) dùng công thức tổng thể (chia $n$); $\max_n, \min_n$ là cực trị trên $n$ hàng; $\Delta P_s = P_s - P_{s-1}$, $x^{+} = \max(x, 0)$, $x^{-} = \max(-x, 0)$.
+
+\paragraph{34 feature của cổ phiếu.} Bảng~\ref{tab:data-features} liệt kê công thức của 34 feature chia theo 5 nhóm tín hiệu chuẩn trong tài liệu cross-section lợi suất: đảo chiều ngắn hạn và momentum trung hạn~\cite{JegadeeshTitman1993,Carhart1997}, biến động và rủi ro hệ thống (Parkinson~\cite{Parkinson1980}), thanh khoản (Amihud~\cite{Amihud2002}), và cấu trúc giá trong phiên~\cite{Gu2020}. Chỉ 2 feature lợi suất log ngày và skewness dùng $\ell^c$; các feature biến động (trừ Parkinson), Amihud illiquidity, Sharpe ratio trượt, beta, idiosyncratic volatility và max return dùng $\ell$ nhằm giữ nguyên tín hiệu từ các phiên biến động mạnh. Feature momentum 252 phiên cần 252 hàng lịch sử nên mã mới niêm yết bị che bởi mask trong khoảng 1 năm đầu.
+
+{
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.29\linewidth} >{\raggedright\arraybackslash}p{0.49\linewidth} c@{}}
+	\caption{Danh mục đầy đủ 34 feature của mỗi cổ phiếu.}
+	\label{tab:data-features} \\
+	\toprule
+	\textbf{STT} & \textbf{Feature} & \textbf{Công thức} & \textbf{Cửa sổ} \\
+	\midrule
+	\endfirsthead
+	\toprule
+	\textbf{STT} & \textbf{Feature} & \textbf{Công thức} & \textbf{Cửa sổ} \\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	\multicolumn{4}{@{}l}{\textit{Giá và momentum ngắn hạn (12)}} \\*
+	1 & Lợi suất log ngày, cắt $\pm 20\%$ & $\ell^{c}_s$ & 1 \\
+	2 & Momentum 5 phiên & $P_s / P_{s-5} - 1$ & 5 \\
+	3 & Momentum 10 phiên & $P_s / P_{s-10} - 1$ & 10 \\
+	4 & Momentum 20 phiên & $P_s / P_{s-20} - 1$ & 20 \\
+	5 & Momentum 60 phiên & $P_s / P_{s-60} - 1$ & 60 \\
+	6 & Distance to MA 5 phiên & $P_s / \mathrm{mean}_5(P) - 1$ & 5 \\
+	7 & Distance to MA 10 phiên & $P_s / \mathrm{mean}_{10}(P) - 1$ & 10 \\
+	8 & Distance to MA 20 phiên & $P_s / \mathrm{mean}_{20}(P) - 1$ & 20 \\
+	9 & Distance to MA 60 phiên & $P_s / \mathrm{mean}_{60}(P) - 1$ & 60 \\
+	10 & Distance to high 20 phiên & $P_s / \max_{20}(P) - 1$ & 20 \\
+	11 & Distance to low 20 phiên & $P_s / \min_{20}(P) - 1$ & 20 \\
+	12 & RSI & $100\, a / (a + b + 10^{-12})$, $a = \mathrm{mean}_{14}(\Delta P^{+})$, $b = \mathrm{mean}_{14}(\Delta P^{-})$ & 14 \\
+	\midrule
+	\multicolumn{4}{@{}l}{\textit{Biến động (5)}} \\*
+	13 & Volatility 5 phiên & $\mathrm{std}_5(\ell)$ & 5 \\
+	14 & Volatility 20 phiên & $\mathrm{std}_{20}(\ell)$ & 20 \\
+	15 & Volatility 60 phiên & $\mathrm{std}_{60}(\ell)$ & 60 \\
+	16 & Volatility ratio & $\mathrm{std}_5(\ell) \,/\, \big(\mathrm{std}_{60}(\ell) + 10^{-8}\big)$ & 5, 60 \\
+	17 & Parkinson volatility & $\sqrt{\mathrm{mean}_{20}(u^2) / (4 \ln 2)}$, $u = \ln \max\big(H / \max(\mathrm{Lo}, 10^{-6}),\, 1\big)$ & 20 \\
+	\midrule
+	\multicolumn{4}{@{}l}{\textit{Giá và khối lượng (6)}} \\*
+	18 & Volume ratio & $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$ & 20 \\
+	19 & Dollar volume (log) & $\ln\big(1 + \mathrm{mean}_{20}(C V)^{+}\big)$ & 20 \\
+	20 & Amihud illiquidity & $\ln\big(1 + \mathrm{mean}_{20}(a)^{+}\big)$, $a = \lvert\ell\rvert \,/\, (\max(CV, 1) / 10^{6})$ & 20 \\
+	21 & Price--volume correlation & $\Corr_{20}\big(P,\ \ln(1 + V^{+})\big)$ & 20 \\
+	22 & Close location value & $\mathrm{CLV}_s = \dfrac{(C_s - \mathrm{Lo}_s) - (H_s - C_s)}{H_s - \mathrm{Lo}_s + 10^{-8}}$ & 1 \\
+	23 & Chaikin money flow & $\clip\!\left(\dfrac{\mathrm{mean}_{20}(\mathrm{CLV} \cdot V)}{\mathrm{mean}_{20}(V) + 10^{-8}},\ -1,\ 1\right)$ & 20 \\
+	\midrule
+	\multicolumn{4}{@{}l}{\textit{Momentum chậm và chất lượng (3)}} \\*
+	24 & Momentum 120--20 phiên & $P_{s-20} / P_{s-120} - 1$ & 120 \\
+	25 & Momentum 252--20 phiên & $P_{s-20} / P_{s-252} - 1$ & 252 \\
+	26 & Sharpe ratio trượt & $\mathrm{mean}_{60}(\ell) / (\mathrm{std}_{60}(\ell) + 10^{-8})$ & 60 \\
+	\midrule
+	\multicolumn{4}{@{}l}{\textit{Rủi ro, đuôi phân phối và vi cấu trúc (8)}} \\*
+	27 & Beta & $\beta_{i,s}$, xem~\eqref{eq:data-beta} & 60 \\
+	28 & Idiosyncratic volatility & $\sigma^{\text{idio}}_{i,s}$, xem~\eqref{eq:data-idio} & 20 \\
+	29 & Max return & $\max_{20}(\ell)$ & 20 \\
+	30 & Skewness & $\clip\!\left(\dfrac{m_{3,20}(\ell^{c})}{\Var_{20}(\ell^{c})^{3/2} + 10^{-12}},\ -10,\ 10\right)$ & 20 \\
+	31 & High--low range & $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$ & 1 \\
+	32 & Intraday return & $r^{\text{intra}}_s = C_s / (O_s + 10^{-8}) - 1$ & 1 \\
+	33 & Overnight return & $r^{\text{ov}}_s = \clip\big(O_s / (C_{s-1} + 10^{-8}) - 1,\ -0{,}5,\ 0{,}5\big)$ & 1 \\
+	34 & Overnight--intraday spread & $\mathrm{mean}_{20}(r^{\text{ov}}) - \mathrm{mean}_{20}(r^{\text{intra}})$ & 20 \\
+\end{longtable}
+}
+
+\paragraph{Lợi suất thị trường point-in-time.} Trong 34 feature, 32 feature tính độc lập trên từng mã; riêng beta và idiosyncratic volatility cần chuỗi lợi suất thị trường $r^{\text{mkt}}$. Để bảo đảm point-in-time khi thành viên universe thay đổi theo thời gian, $r^{\text{mkt}}_s$ chỉ lấy trung bình đồng trọng số trên tập mã $\mathcal{P}_s$ đang giữ slot tại đúng phiên $s$ (gồm cả các kỳ burn-in):
+\begin{align}
+	r^{\text{mkt}}_s           & = \frac{1}{|\mathcal{P}_s|} \sum_{i \in \mathcal{P}_s} \ell_{i,s}, \label{eq:data-rmkt} \\
+	\beta_{i,s}                & = \clip\!\left(\frac{\Cov_{60}(\ell_i, r^{\text{mkt}})}{\Var_{60}(r^{\text{mkt}}) + 10^{-12}},\ -5,\ 5\right), \label{eq:data-beta} \\
+	\sigma^{\text{idio}}_{i,s} & = \mathrm{std}_{20}\big(\ell_{i,u} - \beta_{i,u}\, r^{\text{mkt}}_u\big), \label{eq:data-idio}
+\end{align}
+với mỗi phần dư trong~\eqref{eq:data-idio} dùng đúng $\beta_{i,u}$ của phiên $u$ đó. Nhờ vậy, hệ thống giữ được tính \emph{append-stability}: nối thêm ngày mới ở tương lai không làm thay đổi giá trị quá khứ của $r^{\text{mkt}}$ hay 34 feature.
+
+\paragraph{Chuẩn hóa RankGauss theo midrank.} Từng feature mỗi ngày được chuẩn hóa cross-section bằng RankGauss\glossentry{RankGauss}{phép chuẩn hóa đổi giá trị thành hạng phân vị trong ngày rồi ánh xạ qua hàm phân vị (hàm phân phối tích lũy ngược $\Phi^{-1}$) của phân phối chuẩn tắc} dựa trên tập tham chiếu $\mathcal{M}_s$ gồm các giá trị hợp lệ của thành viên universe tại phiên $s$ ($n_{\text{ref}} = \max(|\mathcal{M}_s|, 2)$). Mọi ô không thiếu $x$ được xếp hạng so với $\mathcal{M}_s$:
+\begin{align}
+	\mathrm{lo}(x) & = \#\{\, v \in \mathcal{M}_s : v < x \,\}, \qquad
+	\mathrm{hi}(x) = \#\{\, v \in \mathcal{M}_s : v \le x \,\}, \label{eq:data-midrank}                                                                                                        \\
+	u(x)           & = \clip\!\left(\frac{\mathrm{lo}(x) + \mathrm{hi}(x)}{2\, n_{\text{ref}}},\ \frac{0{,}5}{n_{\text{ref}}},\ 1 - \frac{0{,}5}{n_{\text{ref}}}\right), \nonumber \\
+	z(x)           & = \Phi^{-1}\big(u(x)\big) = \sqrt{2}\,\erfinv\big(2u(x) - 1\big), \label{eq:data-rankgauss}
+\end{align}
+còn giá trị thiếu nhận $z = 0$ (trung vị). RankGauss kháng outlier tốt (đưa về thang $\pm 3{,}29$ khi $n = 1000$, Hình~\ref{fig:data-rankgauss}), gán cùng hạng cho các giá trị trùng và giữ tính append-stability do chỉ phụ thuộc $\mathcal{M}_s$. Ở trường hợp biên trước lần refresh đầu tiên của giai đoạn warmup (khi $|\mathcal{M}_s| < 2$), cận dưới $n_{\text{ref}} \ge 2$ gán $u = 0{,}25$ ($z \approx -0{,}674$) cho các ô không thiếu (và $z = 0$ cho mã ngoài universe có giá trị lớn hơn ở ngày chỉ có 1 thành viên); tác động của hằng số này lên 60 ngày đầu tập train được kiểm tra ở Mục~\ref{sec:exp-reliability}.
+
+\begin{figure}[htbp]\centering
+	\input{images/tikz/data_rankgauss}
+	\caption[Chuẩn hóa RankGauss theo midrank]{RankGauss theo midrank trên 8 giá trị lệch phải (outlier bằng 5): phân vị $u = (r + 0{,}5)/8$ cách đều, kéo outlier về $z \approx 1{,}53$ mà vẫn giữ nguyên thứ tự.}
+	\label{fig:data-rankgauss}
+\end{figure}
+
+\paragraph{Trạng thái thị trường 28 chiều.} Vì RankGauss xóa mặt bằng chung của thị trường theo ngày, vector trạng thái thị trường $q_t \in \mathbb{R}^{28}$ bổ sung lại ngữ cảnh vĩ mô từ 7 chuỗi cross-section tính trên giá trị thô của thành viên (Bảng~\ref{tab:app-market-state}, không tính kỳ burn-in). Mỗi chuỗi $S^{(k)}$ ($k = 1, \dots, 7$) được lấy trung bình trượt qua 4 cửa sổ $w \in \{1, 5, 20, 60\}$, dịch trễ 1 phiên và chuẩn hóa z-score\glossentry{z-score}{giá trị đã trừ trung bình và chia độ lệch chuẩn} mở rộng (tối thiểu 60 quan sát, trước đó gán 0):
+\begin{align}
+	\bar{S}^{(k,w)}_t & = \frac{1}{w} \sum_{d = t-w}^{t-1} S^{(k)}_d, \label{eq:data-mkt-roll}                                                     \\
+	q^{(k,w)}_t       & = \clip\!\left(\frac{\bar{S}^{(k,w)}_t - \mu^{(k,w)}_{<t}}{\sigma^{(k,w)}_{<t} + 10^{-8}},\ -5,\ 5\right), \label{eq:data-mkt-z}
+\end{align}
+với $\mu^{(k,w)}_{<t}, \sigma^{(k,w)}_{<t}$ là trung bình và độ lệch chuẩn mẫu trên toàn bộ các phiên trước $t$.
+
+\begin{table}[H]
+	\centering
+	\caption{7 chuỗi cross-section cấu thành trạng thái thị trường 28 chiều.}
+	\label{tab:app-market-state}
+	\small
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{@{}ll@{}}
+		\toprule
+		\textbf{Chuỗi} & \textbf{Định nghĩa trên các thành viên trong ngày (giá trị thô)} \\
+		\midrule
+		Market return & trung bình của lợi suất log ngày $\ell^c_s$ \\
+		Cross-sectional dispersion & độ lệch chuẩn tổng thể của lợi suất log ngày $\ell^c_s$ \\
+		Market breadth & tỷ lệ thành viên có lợi suất log ngày $\ell^c_s > 0$ \\
+		Market volatility & trung bình của volatility 20 phiên $\mathrm{std}_{20}(\ell)$ \\
+		Market volume ratio & trung bình của volume ratio $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$ \\
+		Market momentum & trung bình của momentum 20 phiên $P_s / P_{s-20} - 1$ \\
+		Market high--low range & trung bình của high--low range $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Dòng thời gian thông tin}\label{sec:data-timeline}
+
+Để ngăn look-ahead và tránh kết quả backtest lạc quan giả tạo~\cite{LopezdePrado2018}, toàn bộ pipeline từ lọc universe, tính feature tới xây dựng label và danh mục đều căn theo một mốc duy nhất tại ngày quyết định $t$: \emph{giá đóng cửa phiên $t-1$}. Mọi thông tin đầu vào phải kết thúc không muộn hơn đóng cửa phiên $t-1$, còn label là lợi suất bắt đầu tính từ sau mốc đóng cửa $t-1$.
+
+Theo quy ước này, input và label hoàn toàn tách biệt về thời gian (Hình~\ref{fig:data-timeline}). Hàng feature của phiên $s$ chỉ dùng dữ liệu tới đóng cửa phiên $s$, nên cửa sổ input $X_t$ của ngày $t$ gồm đúng 60 hàng $t-60, \dots, t-1$. Ở phía sau mốc $t-1$, label 1 ngày là lợi suất phiên $t$ (từ đóng cửa $t-1$ tới đóng cửa $t$), còn label 5 ngày gộp qua 5 phiên $t, \dots, t+4$. Bảng~\ref{tab:data-timeline} tổng hợp mốc dữ liệu hợp lệ của từng đại lượng (với các label và mẫu train chi tiết ở Mục~\ref{sec:data-labels}).
+
+\begin{figure}[H]\centering
+	\input{images/tikz/data_timeline}
+	\caption[Dòng thời gian thông tin tại ngày quyết định]{Dòng thời gian tại ngày quyết định $t$: toàn bộ input kết thúc tại đóng cửa $t-1$; label 1 ngày là lợi suất phiên $t$, label 5 ngày gộp qua các phiên $t,\dots,t+4$.}
+	\label{fig:data-timeline}
+\end{figure}
+
+\begin{table}[H]\centering\small
+	\caption{Mốc dữ liệu hợp lệ của từng đại lượng tại ngày quyết định $t$.}
+	\label{tab:data-timeline}
+	\renewcommand{\arraystretch}{1.26}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.4cm}@{}}
+		\toprule
+		\textbf{Đại lượng}                               & \textbf{Dữ liệu dùng đến thời điểm}                       & \textbf{Mục}                \\\midrule
+		Universe $\mathcal{S}_j$, lần refresh tại $t_j$  & các phiên trước $t_j$; giữ nguyên trong $[t_j, t_{j+1})$  & \ref{sec:data-universe}     \\
+		Feature thô của hàng $s$                         & giá đóng cửa phiên $s$                                    & \ref{sec:data-features}     \\
+		Lợi suất thị trường $r^{\text{mkt}}_s$           & lợi suất phiên $s$ của các mã là thành viên tại phiên $s$ & \ref{sec:data-features}     \\
+		Chuẩn hóa RankGauss của hàng $s$                 & giá trị phiên $s$ của các mã là thành viên tại phiên $s$  & \ref{sec:data-features}     \\
+		Trạng thái thị trường $q_t$                      & phiên $t-1$ (mọi chuỗi dịch trễ 1 phiên)                  & \ref{sec:data-features}     \\
+		Cửa sổ input $X_t$ và mask $m_t$                 & các hàng $t-60, \dots, t-1$                               & \ref{sec:data-labels}       \\
+		Label 1 ngày $y^{(1)}_{i,t}$                     & phiên $t$ (đóng cửa $t-1$ tới đóng cửa $t$)               & \ref{sec:data-labels}       \\
+		Label 5 ngày $R^{(5)}_{i,t}$                     & các phiên $t, \dots, t+4$                                 & \ref{sec:data-labels}       \\
+		Phân ngành SIC                                   & bản ghi có ngày hiệu lực $\le t$                          & \ref{sec:method-simulation} \\
+		Trọng số danh mục $w_t$                          & điểm tại $t$, lợi suất đến phiên $t-1$                    & \ref{sec:method-portfolio}  \\
+		Lợi suất danh mục ngày $t$                       & $\sum_i w_{i,t} R_{i,t}$                                  & \ref{sec:method-simulation} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Quy ước trên đặt trên 2 giả định thực thi: (1)~độ trễ vào lệnh bằng 0 (chấm điểm và vào lệnh ngay tại đóng cửa $t-1$, thay vì trễ 1 phiên sang đóng cửa $t$); và (2)~phân ngành SIC có hiệu lực ngay trong ngày thay đổi ($\le t$). Mục~\ref{sec:exp-reliability} sẽ đánh giá độ nhạy của kết quả thực nghiệm đối với cả 2 giả định này.
+
+% =====================================================================
+\section{Label và mẫu train}\label{sec:data-labels}
+
+Dựa trên mốc thời gian tại đóng cửa $t-1$ ở Mục~\ref{sec:data-timeline}, mục này xây dựng 2 label lợi suất thô (1 ngày và 5 ngày) cùng cấu trúc mẫu train và mask lọc dữ liệu cho mô hình xếp hạng.
+
+\paragraph{Hai label lợi suất thô.} Từ chuỗi lợi suất tổng~\eqref{eq:data-dlret}, đề tài sử dụng 2 mục tiêu dự báo thô đại diện cho chân trời ngắn hạn 1 phiên (\texttt{raw\_1d}) và trung hạn 5 phiên (\texttt{raw\_5d}). Label 1 ngày $y^{(1)}_{i,t}$ là lợi suất phiên $t$ (từ đóng cửa $t-1$ tới đóng cửa $t$), còn label 5 ngày $R^{(5)}_{i,t}$ gộp 5 phiên $t, \dots, t+4$ bằng số thực 64-bit:
+\begin{align}
+	y^{(1)}_{i,t} & =
+	\begin{cases}
+		R_{i,t},      & \text{nếu giá đóng cửa } t-1 \text{ tồn tại}, \\
+		\text{thiếu}, & \text{ngược lại},
+	\end{cases} \label{eq:data-y1} \\
+	R^{(5)}_{i,t} & = \prod_{k=0}^{4} \big(1 + y^{(1)}_{i,t+k}\big) - 1. \label{eq:data-y5}
+\end{align}
+Cả hai label đều bị đánh dấu thiếu nếu bất kỳ phiên thành phần nào bị thiếu (một phiên thiếu ở $d$ làm $R^{(5)}_{i,t}$ thiếu trên đoạn $t \in [d-4, d+1]$). Do lợi suất hủy niêm yết $R^{\text{dl}}$ đã gộp sẵn vào phiên cuối~\eqref{eq:data-dlret}, cả hai label chỉ phản ánh $R^{\text{dl}}$ ở các cửa sổ kết thúc đúng tại phiên cuối của cổ phiếu; mọi cửa sổ vượt quá ngày hủy niêm yết đều mang giá trị thiếu.
+
+\paragraph{Ngày quyết định, cửa sổ input và mask.} Một ngày $t$ được đưa vào tập mẫu khi $t \ge L = 60$ và universe tại $t$ có ít nhất một slot hợp lệ. Mỗi mẫu train tại ngày $t$ gồm tensor input $X_t \in \mathbb{R}^{K \times L \times F}$ ($K=1000, L=60, F=34$) trên đoạn $[t-60, t-1]$, vector trạng thái thị trường $q_t \in \mathbb{R}^{28}$, mask $m_t \in \{0,1\}^K$ và 2 label tương ứng. Một hàng của cửa sổ được tính là \emph{thiếu dữ liệu} nếu khuyết ít nhất 1 trong 34 feature thô. Mask $m_{i,t}$ bằng 1 khi slot $i$ chứa mã hợp lệ và cửa sổ $[t-60, t-1]$ có tối đa 2 hàng thiếu dữ liệu:
+\begin{equation}
+	m_{i,t} =
+	\begin{cases}
+		1, & \text{nếu slot } i \text{ chứa mã hợp lệ và } [t-60, t-1] \text{ có} \le 2 \text{ hàng thiếu dữ liệu}, \\
+		0, & \text{ngược lại}.
+	\end{cases}
+	\label{eq:data-mask}
+\end{equation}
+Slot có $m_{i,t}=0$ nhận input bằng 0 và bị loại khỏi attention, hàm loss và dự báo.
+
+\paragraph{Label thiếu khi train và khi inference.} Khi train, các slot có $m_{i,t}=1$ nhưng thiếu label vẫn đi qua forward pass để giữ nguyên cấu trúc cross-section, song bị loại khỏi hàm loss và phép tính \ac{IC} hạng (chỉ tính \ac{IC} nếu ngày $t$ có tối thiểu 20 mã có label hợp lệ). Khi inference, toàn bộ slot có $m_{i,t}=1$ đều được chấm điểm xếp hạng.
+
+\section*{Tóm tắt chương}
+
+Chương này hoàn thiện quy trình chuẩn bị dữ liệu cho mô hình xếp hạng cổ phiếu từ nguồn \ac{CRSP}/\ac{WRDS} giai đoạn 2000--2024. Danh sách tổng 2.931 mã Russell 1000 gắn khóa \ac{PERMNO} kèm lợi suất hủy niêm yết giúp loại bỏ survivorship bias, trước khi bộ lọc thanh khoản với buffer 100 mã và burn-in 300 phiên chọn ra universe 1.000 mã ổn định mỗi ngày (103 kỳ refresh, tỷ lệ đảo mã trung bình 3,28\%). Mỗi cổ phiếu được biểu diễn bằng 34 feature chuẩn hóa RankGauss (gồm beta và idiosyncratic volatility tính point-in-time) kết hợp trạng thái thị trường 28 chiều. Toàn bộ pipeline tuân theo mốc thời gian thống nhất tại đóng cửa $t-1$, cung cấp bộ input $(X_t, q_t, m_t)$ cùng 2 label lợi suất thô 1 ngày và 5 ngày ($y^{(1)}, R^{(5)}$) sẵn sàng cho Chương~\ref{ch:method}.

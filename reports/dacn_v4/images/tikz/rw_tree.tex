@@ -1,0 +1,141 @@
+\definecolor{rwInk}{HTML}{1E293B}
+\definecolor{rwMuted}{HTML}{475569}
+\definecolor{rwSlate}{HTML}{F1F5F9}
+\definecolor{rwBlue}{HTML}{DBEAFE}
+\definecolor{rwBlueLt}{HTML}{EFF6FF}
+\definecolor{rwGreen}{HTML}{DCFCE7}
+\definecolor{rwGreenLt}{HTML}{F0FDF4}
+\definecolor{rwPeach}{HTML}{FFEDD5}
+\definecolor{rwPeachLt}{HTML}{FFF7ED}
+\definecolor{rwCoral}{HTML}{FFE4E6}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>=Stealth,
+	font=\sffamily\footnotesize,
+	container/.style={draw=rwMuted, dashed, line width=0.75pt, rounded corners=5pt, fill=white},
+	ctitle/.style={font=\sffamily\bfseries\scriptsize, text=rwInk, fill=white, inner xsep=3.5pt, anchor=west},
+	root/.style={draw=rwInk, line width=0.95pt, rounded corners=3.5pt, fill=rwSlate, text width=11.0cm, align=center, inner sep=6pt, font=\sffamily\small\bfseries, text=rwInk},
+	pillar/.style={draw=rwInk, line width=0.8pt, rounded corners=2.5pt, text width=5.2cm, align=center, minimum height=0.88cm, inner sep=4pt, font=\sffamily\footnotesize\bfseries, text=rwInk},
+	branch_base/.style={draw=rwInk, rounded corners=2.5pt, text width=5.2cm, align=left, minimum height=1.88cm, inner sep=5pt, anchor=north, text=rwInk, font=\sffamily\footnotesize},
+	foundation/.style={branch_base, line width=0.65pt},
+	inherit/.style={branch_base, line width=1.35pt},
+	bench/.style={branch_base, line width=1.35pt, dashed},
+	topic/.style={draw=rwInk, line width=0.95pt, rounded corners=3.5pt, fill=rwCoral, text width=17.8cm, align=center, inner sep=6pt, font=\sffamily\footnotesize, text=rwInk},
+	arr/.style={->, draw=rwInk, line width=0.95pt, rounded corners=2pt}
+]
+
+% =========================================================================
+% ROOT NODE
+% =========================================================================
+\node[root] (root) at (0, 0.75) {
+	Hệ thống định lượng cổ phiếu theo cross-section
+};
+
+% =========================================================================
+% 3 DASHED PILLAR CONTAINERS (Titles left-aligned so center arrows never cross text)
+% =========================================================================
+\draw[container] (-9.30, -10.85) rectangle (-3.30, -0.45);
+\node[ctitle] at (-9.05, -0.45) {1. Dự báo \& Alpha};
+
+\draw[container] (-3.00, -10.85) rectangle (3.00, -0.45);
+\node[ctitle] at (-2.75, -0.45) {2. Danh mục \& Rủi ro};
+
+\draw[container] (3.30, -10.85) rectangle (9.30, -0.45);
+\node[ctitle] at (3.55, -0.45) {3. MLOps \& Dữ liệu};
+
+% =========================================================================
+% PILLAR HEADERS (Centered at x = -6.30, 0.00, 6.30; well clear of left-anchored ctitle)
+% =========================================================================
+\node[pillar, fill=rwBlue]  (p1) at (-6.30, -1.35) {Mô hình dự báo\\và tạo alpha};
+\node[pillar, fill=rwGreen] (p2) at (0.00,  -1.35) {Tối ưu danh mục\\và kiểm soát rủi ro};
+\node[pillar, fill=rwPeach] (p3) at (6.30,  -1.35) {MLOps tài chính\\và kiến trúc dữ liệu};
+
+% Route horizontal bar above container top edges (-0.45); enter pillars to the right of ctitle
+\draw[arr] (root.south) -- (0.00, 0.02) -| (-5.20, -0.45) -- (-5.20, -0.91);
+\draw[arr] (root.south) -- (0.00, 0.02) -| (1.25,  -0.45) -- (1.25,  -0.91);
+\draw[arr] (root.south) -- (0.00, 0.02) -| (7.45,  -0.45) -- (7.45,  -0.91);
+
+% =========================================================================
+% ROW 1 (y = -2.40)
+% =========================================================================
+\node[foundation, fill=rwBlueLt] (b11) at (-6.30, -2.40) {
+	\textbf{Nhân tố tuyến tính}\\[2pt]
+	{\scriptsize\color{rwMuted}Fama--MacBeth~\cite{FamaMacBeth1973}; Fama--French~\cite{FamaFrench1993,FamaFrench2015}; Jegadeesh--Titman~\cite{JegadeeshTitman1993}; Carhart~\cite{Carhart1997}}
+};
+
+\node[inherit, fill=rwGreenLt] (b21) at (0.00, -2.40) {
+	\textbf{Trung bình--phương sai \& co rút}\\[2pt]
+	{\scriptsize\color{rwMuted}Markowitz~\cite{Markowitz1952}; Michaud~\cite{Michaud1989}; DeMiguel và cộng sự~\cite{DeMiguel2009}; Ledoit--Wolf~\cite{LedoitWolf2003,LedoitWolf2004,LedoitWolf2017}}
+};
+
+\node[inherit, fill=rwPeachLt] (b31) at (6.30, -2.40) {
+	\textbf{Rò rỉ thời gian và overfitting}\\[2pt]
+	{\scriptsize\color{rwMuted}López de Prado~\cite{LopezdePrado2018}; Bailey và cộng sự~\cite{Bailey2014,Bailey2017}; Arnott--Harvey--Markowitz~\cite{Arnott2019}}
+};
+
+% =========================================================================
+% ROW 2 (y = -5.15)
+% =========================================================================
+\node[inherit, fill=rwBlueLt] (b12) at (-6.30, -5.15) {
+	\textbf{Học máy phi tuyến \& \mbox{learning-to-rank}}\\[2pt]
+	{\scriptsize\color{rwMuted}Gu--Kelly--Xiu~\cite{Gu2020}; Krauss--Do--Huck~\cite{Krauss2017}; Poh và cộng sự~\cite{Poh2021}}
+};
+
+\node[inherit, fill=rwGreenLt] (b22) at (0.00, -5.15) {
+	\textbf{Tối ưu lồi có chi phí}\\[2pt]
+	{\scriptsize\color{rwMuted}Gârleanu--Pedersen~\cite{GarleanuPedersen2013}; Boyd và cộng sự~\cite{Boyd2017}; CVXPY~\cite{DiamondBoyd2016}; OSQP~\cite{Stellato2020}}
+};
+
+\node[inherit, fill=rwPeachLt] (b32) at (6.30, -5.15) {
+	\textbf{Point-in-time, survivorship bias}\\[2pt]
+	{\scriptsize\color{rwMuted}Brown và cộng sự~\cite{Brown1992}; Elton--Gruber--Blake~\cite{Elton1996}; Shumway~\cite{Shumway1997}; Shumway--Warther~\cite{ShumwayWarther1999}}
+};
+
+% =========================================================================
+% ROW 3 (y = -8.15)
+% =========================================================================
+\node[inherit, fill=rwBlueLt] (b13) at (-6.30, -8.15) {
+	\textbf{Học sâu, SDF và attention}\\[2pt]
+	{\scriptsize\color{rwMuted}GAN-SDF~\cite{Chen2024}; \mbox{AlphaStock}~\cite{Wang2019}; \mbox{AlphaPortfolio}~\cite{Cong2021}; DTML~\cite{Yoo2021}; \mbox{MASTER}~\cite{Li2024MASTER}}
+};
+
+\node[bench, fill=rwGreenLt] (b23) at (0.00, -8.15) {
+	\textbf{Nối tín hiệu--trọng số \mbox{end-to-end}}\\[2pt]
+	{\scriptsize\color{rwMuted}Zhang--Zohren--Roberts~\cite{Zhang2020}; Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021}; Epstein và cộng sự~\cite{Epstein2025}}
+};
+
+\node[inherit, fill=rwPeachLt] (b33) at (6.30, -8.15) {
+	\textbf{Technical debt \& \mbox{reproducibility}}\\[2pt]
+	{\scriptsize\color{rwMuted}Sculley và cộng sự~\cite{Sculley2015}; Pimentel và cộng sự~\cite{Pimentel2019}; Qlib~\cite{Yang2020}}
+};
+
+% =========================================================================
+% VERTICAL FLOW ARROWS INSIDE PILLARS
+% =========================================================================
+\draw[arr] (p1.south) -- (b11.north);
+\draw[arr] (p2.south) -- (b21.north);
+\draw[arr] (p3.south) -- (b31.north);
+
+\draw[arr] (b11.south) -- (b12.north);
+\draw[arr] (b12.south) -- (b13.north);
+
+\draw[arr] (b21.south) -- (b22.north);
+\draw[arr] (b22.south) -- (b23.north);
+
+\draw[arr] (b31.south) -- (b32.north);
+\draw[arr] (b32.south) -- (b33.north);
+
+% =========================================================================
+% RESEARCH CONTRIBUTION NODE AT BOTTOM
+% =========================================================================
+\node[topic] (qam) at (0.00, -12.05) {
+	\textbf{Đề tài.}
+	Xếp hạng bằng LSTM có gating theo thị trường và Transformer theo cross-section, train bằng hàm loss Spearman dựa trên soft ranking; portfolio long--short tối ưu lồi có phạt turnover và rủi ro nhân tố PCA; pipeline point-in-time có purge, embargo và reproducibility (Chương~\ref{ch:method} và Chương~\ref{ch:system})
+};
+
+\draw[arr] (-6.30, -10.85) -- (-6.30, -11.42);
+\draw[arr] (0.00,  -10.85) -- (0.00,  -11.42);
+\draw[arr] (6.30,  -10.85) -- (6.30,  -11.42);
+
+\end{tikzpicture}%
+}

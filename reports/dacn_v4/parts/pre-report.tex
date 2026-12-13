@@ -1,0 +1,65 @@
+\pagenumbering{Roman}
+\fancyfoot[C]{
+	\ttfamily
+	\thepage
+}
+
+\frontchapter{Lời cam đoan}
+Nhóm sinh viên gồm Doãn Phương Hùng Cường, Nguyễn Thiên Hào và Phạm Quang Hiếu cam đoan đồ án chuyên ngành với tiêu đề ``\reporttitle'' là công trình của Nhóm. Đồ án được thực hiện dưới sự hướng dẫn của TS.~Phạm An Vinh và TS.~Nguyễn An Khương.
+
+Nhóm cam đoan năm nội dung sau về tính liêm chính học thuật:
+
+\begin{itemize}[topsep=0pt, itemsep=0pt, parsep=0pt]
+	\item \textbf{Tính nguyên gốc và ghi nhận nguồn:} mọi phương pháp, thuật toán, nguồn dữ liệu và tài liệu không do Nhóm xây dựng đều có trích dẫn trong danh mục tài liệu tham khảo.
+	\item \textbf{Quyền sở hữu mã nguồn:} mã nguồn của hệ thống do Nhóm thiết kế và phát triển. Các thư viện bên thứ ba và nền tảng mã nguồn mở được trích dẫn và sử dụng theo giấy phép tương ứng.
+	\item \textbf{Sử dụng công cụ trí tuệ nhân tạo:} Nhóm sử dụng công cụ trí tuệ nhân tạo để hỗ trợ soạn thảo văn bản, rà soát chính tả và gợi ý cách trình bày. Nhóm kiểm tra, chỉnh sửa và chịu trách nhiệm về toàn bộ nội dung do công cụ gợi ý; các quyết định về phương pháp, thực nghiệm và kết luận do Nhóm đưa ra.
+	\item \textbf{Tính trung thực của dữ liệu:} mọi thí nghiệm, chỉ số và kết quả trong báo cáo phản ánh đúng kết quả chạy thực tế, không bịa đặt, sửa đổi hay che giấu dữ liệu.
+	\item \textbf{Tính độc lập của công trình:} nội dung báo cáo chưa được công bố hoặc nộp để xét cấp văn bằng tại Trường hay cơ sở đào tạo khác.
+\end{itemize}
+Nếu phát hiện gian lận, Nhóm chịu hoàn toàn trách nhiệm trước Khoa và Nhà trường.
+
+\begin{flushright}
+	\textit{Thành phố Hồ Chí Minh, tháng 12 năm 2026}
+\end{flushright}
+
+\vspace{3cm}
+
+\noindent
+\begin{minipage}{0.35\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Doãn Phương Hùng Cường}
+\end{minipage}
+\hfill
+\begin{minipage}{0.3\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Nguyễn Thiên Hào}
+\end{minipage}
+\hfill
+\begin{minipage}{0.3\textwidth}
+	\centering
+	\hrulefill \\
+	\vspace{0.2cm}
+	\textbf{Phạm Quang Hiếu}
+\end{minipage}
+\clearpage
+
+\newpage
+\frontchapter{Lời cảm ơn}
+\todo{Lời cảm ơn}
+
+\newpage
+\frontchapter{Tóm tắt}
+Đề tài xây dựng hệ thống xếp hạng cổ phiếu Mỹ theo \eng{cross-section} bằng học sâu và dùng thứ hạng để xây dựng danh mục \eng{long--short}. Hệ thống được thiết kế theo nguyên tắc \eng{point-in-time}, theo đó đại lượng tại ngày quyết định chỉ được phép dùng dữ liệu đã có trước ngày đó. Dữ liệu gồm giá ngày giai đoạn 2000--2024 của mọi cổ phiếu từng thuộc chỉ số Russell 1000 từ CRSP qua WRDS, kể cả các mã đã hủy niêm yết. Mỗi ngày, hệ thống chấm điểm tối đa 1000 mã thanh khoản nhất dựa trên cửa sổ 60 phiên của 34 đặc trưng giá--khối lượng và vector trạng thái thị trường 28 chiều.
+
+Mô hình xếp hạng gồm cổng đặc trưng theo trạng thái thị trường, LSTM với \eng{attention pooling} trên từng mã và Transformer theo \eng{cross-section} không dùng \eng{positional encoding}. Mô hình được huấn luyện bằng hàm \eng{loss} Spearman dựa trên \eng{soft ranking}. Ba mô hình dự báo ba nhãn lợi suất: thô 1 ngày, chia rủi ro 1 ngày và chia rủi ro 5 ngày. Các mô hình được kiểm chứng bằng \eng{walk-forward} mở rộng 14 \eng{fold} có \eng{purge} và \eng{embargo}, với giai đoạn kiểm tra 2010--2024. Tầng danh mục gồm 24 danh mục cơ sở, tầng \eng{cost-resilient} và tầng tối ưu trên mô hình rủi ro nhân tố \ac{PCA}. Tầng \eng{cost-resilient} làm mượt tín hiệu rồi tối ưu có phạt L1 giải bằng \ac{ADMM}. Bộ mô phỏng tính phí giao dịch, phí vay bán khống, chi phí vốn và tác động giá.
+
+Tín hiệu của ba mô hình nhất quán về dấu trên 14 \eng{fold} kiểm tra: \ac{IC} theo hạng của từng \eng{fold} dương ở lần lượt 14/14, 14/14 và 13/14 \eng{fold} với nhãn thô 1 ngày, chia rủi ro 1 ngày và chia rủi ro 5 ngày. \ac{IC} trung bình của ba nhãn tương ứng đạt 0{,}0285, 0{,}0264 và 0{,}0257. Trên giai đoạn \eng{out-of-sample} 2011--2024 với quy mô vốn 20 triệu USD, tổ hợp đồng tỷ trọng của 24 danh mục cơ sở đạt Sharpe ròng 0{,}321 ở mức phí 5~\ac{bps}. Ở cùng mức phí, tổ hợp \ac{ERC} bốn bậc của tầng tối ưu rủi ro nhân tố đạt Sharpe ròng cao nhất, 1{,}689, là lựa chọn sau trong nhóm có hằng số chọn trên giai đoạn kiểm tra.
+
+Toàn bộ quy trình được hiện thực thành một hệ thống \ac{MLOps} có cấu hình thí nghiệm riêng và 520 kiểm thử tự động trên dữ liệu tổng hợp. Bộ kiểm thử gồm kiểm thử \eng{look-ahead} và kiểm chứng trùng khớp từng bit trên \ac{CPU} với cài đặt tham chiếu của nhóm. Báo cáo tách cấu hình định trước khỏi cấu hình có hằng số chọn trên giai đoạn kiểm tra, và cố định trước khung đánh giá gồm \eng{baseline} cùng các kiểm định độ tin cậy.
+
+\vspace{0.5em}
+\noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.

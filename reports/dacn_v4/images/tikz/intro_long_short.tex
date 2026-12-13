@@ -1,0 +1,27 @@
+% Minh họa long–short theo thứ hạng. Không phân biệt bằng màu hay độ đậm nhạt (in trắng đen):
+% nhóm mua = gạch chéo, nhóm bán khống = lưới chéo, các mã ở giữa = nền trắng.
+\begin{tikzpicture}[>=Stealth,font=\small]
+	% 20 mã xếp theo điểm dự báo giảm dần; mỗi nhóm 2 mã, tức 10%.
+	\foreach \i in {1,...,20}{
+			\pgfmathsetmacro{\x}{(\i-1)*0.6}
+			\pgfmathsetmacro{\h}{2.6-(\i-1)*0.1}
+			\ifnum\i<3
+				\draw[pattern=north east lines] (\x,0) rectangle ++(0.42,\h);
+			\else\ifnum\i>18
+					\draw[pattern=crosshatch] (\x,0) rectangle ++(0.42,\h);
+				\else
+					\draw[fill=white] (\x,0) rectangle ++(0.42,\h);
+				\fi\fi
+		}
+	\draw (-0.1,0) -- (11.92,0);
+	% Trục thứ hạng phía trên
+	\draw[->] (0,2.95) -- (11.82,2.95);
+	\node[above] at (5.91,2.95) {Xếp hạng theo điểm dự báo, từ cao xuống thấp};
+	% Ngoặc và nhãn ba nhóm phía dưới
+	\draw (0,-0.15) -- (0,-0.3) -- (1.02,-0.3) -- (1.02,-0.15);
+	\draw (1.2,-0.15) -- (1.2,-0.3) -- (10.62,-0.3) -- (10.62,-0.15);
+	\draw (10.8,-0.15) -- (10.8,-0.3) -- (11.82,-0.3) -- (11.82,-0.15);
+	\node[below,align=center] at (0.51,-0.3) {\textbf{Nhóm mua}\\(\eng{long})};
+	\node[below,align=center] at (5.91,-0.3) {Không nắm giữ};
+	\node[below,align=center] at (11.31,-0.3) {\textbf{Nhóm bán khống}\\(\eng{short})};
+\end{tikzpicture}

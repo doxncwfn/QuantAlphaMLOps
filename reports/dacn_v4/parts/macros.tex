@@ -1,0 +1,53 @@
+% Custom math operators and macros migrated from dacn_v2
+\usepackage{bm}
+\DeclareMathOperator{\Corr}{Corr}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\erfinv}{erfinv}
+\DeclareMathOperator{\med}{med}
+\DeclareMathOperator{\MAD}{MAD}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\GELU}{GELU}
+\DeclareMathOperator{\LN}{LN}
+\DeclareMathOperator{\SMA}{SMA}
+\DeclareMathOperator{\topk}{top}
+
+\newtheorem{proposition}{Mệnh đề}[part]
+
+\definecolor{tbdorange}{RGB}{230,120,0}
+\newcommand{\eng}[1]{\textit{#1}}
+\DeclareRobustCommand{\tbd}{\textcolor{tbdorange}{\textbf{---}}}
+\DeclareRobustCommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\figplaceholder}[2]{%
+	\fbox{\parbox[c][#1][c]{0.9\linewidth}{\centering #2}}}
+\newcommand{\glossentry}[2]{\typeout{GLOSSENTRY: \detokenize{#1}}}
+
+\newcommand{\frontchapter}[1]{%
+	\part*{#1}%
+	\addcontentsline{toc}{part}{#1}}
+
+\graphicspath{{images/}}
+\usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta,fit,backgrounds,patterns}
+\tikzset{every picture/.style={font=\small}}
+
+% Chapter semantics on top of the article class: \part acts as a chapter.
+% Sections, figures, tables and equations are numbered per chapter (1.1, 2.3),
+% as the advisor's formatting rules require.
+\AtBeginDocument{%
+	\renewcommand{\partname}{Chương}%
+	\renewcommand{\thepart}{\arabic{part}}%
+	\counterwithin{section}{part}%
+	\counterwithout{equation}{section}\counterwithin{equation}{part}%
+	\counterwithout{figure}{section}\counterwithin{figure}{part}%
+	\counterwithout{table}{section}\counterwithin{table}{part}%
+}
+% The class defines an English "Definition"; print "Định nghĩa n.m" instead.
+\theoremstyle{plain}
+\newtheorem{dinhnghia}{Định nghĩa}[part]
+\renewenvironment{definition}{\begin{dinhnghia}}{\end{dinhnghia}}
+% Bold section numbers such as "B.1" are wider than article's 1.5em TOC box.
+\makeatletter
+\patchcmd{\l@section}{\setlength\@tempdima{1.5em}}{\setlength\@tempdima{2.3em}}{}{\typeout{WARNING: l@section patch failed}}
+\makeatother

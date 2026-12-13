@@ -1,0 +1,13 @@
+\begin{tikzpicture}[font=\small,>=Stealth,
+			blk/.style={draw,minimum height=0.82cm,anchor=west,inner sep=2pt}]
+		\node[blk,fill=red!25,minimum width=4.8cm] (tr) at (0,0) {Train};
+		\node[blk,fill=gray!20,minimum width=0.75cm] (p1) at (tr.east) {$P$};
+		\node[blk,fill=blue!20,minimum width=3.1cm] (va) at (p1.east) {Validation ($N_{\text{val}}$)};
+		\node[blk,fill=gray!20,minimum width=0.75cm] (p2) at (va.east) {$P$};
+		\node[blk,fill=gray!40,minimum width=0.95cm] (em) at (p2.east) {$E$};
+		\node[blk,fill=green!25,minimum width=2.2cm] (te) at (em.east) {Test};
+		\draw[->] (-0.2,-1.05) -- (13.1,-1.05) node[right] {$t$};
+		\node[below,font=\small] at (te.south west) {$p_k$};
+		\node[above=0.2cm,font=\small,align=center] at (p1.north) {purge};
+		\node[above=0.2cm,font=\small,align=center] at ($(p2.north)!0.5!(em.north)$) {purge + embargo};
+	\end{tikzpicture}

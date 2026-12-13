@@ -1,0 +1,222 @@
+% Chương 3. Công trình liên quan
+% Số liệu của các công trình khác lấy từ Thesis/related_work.md;
+% ô "—" trong bảng là thông tin nguồn gốc không báo cáo.
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Công trình liên quan
+}
+\part{Công trình liên quan}\label{ch:related}
+
+Chương này đặt đề tài vào ba dòng nghiên cứu: xếp hạng cổ phiếu theo cross-section, xây dựng danh mục chịu chi phí giao dịch và hạ tầng dữ liệu cho học máy tài chính. Mục~\ref{sec:rw-overview} hệ thống hóa tài liệu thành ba trụ, mỗi trụ gồm ba nhánh. Các mục~\ref{sec:rw-alpha}--\ref{sec:rw-mlops} kể lại quá trình phát triển của từng trụ, kèm bảng so sánh và khoảng trống nghiên cứu mà trụ để lại. Cuối cùng, mục~\ref{sec:rw-foundations} lập luận chọn bốn công trình nền mà phương pháp ở Chương~\ref{ch:method} kế thừa trực tiếp, rồi phân tích từng công trình.
+
+% ======================================================================
+\section{Tổng quan}\label{sec:rw-overview}
+
+Bài toán dự báo lợi suất cổ phiếu theo cross-section đã phát triển qua ba giai đoạn, mỗi giai đoạn khắc phục một hạn chế của giai đoạn trước. Giai đoạn đầu dùng một số ít nhân tố tuyến tính. Fama và MacBeth~\cite{FamaMacBeth1973} đề xuất hồi quy cross-section hai bước, Fama và French xây dựng mô hình ba nhân tố rồi năm nhân tố~\cite{FamaFrench1993,FamaFrench2015}, còn Jegadeesh và Titman~\cite{JegadeeshTitman1993} cùng Carhart~\cite{Carhart1997} bổ sung nhân tố động lượng. Các mô hình này dễ diễn giải nhưng chỉ kết hợp tuyến tính một số ít biến. Giai đoạn thứ hai dùng học máy phi tuyến để khai thác hàng trăm biến cùng tương tác giữa chúng, tiêu biểu là Gu, Kelly và Xiu~\cite{Gu2020} trên toàn bộ \ac{CRSP} và Krauss, Do và Huck~\cite{Krauss2017} trên S\&P~500. Tuy nhiên, các mô hình này tối ưu sai số dự báo của từng mã, trong khi danh mục long--short chỉ dùng thứ tự giữa các mã. Giai đoạn gần đây khắc phục điều này theo hai hướng: dùng hàm mục tiêu xếp hạng~\cite{Poh2021}, và dùng cơ chế attention để mô hình hóa quan hệ giữa các cổ phiếu~\cite{Wang2019,Cong2021,Li2024MASTER}.
+
+Song song với dòng dự báo, hai dòng nghiên cứu khác giải quyết những vấn đề nảy sinh khi đưa tín hiệu vào thực tế. Dòng thứ nhất là xây dựng danh mục. Xuất phát từ khung trung bình--phương sai của Markowitz~\cite{Markowitz1952}, các nghiên cứu trước hết giảm sai số ước lượng bằng co rút (shrinkage) hiệp phương sai~\cite{LedoitWolf2004}. Các nghiên cứu sau đó đưa chi phí giao dịch vào bài toán tối ưu~\cite{GarleanuPedersen2013,Boyd2017}, rồi nối trực tiếp tín hiệu với trọng số bằng các mô hình end-to-end~\cite{Zhang2020,GuijarroOrdonez2021}. Dòng thứ hai là hạ tầng dữ liệu và kiểm chứng. Dòng này nghiên cứu survivorship bias và lợi suất hủy niêm yết (delisting)~\cite{Elton1996,Shumway1997}, rò rỉ theo thời gian và overfitting trong backtest~\cite{LopezdePrado2018,Bailey2014}, cùng nợ kỹ thuật của hệ thống học máy~\cite{Sculley2015}. Đề tài nằm ở giao của ba dòng này, vì lợi suất ròng sau chi phí phụ thuộc đồng thời vào chất lượng tín hiệu, cách xây dựng danh mục và độ tin cậy của dữ liệu.
+
+Chương này tổ chức tài liệu theo ba trụ ứng với ba dòng nghiên cứu trên (Hình~\ref{fig:rw-tree}). Ba trụ lần lượt là mô hình dự báo và tạo alpha (mục~\ref{sec:rw-alpha}), tối ưu danh mục và kiểm soát rủi ro (mục~\ref{sec:rw-portfolio}), và \ac{MLOps} tài chính cùng kiến trúc dữ liệu (mục~\ref{sec:rw-mlops}). Trong mỗi trụ, các nhánh được sắp theo trình tự phát triển, và mỗi nhánh khắc phục một hạn chế của nhánh trước.
+\glossentry{attention}{Cơ chế chú ý: tổng hợp thông tin từ nhiều phần tử theo trọng số học được.}
+\glossentry{shrinkage}{Co rút: kéo ước lượng mẫu về một mục tiêu có cấu trúc để giảm sai số ước lượng.}
+\glossentry{delisting}{Hủy niêm yết: mã chứng khoán bị rút khỏi sàn giao dịch.}
+\glossentry{end-to-end}{Cách học một mô hình duy nhất từ dữ liệu input tới quyết định cuối cùng, thay cho chuỗi các bước tối ưu tách rời.}
+
+\begin{figure}[!t]
+	\centering
+	\setstretch{1.0}
+	\input{images/tikz/rw_tree}
+	\caption[Cây nghiên cứu theo ba trụ]{Cây nghiên cứu theo ba trụ. Viền đậm: nhánh đề tài kế thừa trực tiếp; viền đậm nét đứt: nhánh đồng thời cung cấp mốc so sánh cho tầng danh mục; viền mảnh: nền tảng khái niệm.}
+	\label{fig:rw-tree}
+\end{figure}
+
+Các công trình thực nghiệm được đối chiếu theo bốn chiều, mỗi chiều ứng với một nguồn sai lệch khi so sánh kết quả. Thời gian và universe quyết định market regime mà kết quả phản ánh. Chi phí giao dịch, tính bằng điểm cơ bản (\ac{bps}), là yếu tố bắt buộc vì một chiến lược có thể mất hơn 70\% tỷ số Sharpe gộp (gross) khi tính phí~\cite{GuijarroOrdonez2021}. Survivorship bias cũng cần kiểm soát vì việc loại bỏ các quỹ đã giải thể làm lợi suất năm hóa tăng giả tạo khoảng 0,9 điểm phần trăm~\cite{Elton1996}. Chiều cuối cùng là các evaluation metrics chính; các công trình thuần lý thuyết hoặc kỹ thuật phần mềm chỉ được thảo luận trong văn bản.
+\glossentry{market regime}{Trạng thái chung của thị trường trong một giai đoạn (tăng, giảm, biến động cao…), dịch là market regime.}
+\glossentry{gross / net}{Gộp (trước chi phí giao dịch) / ròng (sau chi phí giao dịch).}
+
+% ======================================================================
+\section{Mô hình dự báo và tạo alpha}\label{sec:rw-alpha}
+
+Trụ dự báo phát triển theo hai trục song song: kiến trúc mô hình, quyết định năng lực biểu diễn, và hàm mục tiêu, quyết định độ khớp với cách danh mục dùng dự báo. Trục kiến trúc đi từ vài nhân tố tuyến tính tới các kiến trúc học sâu mô hình hóa tương tác giữa các cổ phiếu. Trục hàm mục tiêu chuyển từ sai số dự báo từng điểm sang thứ tự tương đối giữa các mã, vốn là thứ một danh mục long--short thực sự sử dụng. Mỗi nhánh dưới đây tiến thêm trên một trục và để lại một hạn chế cho nhánh sau. Hạn chế cuối cùng là hai trục chưa gặp nhau trong một đánh giá đủ rộng trên thị trường Mỹ, và đó là khoảng trống của trụ. Bảng~\ref{tab:rw-alpha} tóm tắt số liệu của từng công trình và khác biệt của chúng với đề tài.
+
+Nhánh nhân tố tuyến tính đặt nền cho cả trụ, vì nó xác lập ngôn ngữ nhân tố mà các nhánh sau dùng làm feature, baseline hoặc đối tượng trung hòa. Công cụ khởi đầu của nhánh là hồi quy cross-section hai bước do Fama và MacBeth~\cite{FamaMacBeth1973} đề xuất trên dữ liệu \ac{CRSP}. Fama và French sau đó mở rộng tập nhân tố. Mô hình ba nhân tố gồm phần bù thị trường, quy mô (SMB) và giá trị (HML)~\cite{FamaFrench1993}, còn mô hình năm nhân tố bổ sung nhân tố lợi nhuận (RMW) và đầu tư (CMA)~\cite{FamaFrench2015}. Nhân tố động lượng đến từ một mạch song song. Jegadeesh và Titman~\cite{JegadeeshTitman1993} ghi nhận hiệu ứng động lượng theo cross-section và là một trong số ít công trình kinh điển kiểm tra chi phí. Carhart~\cite{Carhart1997} đưa nhân tố động lượng một năm vào khung ba nhân tố để giải thích tính dai dẳng hiệu quả của quỹ tương hỗ. Tuy nhiên, dạng tuyến tính ít chiều không biểu diễn được tương tác phi tuyến giữa các biến. Đơn vị đánh giá của nhánh cũng là danh mục nhân tố tháng chứ không phải điểm xếp hạng từng mã. Nhánh tiếp theo nhắm vào hạn chế thứ nhất trong hai hạn chế này.
+
+Nhánh học máy phi tuyến khắc phục hạn chế đó trên trục kiến trúc, nhưng làm lộ ra độ lệch giữa hàm mục tiêu với cách dùng dự báo. Gu, Kelly và Xiu~\cite{Gu2020} cho thấy mạng nơ-ron vượt các mô hình tuyến tính trên toàn bộ \ac{CRSP} (mục~\ref{sec:rw-gu2020}), song danh mục long--short của mạng có turnover 110--146\%/tháng. Krauss, Do và Huck~\cite{Krauss2017} đặt bài toán ở dạng phân loại. Mạng nơ-ron sâu và các mô hình cây dự báo khả năng một mã S\&P~500 vượt trung vị cross-section của ngày kế tiếp. Danh mục mua 10 mã và bán khống 10 mã vẫn có lãi sau phí nhưng có \ac{MDD} lên tới 74--95\%. Cả hai công trình đều tối ưu sai số hồi quy hoặc label phân loại của từng mã, trong khi danh mục chỉ dùng thứ tự giữa các mã. Riêng phân loại nhị phân còn bỏ qua thứ tự toàn cục giữa các mã. Poh và cộng sự~\cite{Poh2021} xử lý đúng độ lệch này bằng cách thay ``hồi quy rồi xếp hạng'' bằng các hàm loss learning-to-rank (mục~\ref{sec:rw-poh2021}). Trên cùng dữ liệu NYSE, việc đổi hàm mục tiêu nâng tỷ số Sharpe khoảng 8 lần, từ 0,270 của hồi quy từng điểm lên 2,160 của LambdaMART. Tuy nhiên, kết quả này mới được đánh giá ở tần suất tháng, với 0~bps chi phí và trên feature thủ công. Công trình vì thế chưa cho biết lợi thế của hàm mục tiêu xếp hạng còn giữ được hay không ở tần suất ngày, khi tính chi phí và khi feature do mạng tự học.
+
+Nhánh học sâu tiếp tục mở rộng năng lực biểu diễn, từ tương tác giữa các biến sang quan hệ giữa các tài sản và trạng thái chung của thị trường. Hướng thứ nhất mô hình hóa trực tiếp \ac{SDF} theo điều kiện không chênh lệch giá. Chen, Pelger và Zhu~\cite{Chen2024} ước lượng SDF có điều kiện bằng mạng đối kháng sinh (GAN), trong đó một mạng LSTM rút hidden state từ 178 chuỗi vĩ mô. Hướng thứ hai dùng cơ chế chú ý để điểm của mỗi mã phụ thuộc vào ngữ cảnh của các mã khác. Các công trình theo hướng này gắn cùng ý tưởng đó với những kiến trúc và hàm mục tiêu khác nhau. AlphaStock~\cite{Wang2019} kết hợp LSTM với chú ý giữa các tài sản và tối ưu phần thưởng theo tỷ số Sharpe bằng học tăng cường. AlphaPortfolio~\cite{Cong2021} thay LSTM bằng encoder Transformer và có kiểm tra độ nhạy với chi phí. DTML~\cite{Yoo2021} áp dụng self-attention theo trục dữ liệu, nhưng train bằng hàm loss entropy chéo để phân loại chiều biến động giá. MASTER~\cite{Li2024MASTER} kết hợp chú ý giữa các mã với một cổng feature theo trạng thái thị trường (mục~\ref{sec:rw-master}). Trên CSI300, mô hình đạt \ac{IC} 0,064 và tỷ số thông tin (information ratio) 2,1, nhưng kết quả chỉ dựa trên 28 tháng kiểm tra và không báo cáo chi phí. Nhánh học sâu vì thế tiến xa trên trục kiến trúc, nhưng ít khi đi cùng hàm loss xếp hạng của nhánh trước.
+\glossentry{information ratio}{Tỷ số thông tin: lợi suất vượt trội chia cho độ lệch chuẩn của nó.}
+
+Khoảng trống của trụ dự báo nằm ở phần giao chưa được kiểm chứng giữa hai trục phát triển. Trên trục hàm mục tiêu, các mô hình hồi quy hoặc phân loại từng mã tối ưu sai số dự báo thay vì thứ tự, và danh mục của chúng có turnover hoặc drawdown lớn~\cite{Gu2020,Krauss2017}. Hướng learning-to-rank~\cite{Poh2021} khắc phục sự lệch pha này, nhưng mới được đánh giá ở tần suất tháng, không có chi phí và trên feature thủ công. Trên trục kiến trúc, các mô hình Transformer theo cross-section hiếm khi kết hợp hàm loss xếp hạng với điều kiện hóa theo market regime. DTML~\cite{Yoo2021} dùng entropy chéo, còn MASTER~\cite{Li2024MASTER} có cổng theo thị trường nhưng mới được kiểm tra trên thị trường Trung Quốc và không tính chi phí. Trong các công trình đã khảo sát, chưa có công trình nào đánh giá một mô hình xếp hạng có cơ chế gating theo thị trường trên khoảng 1000 cổ phiếu Mỹ qua nhiều năm walk-forward. Chương~\ref{ch:method} trình bày cách phương pháp đề xuất giải quyết khoảng trống này.
+
+{\footnotesize
+	\setstretch{1.0}
+	\setlength{\tabcolsep}{2.5pt}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
+			>{\raggedright\arraybackslash}p{3cm}
+			>{\raggedright\arraybackslash}p{1.6cm}
+			>{\raggedright\arraybackslash}p{2.2cm}
+			>{\raggedright\arraybackslash}p{3.8cm}
+			>{\raggedright\arraybackslash}p{2.7cm}@{}}
+		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình mô hình dự báo và tạo alpha}\label{tab:rw-alpha} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endfirsthead
+		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-alpha} (tiếp theo)}} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endhead
+		\bottomrule
+		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; VW/EW: gia quyền theo vốn hóa/bằng nhau; ``---'': nguồn gốc không báo cáo.} \\
+		\endlastfoot
+		\bottomrule
+		\endfoot
+		Fama--MacBeth~\cite{FamaMacBeth1973} & 01/1926--06/1968; cổ phiếu NYSE (CRSP) & --- & Tệp CRSP NYSE không survivorship bias & Thống kê $t$ của hệ số cross-section, $R^2$ & Xếp hạng phi tuyến theo ngày thay cho hồi quy tuyến tính \\
+		Fama--French~\cite{FamaFrench1993} & 07/1963--12/1991 (342 tháng); NYSE, AMEX, NASDAQ & --- & Gồm mã hủy niêm yết của CRSP; loại mã chưa đủ 2 năm trên Compustat & $R^2$ chuỗi thời gian 0,83--0,97 trên 25 danh mục; kiểm định GRS & Feature học từ chuỗi giá--khối lượng thay cho nhân tố định sẵn \\
+		Jegadeesh--Titman~\cite{JegadeeshTitman1993} & 1962--1989 (đánh giá 1965--1989); NYSE, AMEX & 50~bps một chiều & Dữ liệu CRSP lịch sử, gồm mã hủy niêm yết & Chiến lược 6/6 tháng: 12,01\%/năm gộp; $\approx$9,29\%/năm ròng & Động lượng chỉ là một trong 34 feature input \\
+		Carhart~\cite{Carhart1997} & 01/1962--12/1993; quỹ tương hỗ Mỹ & $\approx$95~bps hai chiều trên 100\% turnover (ước lượng) & Dữ liệu quỹ gồm cả quỹ đã đóng hoặc sáp nhập & Alpha bốn nhân tố, thống kê $t$, $R^2$ & Xếp hạng cổ phiếu thay cho đánh giá quỹ \\
+		Fama--French~\cite{FamaFrench2015} & 07/1963--12/2013 (606 tháng); CRSP/Compustat & --- & Lợi suất hủy niêm yết của CRSP; độ trễ số liệu kế toán & Kiểm định GRS, trung bình $|\alpha|$ & Chỉ dùng giá và khối lượng, không dùng số liệu kế toán \\
+		Gu--Kelly--Xiu~\cite{Gu2020} & 03/1957--12/2016 (out-of-sample 1987--2016); $\approx$30.000 mã CRSP & Báo cáo ở mức gộp & Toàn bộ CRSP, điều chỉnh lợi suất hủy niêm yết & $R^2_{\text{OOS}}$ 0,40\% (NN3); Sharpe long--short 1,35 VW (NN4) / 2,45 EW; MDD 41,1\% VW, 14,7\% EW; turnover 110--146\%/tháng & Tần suất ngày, khoảng 1000 mã; loss xếp hạng; chi phí trong tầng danh mục \\
+		Krauss--Do--Huck~\cite{Krauss2017} & 12/1992--10/2015; thành phần S\&P~500 & 5~bps mỗi nửa vòng & Tái dựng danh sách thành phần lịch sử & Gộp $>$0,45\%/ngày; Sharpe gộp $\approx$5,12; còn lãi sau phí; MDD $\approx$74\%--95\% & Xếp hạng toàn bộ cross-section thay cho phân loại nhị phân \\
+		Poh và cộng sự~\cite{Poh2021} & 1980--2019; NYSE (mã cổ phần 10, 11; giá $>$1 USD) & 0~bps & Lọc động hằng tháng trên CRSP & LambdaMART: Sharpe 2,160, lợi suất 35,9\%, MDD 23,1\%; ListNet 1,970; MLP 0,270 (MDD 64,1\%) & Loss Spearman khả vi; tần suất ngày; có chi phí \\
+		Chen--Pelger--Zhu~\cite{Chen2024} & 01/1967--12/2016 (out-of-sample 1992--2016); CRSP và 178 chuỗi vĩ mô & --- & Toàn bộ CRSP, có xử lý hủy niêm yết & Sharpe tháng 0,75 ($\approx$2,60 năm hóa); phương sai giải thích 8\%; $R^2$ cross-section 23\% & Xếp hạng trực tiếp thay cho ước lượng SDF; trạng thái thị trường từ giá--khối lượng \\
+		Alpha\-Stock~\cite{Wang2019} & Mỹ 1970--2016 (kiểm tra 1990--2016); Trung Quốc 06/2005--12/2018 (kiểm tra 2012--2018) & 10~bps mỗi kỳ & Rổ cổ phiếu lịch sử theo sàn và chỉ số & Mỹ: lợi suất 14,3\%, Sharpe 2,132, MDD 2,7\%; Trung Quốc: 12,5\%, 1,220, 13,5\% & Loss xếp hạng có giám sát thay cho học tăng cường \\
+		Alpha\-Portfolio~\cite{Cong2021} & Đến 2016; CRSP/Compustat, loại cổ phiếu siêu nhỏ & Độ nhạy 1--100~bps & Lọc theo lịch sử niêm yết tối thiểu & Sharpe out-of-sample $>$2,0; alpha $>$13\%/năm & Chi phí là phạt L1 trong tầng tối ưu danh mục \\
+		DTML~\cite{Yoo2021} & KDD17 (2007--2017), ACL18 (2014--2015) và 4 tập khác & --- & Rổ chỉ số cố định & Độ chính xác, hệ số Matthews; lợi suất mô phỏng tới 44,4\%/năm & Loss xếp hạng thay cho entropy chéo; universe point-in-time \\
+		MASTER~\cite{Li2024MASTER} & 2008--2022 (kiểm tra 09/2020--12/2022); CSI300, CSI800 & --- & --- & CSI300: IC 0,064, Rank\,IC 0,074, lợi suất vượt trội 25\%, tỷ số thông tin 2,1; CSI800: 0,052, 0,066, 28\%, 2,3 & Cổ phiếu Mỹ, 14 fold 2010--2024; loss xếp hạng; có chi phí \\
+	\end{longtable}
+}
+
+% ======================================================================
+\section{Tối ưu danh mục và kiểm soát rủi ro}\label{sec:rw-portfolio}
+
+Trụ danh mục biến tín hiệu thành trọng số sao cho lợi suất ròng sau chi phí cao nhất với mức rủi ro cho trước. Quá trình phát triển của trụ là chuỗi gỡ lần lượt ba trở ngại nằm giữa tín hiệu và lợi suất ròng. Trở ngại đầu tiên là sai số ước lượng của tham số input, còn trở ngại thứ hai là chi phí giao dịch khi danh mục thay đổi. Trở ngại thứ ba là sự tách rời giữa bước dự báo với bước phân bổ, và đây cũng là trở ngại chưa được gỡ ở quy mô của đề tài. Bảng~\ref{tab:rw-portfolio} tóm tắt số liệu của từng công trình và khác biệt của chúng với đề tài.
+
+Nhánh đầu tiên xử lý sai số ước lượng, vấn đề nảy sinh ngay trong khung \ac{MVO} của Markowitz~\cite{Markowitz1952}. Khung này chọn trọng số cân bằng giữa lợi suất kỳ vọng và phương sai của danh mục, nên cần ước lượng trung bình và hiệp phương sai của lợi suất. Michaud~\cite{Michaud1989} chỉ ra rằng ước lượng mẫu hữu hạn khiến MVO phóng đại nhiễu trong hai đại lượng này thành các trọng số cực đoan, kém ổn định. DeMiguel, Garlappi và Uppal~\cite{DeMiguel2009} định lượng hiện tượng đó: trong 14 mô hình tối ưu, không mô hình nào vượt danh mục chia đều $1/N$ một cách nhất quán. Theo tính toán giải tích của các tác giả, MVO mẫu cần khoảng 3.000 tháng dữ liệu với 25 tài sản mới thắng được $1/N$. Hướng giảm sai số chính của nhánh là co rút hiệp phương sai, tức kéo ma trận mẫu về một mục tiêu có cấu trúc. Ledoit và Wolf co rút tuyến tính về mô hình chỉ số đơn~\cite{LedoitWolf2003} hoặc về bội của ma trận đơn vị~\cite{LedoitWolf2004}. Về sau, các tác giả co rút phi tuyến từng trị riêng theo lý thuyết ma trận ngẫu nhiên~\cite{LedoitWolf2017}. Cả hai dạng co rút đều cho độ lệch chuẩn out-of-sample thấp hơn ma trận mẫu, và dạng phi tuyến vượt dạng tuyến tính. Nhánh này làm ổn định input của bộ tối ưu, nhưng chi phí giao dịch chưa nằm trong bài toán tối ưu.
+
+Nhánh thứ hai gỡ trở ngại chi phí bằng cách đưa chi phí giao dịch trực tiếp vào hàm mục tiêu của bài toán tối ưu. Gârleanu và Pedersen~\cite{GarleanuPedersen2013} tìm lời giải dạng đóng cho bài toán giao dịch động khi lợi suất kỳ vọng suy giảm theo thời gian và chi phí có dạng bậc hai. Lời giải cho nguyên lý hai bước: nhắm tới một danh mục mục tiêu nằm phía trước danh mục Markowitz hiện tại, rồi chỉ dịch chuyển một phần về phía mục tiêu đó. Boyd và cộng sự~\cite{Boyd2017} tổng quát hóa thành khung tối ưu lồi đơn kỳ và đa kỳ theo kiểu điều khiển dự báo. Khung này có giới hạn đòn bẩy, giới hạn vị thế và mô hình tác động thị trường lồi. Chi phí đi vào khung dưới dạng phạt L1 trên turnover, tức phạt tổng giá trị tuyệt đối của các thay đổi trọng số. Ở tầng phần mềm, CVXPY~\cite{DiamondBoyd2016} là ngôn ngữ mô hình hóa lồi nhúng trong Python, còn OSQP~\cite{Stellato2020} là bộ giải quy hoạch toàn phương dựa trên phương pháp nhân tử luân phiên (\ac{ADMM}) có khởi động ấm. Tuy nhiên, tín hiệu ở nhánh này vẫn được tạo ở một bước riêng rồi mới đưa vào bộ tối ưu.
+
+Nhánh mới nhất gỡ trở ngại thứ ba: bỏ bước tối ưu trung gian và để mạng nơ-ron xuất trực tiếp trọng số dưới hàm mục tiêu đã tính rủi ro và chi phí. Zhang, Zohren và Roberts~\cite{Zhang2020} dùng LSTM ánh xạ chuỗi giá thành trọng số chỉ mua qua hàm softmax và tối đa hóa trực tiếp tỷ số Sharpe khả vi. Mô hình giữ tỷ số Sharpe 1,403 ở mức phí 10~bps, nhưng chỉ trên 4 \ac{ETF}, khác xa bài toán hàng nghìn cổ phiếu. Trên cổ phiếu Mỹ thanh khoản cao, hai công trình của nhóm Pelger gợi ý rằng lợi suất ròng phụ thuộc vào cách nối tín hiệu với trọng số. Guijarro-Ordonez, Pelger và Zanotti~\cite{GuijarroOrdonez2021} xây dựng chiến lược kinh doanh chênh lệch giá thống kê (statistical arbitrage) theo ba bước tách rời. Mô hình nhân tố trích danh mục phần dư, mạng tích chập kết hợp Transformer phát hiện tín hiệu, rồi một bước riêng tối ưu chính sách giao dịch. Epstein, Wang, Choi và Pelger~\cite{Epstein2025} gộp các bước này thành một mô hình end-to-end, tối ưu trực tiếp lợi suất điều chỉnh rủi ro sau chi phí (mục~\ref{sec:rw-epstein2025}).
+\glossentry{statistical arbitrage}{Kinh doanh chênh lệch giá thống kê: khai thác độ lệch tạm thời của giá so với mô hình thống kê, thường bằng danh mục long--short.}
+
+Epstein và cộng sự~\cite{Epstein2025} đặt mốc so sánh cao nhất trong tài liệu đã khảo sát cho bài toán kết hợp tạo alpha với thực thi danh mục chịu phí. Mốc này so được trực tiếp với quy trình ba bước vì hai công trình của nhóm Pelger dùng cùng cấu trúc chi phí. Chi phí gồm phí tỷ lệ với giá trị giao dịch và phí vay tính hằng ngày trên vị thế bán khống. Phần thứ nhất là 5~bps trên giá trị giao dịch, $0{,}0005\,\lVert w_{t-1} - w_{t-2} \rVert_1$. Phần thứ hai là 1~bps mỗi ngày trên vị thế bán, $0{,}0001\,\lVert \min(w_{t-1}, 0) \rVert_1$. Trên cấu trúc đó, mô hình end-to-end giữ Sharpe ròng 2,28~\cite{Epstein2025}. Ngược lại, quy trình ba bước giảm từ 4,16 gộp xuống 1,24 ròng, tức mất hơn 70\% tỷ số Sharpe khi tính phí~\cite{GuijarroOrdonez2021}. Khoảng cách giữa hai kết quả cho thấy một tầng danh mục cần được so sánh ở mức ròng, vì mức gộp che khuất phần lớn chênh lệch.
+
+{\footnotesize
+	\setstretch{1.0}
+	\setlength{\tabcolsep}{2.5pt}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2cm}
+			>{\raggedright\arraybackslash}p{2.8cm}
+			>{\raggedright\arraybackslash}p{2.4cm}
+			>{\raggedright\arraybackslash}p{2.4cm}
+			>{\raggedright\arraybackslash}p{3.5cm}
+			>{\raggedright\arraybackslash}p{2.7cm}@{}}
+		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình tối ưu danh mục và kiểm soát rủi ro}\label{tab:rw-portfolio} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endfirsthead
+		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-portfolio} (tiếp theo)}} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endhead
+		\bottomrule
+		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; CEQ: lợi suất tương đương chắc chắn; ``---'': nguồn gốc không báo cáo.} \\
+		\endlastfoot
+		\bottomrule
+		\endfoot
+		DeMiguel và cộng sự~\cite{DeMiguel2009} & 7 tập dữ liệu, kết thúc khoảng 12/2004; cửa sổ cuộn 120 tháng & 50~bps/giao dịch (độ nhạy), bên cạnh mức gộp & --- & Sharpe out-of-sample, CEQ, turnover; không mô hình nào thắng $1/N$ nhất quán & Rủi ro qua mô hình nhân tố PCA; chi phí trong hàm mục tiêu \\
+		Ledoit--Wolf~\cite{LedoitWolf2003,LedoitWolf2004} & Từ 1972; NYSE, AMEX (CRSP) & --- & Cửa sổ cuộn trên các mã có dữ liệu liên tục & Độ lệch chuẩn out-of-sample, sai số bám đuổi, tỷ số thông tin & Hiệp phương sai qua nhân tố PCA ước lượng nhân quả; universe point-in-time \\
+		Ledoit--Wolf~\cite{LedoitWolf2017} & 01/1973--12/2011 (480 kỳ 21 ngày); CRSP ngày & --- & Lọc mã đủ lịch sử trong từng cửa sổ cuộn & Độ lệch chuẩn out-of-sample, Sharpe, turnover; co rút phi tuyến tốt hơn tuyến tính & Danh mục long--short có chi phí và trung hòa ngành \\
+		Gârleanu--Pedersen~\cite{GarleanuPedersen2013} & 01/1996--01/2009; hợp đồng tương lai hàng hóa & Bậc hai, hiệu chỉnh theo thanh khoản & Không áp dụng (hợp đồng tương lai) & Sharpe gộp và ròng; chính sách động vượt Markowitz một kỳ & Cổ phiếu; chi phí tuyến tính (phạt L1) và tác động căn bậc hai \\
+		Boyd và cộng sự~\cite{Boyd2017} & 2012--2016; S\&P~500 (100 triệu và 10 tỷ USD) & Chênh lệch mua--bán, tác động lũy thừa 3/2, phí vị thế bán 1~bps & Có survivorship bias (thành phần S\&P~500 tại 12/2016) & Tối ưu đơn kỳ: lợi suất 16,25\%, biến động 9,08\% (xếp hạng: 16,78\%, 13,91\%) & Universe point-in-time thay cho danh sách cố định \\
+		Zhang--Zohren--Roberts~\cite{Zhang2020} & 2011--04/2020; 4 ETF & 1~bps và 10~bps & --- & Sharpe 1,858 (1~bps); 1,962 (1~bps, biến động 10\%); 1,403, MDD 12,5\% (10~bps, biến động 10\%) & Khoảng 1000 cổ phiếu, danh mục long--short \\
+		Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021} & 1978--2016 (out-of-sample 2002--2016); $\approx$550 mã CRSP lớn nhất & 5~bps giao dịch + 1~bps/ngày vị thế bán & Điều chỉnh chia tách và hủy niêm yết & Sharpe gộp tới 4,16; Sharpe ròng 1,24 (IPCA-3), 1,16 (trung bình--phương sai), 1,11 (IPCA-5) & Chi phí là phạt L1 trong bài toán tối ưu; khoảng 1000 mã \\
+		Epstein và cộng sự~\cite{Epstein2025} & 1990--2021 (out-of-sample 1998--2021); 500 mã CRSP lớn nhất & 5~bps giao dịch + 1~bps/ngày vị thế bán, trong hàm mục tiêu & Universe động 500 mã lớn nhất & Sharpe ròng 2,28; Sharpe gộp $>$4,0 ($\approx$4,5); lợi suất ròng $\approx$16\%/năm & Tối ưu lồi trên tín hiệu xếp hạng; khoảng 1000 mã; chỉ giá--khối lượng \\
+	\end{longtable}
+}
+
+Khoảng trống của trụ danh mục là trở ngại thứ ba: chưa có cách nối tín hiệu với trọng số nào được kiểm chứng ở quy mô và ràng buộc của bài toán cross-section rộng. Quy trình tách rời mất hơn 70\% tỷ số Sharpe khi tính phí~\cite{GuijarroOrdonez2021}. Các phương án end-to-end thì mới được thử trên 4 ETF~\cite{Zhang2020} hoặc dừng ở 500 mã lớn nhất~\cite{Epstein2025}. Hai trở ngại đầu cũng chưa thể bỏ qua, vì MVO không ràng buộc không vượt $1/N$ một cách nhất quán~\cite{DeMiguel2009}. Tầng danh mục vì thế vẫn cần co rút hiệp phương sai hoặc mô hình rủi ro nhân tố. Trong các công trình đã khảo sát, chưa có công trình nào báo cáo danh mục trung hòa ngành, giới hạn tham gia khối lượng và tính tác động thị trường trên cùng một universe. Cũng chưa có công trình nào đánh giá trên khoảng 1000 cổ phiếu Mỹ với universe point-in-time. Mục~\ref{sec:method-portfolio} trình bày tầng danh mục tối ưu lồi có phạt turnover, rủi ro nhân tố và các ràng buộc này.
+
+% ======================================================================
+\section{MLOps tài chính và kiến trúc dữ liệu}\label{sec:rw-mlops}
+
+Trụ thứ ba quyết định một kết quả backtest có đáng tin hay không. Ba nhánh của trụ lần lượt xử lý ba nguồn sai lệch nằm ngoài mô hình: rò rỉ theo thời gian, universe chỉ gồm mã còn tồn tại, và hệ thống không chạy lại được. Lý thuyết chống rò rỉ và overfitting đã đầy đủ, survivorship bias đã được định lượng từ thập niên 1990, nhưng thực hành reproduce chưa theo kịp. Khoảng cách giữa lý thuyết đã có và thực hành còn thiếu là khoảng trống của trụ. Bảng~\ref{tab:rw-mlops} tóm tắt các công trình thực nghiệm của trụ và khác biệt của chúng với đề tài.
+
+Nhánh thứ nhất bảo vệ trục thời gian của dữ liệu. Dữ liệu tài chính có tự tương quan, label gối đầu theo thời gian và tính không dừng, nên kiểm chứng chéo ngẫu nhiên gây data leakage. López de Prado~\cite{LopezdePrado2018} hệ thống hóa hai cơ chế chặn rò rỉ. Purge loại các mẫu train có khoảng label giao với tập test, còn embargo bỏ thêm một khoảng đệm sau tập test để chặn rò rỉ do tương quan chuỗi. Nguồn sai lệch thứ hai trên trục thời gian là multiple testing, tức thử nhiều config trên cùng dữ liệu. Bailey và cộng sự~\cite{Bailey2014,Bailey2017} chứng minh tỷ số Sharpe trong mẫu bị thổi phồng trong trường hợp này. Nhóm tác giả đề xuất ước lượng \ac{PBO} bằng kiểm chứng chéo đối xứng tổ hợp, và Bailey cùng López de Prado đề xuất \ac{DSR}~\cite{BaileyLopezDePrado2014}. Giao thức 7 bước của Arnott, Harvey và Markowitz~\cite{Arnott2019} yêu cầu dữ liệu point-in-time, hiệu chỉnh đa kiểm định, và tính đủ chi phí giao dịch, tác động thị trường, phí vay bán khống. Giao thức cũng nêu nguyên tắc: tập out-of-sample đã dùng lặp lại để tinh chỉnh mô hình thì không còn là out-of-sample. Purge, embargo và PBO kiểm soát thời điểm dữ liệu đi vào mô hình, nhưng không kiểm soát tập mã được đưa vào đánh giá.
+\glossentry{multiple testing}{Đa kiểm định: thử nhiều giả thuyết hoặc config trên cùng dữ liệu, làm tăng xác suất có kết quả tốt do ngẫu nhiên.}
+
+Nhánh thứ hai cho thấy kết quả vẫn sai lệch dù phân chia thời gian chặt chẽ, nếu universe chỉ gồm các mã còn tồn tại hoặc bỏ sót lợi suất của mã hủy niêm yết. Sai lệch này được ghi nhận trước ở cấp quỹ. Việc loại các quỹ thất bại tạo ra ảo giác về tính dai dẳng hiệu quả~\cite{Brown1992} và thổi phồng lợi suất~\cite{Elton1996}. Ở cấp cổ phiếu, Shumway~\cite{Shumway1997} đối chiếu \ac{CRSP} với giá giao dịch ngoài sàn và phát hiện nhiều mã hủy niêm yết vì hiệu quả kém thiếu lợi suất cuối cùng. Sai lệch này đủ lớn để đổi kết luận, vì trên Nasdaq hiệu ứng quy mô biến mất sau khi hiệu chỉnh~\cite{ShumwayWarther1999}. Dù vậy, mức tuân thủ vẫn khác nhau giữa các công trình của hai trụ trước. Chen và cộng sự~\cite{Chen2024} dùng toàn bộ \ac{CRSP} có xử lý hủy niêm yết. Ngược lại, Boyd và cộng sự~\cite{Boyd2017} dùng danh sách S\&P~500 cố định tại 12/2016, tức là chấp nhận survivorship bias. AlphaStock~\cite{Wang2019}, DTML~\cite{Yoo2021} và MASTER~\cite{Li2024MASTER} hoặc dùng rổ chỉ số cố định, hoặc không mô tả cách xử lý mã hủy niêm yết. Các nguyên tắc dữ liệu vì thế đã rõ, nhưng việc áp dụng chúng vẫn tùy từng công trình.
+
+Nhánh thứ ba chuyển câu hỏi từ nguyên tắc sang hệ thống, vì một quy trình đúng trên giấy chỉ kiểm tra được khi chạy lại được. Phần mã mô hình chỉ chiếm một phần nhỏ của một hệ thống học máy, và phần còn lại quyết định kết quả có chạy lại được hay không. Sculley và cộng sự~\cite{Sculley2015} phân loại các dạng technical debt ẩn trong hệ thống học máy, như vướng víu giữa các thành phần hay phụ thuộc dữ liệu không ổn định. Pimentel và cộng sự~\cite{Pimentel2019} đo mức độ của vấn đề bằng cách tự động chạy lại 1,4 triệu sổ tay tương tác Jupyter trên GitHub. Do hidden state và thiếu khai báo phụ thuộc, chỉ 24,11\% sổ tay chạy hết không lỗi và 4,03\% reproduce đúng kết quả đã lưu. Ở phía giải pháp, nền tảng mã nguồn mở Qlib~\cite{Yang2020} đưa nghiên cứu định lượng sang quy trình chuẩn hóa. Nền tảng gồm máy chủ dữ liệu có hỗ trợ point-in-time, bộ mô phỏng danh mục và công cụ quản lý thí nghiệm. Tuy nhiên, bản công bố chỉ đánh giá tốc độ đọc và tính feature.
+\glossentry{technical debt}{Nợ kỹ thuật: chi phí bảo trì tích lũy do các lựa chọn thiết kế tạm thời trong hệ thống phần mềm.}
+
+Khoảng trống của trụ dữ liệu vì thế nằm ở thực hành reproduce chứ không nằm ở lý thuyết chống rò rỉ. Các nguyên tắc purge, embargo, PBO và giao thức 7 bước~\cite{LopezdePrado2018,Bailey2017,Arnott2019} đều đã có từ năm 2019 trở về trước. Ngược lại, chỉ 4,03\% sổ tay Jupyter reproduce đúng kết quả~\cite{Pimentel2019}, và nhiều công trình học sâu đã khảo sát dùng rổ chỉ số cố định hoặc không mô tả cách xử lý hủy niêm yết. Qlib~\cite{Yang2020} chuẩn hóa hạ tầng dữ liệu nhưng không kèm quy trình đánh giá có thể đối chiếu. Do đó, tài liệu thiếu một hệ thống đặt các nguyên tắc chống rò rỉ, universe point-in-time và khả năng chạy lại vào cùng một pipeline có kiểm thử tự động. Chương~\ref{ch:data} và Chương~\ref{ch:system} trình bày cách đề tài hiện thực các nguyên tắc này.
+
+{\footnotesize
+	\setstretch{1.0}
+	\setlength{\tabcolsep}{2.5pt}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
+			>{\raggedright\arraybackslash}p{2.8cm}
+			>{\raggedright\arraybackslash}p{1.3cm}
+			>{\raggedright\arraybackslash}p{3cm}
+			>{\raggedright\arraybackslash}p{3.6cm}
+			>{\raggedright\arraybackslash}p{2.8cm}@{}}
+		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình về dữ liệu và backtest}\label{tab:rw-mlops} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endfirsthead
+		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-mlops} (tiếp theo)}} \\
+		\toprule
+		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
+		\midrule
+		\endhead
+		\bottomrule
+		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize ``---'': nguồn gốc không báo cáo.} \\
+		\endlastfoot
+		\bottomrule
+		\endfoot
+		Bailey và cộng sự~\cite{Bailey2014,Bailey2017} & Ma trận thử nghiệm mô phỏng; lịch sử chỉ số và hợp đồng tương lai & --- & --- & PBO trên $[0,1]$ ($>0{,}5$ là overfitting); mức suy giảm Sharpe từ trong mẫu sang out-of-sample & Báo cáo tách riêng config chọn trên giai đoạn test \\
+		Brown và cộng sự~\cite{Brown1992} & Mô phỏng các khối 5 năm & --- & Chủ đề chính: tác động của việc loại quỹ thất bại & Tính dai dẳng hiệu quả giả tạo; tương quan giả giữa rủi ro và lợi suất & Áp dụng cho cổ phiếu: universe từ danh sách Russell~1000 lịch sử \\
+		Elton--Gruber--Blake~\cite{Elton1996} & Quỹ tương hỗ Mỹ tồn tại cuối năm 1976 & --- & Chủ đề chính: đo thiên lệch do quỹ giải thể, sáp nhập & Lợi suất và alpha bị thổi phồng $\approx$0,9 điểm \%/năm & Giữ các mã đã hủy niêm yết trong universe \\
+		Shumway~\cite{Shumway1997} & 1962--1993; NYSE, AMEX (CRSP) & --- & Chủ đề chính: đối chiếu lợi suất hủy niêm yết với giá ngoài sàn & Mức điều chỉnh lợi suất hủy niêm yết $-30\%$ & Lợi suất tổng gộp lợi suất hủy niêm yết của CRSP \\
+		Shumway--Warther~\cite{ShumwayWarther1999} & 1972--1995; Nasdaq (CRSP) & --- & Chủ đề chính: như trên, cho Nasdaq & Mức điều chỉnh $-55\%$; hiệu ứng quy mô biến mất sau hiệu chỉnh & Như trên, trên khoảng 1000 mã thanh khoản cao \\
+	\end{longtable}
+}
+
+% ======================================================================
+\section{Các công trình nền tảng}\label{sec:rw-foundations}
+
+Ba khoảng trống trên dẫn tới bốn quyết định thiết kế của phương pháp: cách đặt bài toán, hàm loss, kiến trúc và mốc so sánh cho tầng danh mục. Với mỗi quyết định, đề tài chọn một công trình làm nền, là công trình trả lời trực tiếp câu hỏi của quyết định đó trong nhánh tương ứng. Về cách đặt bài toán, Gu, Kelly và Xiu~\cite{Gu2020} được chọn thay cho Krauss, Do và Huck~\cite{Krauss2017} nhờ quy mô và độ dài kiểm chứng. Công trình dùng khoảng 30.000 mã \ac{CRSP} với giai đoạn out-of-sample 1987--2016, và so sánh nhiều họ mô hình trên cùng một giao thức. Về hàm loss, Poh và cộng sự~\cite{Poh2021} so sánh trực tiếp bốn thuật toán learning-to-rank với hồi quy từng điểm trên cùng dữ liệu. Hai công trình còn lại của nhánh chỉ dùng hàm mục tiêu hồi quy hoặc phân loại, nên không cho thấy tác động của việc đổi sang hàm mục tiêu xếp hạng.
+
+Hai quyết định còn lại thuộc về kiến trúc và tầng danh mục. Về kiến trúc, MASTER~\cite{Li2024MASTER} được chọn vì kết hợp đúng hai thành phần mà khoảng trống của trụ dự báo nhắc tới: chú ý giữa các mã và cơ chế gating theo trạng thái thị trường. AlphaStock và DTML cũng dùng cơ chế chú ý nhưng gắn với cách train khác. AlphaStock dùng học tăng cường với phần thưởng Sharpe, còn DTML phân loại chiều biến động giá bằng entropy chéo. Về tầng danh mục, Epstein và cộng sự~\cite{Epstein2025} được chọn làm mốc so sánh. Công trình đặt mốc cao nhất trong tài liệu đã khảo sát cho bài toán kết hợp tạo alpha với thực thi danh mục chịu phí. So với Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021}, công trình dùng cùng cấu trúc chi phí nhưng giữ Sharpe ròng 2,28 thay vì 1,24. So với Zhang và cộng sự~\cite{Zhang2020}, mốc này gần bài toán của đề tài hơn vì dựa trên 500 cổ phiếu thay vì 4 ETF. Bốn mục dưới đây trình bày từng công trình theo cùng một khung: bài toán, cách làm, phần đề tài kế thừa và điểm khác biệt.
+
+\subsection{Gu, Kelly và Xiu (2020)}\label{sec:rw-gu2020}
+
+Gu, Kelly và Xiu~\cite{Gu2020} kiểm tra liệu học máy có dự báo lợi suất vượt trội tháng kế tiếp của từng cổ phiếu tốt hơn mô hình tuyến tính hay không. Nghiên cứu cũng xác định lợi thế đó đến từ đâu. Các tác giả so sánh trên cùng giao thức các mô hình tuyến tính có phạt hoặc giảm chiều, mô hình cây và mạng feed-forward một đến năm lớp ẩn. Input gồm hơn 900 biến dựng từ 94 feature doanh nghiệp, 74 biến giả ngành và tương tác với biến vĩ mô; hàm loss là bình phương sai số hoặc Huber. Theo các tác giả, lợi thế của mạng nơ-ron đến chủ yếu từ tương tác phi tuyến, và tín hiệu dựa trên giá (động lượng, thanh khoản, biến động) nằm trong nhóm biến quan trọng nhất.
+
+Đề tài kế thừa cách đặt bài toán theo cross-section, mô hình phi tuyến nhiều tầng và đánh giá bằng danh mục long--short theo thứ hạng dự báo trên giai đoạn out-of-sample dài. Điểm khác nằm ở chỗ đề tài chuyển bài toán xuống tần suất ngày và đưa đánh giá tới lợi suất ròng. Đề tài dự báo theo ngày trên khoảng 1000 cổ phiếu thanh khoản cao nhất (mục~\ref{sec:data-universe}) thay vì theo tháng trên toàn bộ \ac{CRSP}. Input là cửa sổ 60 phiên của 34 feature giá--khối lượng (mục~\ref{sec:data-features}), được mã hóa bằng mô hình chuỗi. Hàm loss là tương quan hạng thay cho sai số bình phương, vì danh mục chỉ dùng thứ tự của điểm dự báo. Chi phí giao dịch đi trực tiếp vào tầng danh mục thay vì chỉ được báo cáo ở mức gộp.
+
+\subsection{Poh và cộng sự (2021)}\label{sec:rw-poh2021}
+
+Poh, Lim, Zohren và Roberts~\cite{Poh2021} giải quyết sự lệch pha giữa cách train và cách sử dụng dự báo. Quyết định giao dịch theo cross-section chỉ phụ thuộc vào thứ tự các mã, nhưng mô hình thường được train để giảm sai số giá trị lợi suất. Trên bài toán xếp hạng cổ phiếu NYSE hằng tháng cho danh mục động lượng long--short, các tác giả thay hồi quy bằng bốn thuật toán learning-to-rank. RankNet và LambdaMART tối ưu xác suất sắp đúng thứ tự từng cặp mã; ListNet và ListMLE tối ưu phân phối thứ tự của cả danh sách. Danh mục co giãn về biến động mục tiêu 15\%/năm, chi phí đặt bằng 0 để cô lập năng lực xếp hạng.
+
+Đề tài kế thừa nguyên tắc tối ưu trực tiếp thứ tự giữa các mã trong cùng một ngày. Khác với Poh và cộng sự, hàm loss của đề tài là một hàm theo danh sách khả vi: tương quan Spearman giữa hạng mềm của điểm dự báo và hạng của label. Hạng mềm thay mỗi phép so sánh cứng giữa hai mã bằng một giá trị trơn, cụ thể là hàm sigmoid của hiệu điểm với nhiệt độ $\tau = 0{,}1$ (mục~\ref{sec:method-training}). Nhờ đó, hàm loss tính trên toàn bộ cross-section của ngày và lan truyền ngược qua mạng học sâu. Đề tài cũng khác ở tần suất ngày, ở feature học từ chuỗi giá, và ở tầng danh mục có chi phí giao dịch.
+
+\subsection{MASTER (Li và cộng sự, 2024)}\label{sec:rw-master}
+
+MASTER~\cite{Li2024MASTER} xuất phát từ hai quan sát: tương quan giữa các cổ phiếu thay đổi theo thời gian, và tầm quan trọng của từng feature phụ thuộc vào trạng thái thị trường. Để dự báo lợi suất ngắn hạn trong rổ CSI300 và CSI800, mô hình luân phiên tổng hợp theo thời gian trong từng cổ phiếu và chú ý giữa các cổ phiếu trong cross-section. Trước hai bước này, một cổng co giãn trọng số của từng feature theo trạng thái thị trường, để mô hình tự chọn feature phù hợp với market regime.
+
+Đề tài kế thừa hai thành phần từ MASTER (mục~\ref{sec:method-architecture}). Thành phần thứ nhất là cổng feature theo thị trường: vector trạng thái thị trường qua lớp tuyến tính và softmax có nhiệt độ tạo trọng số nhân với từng feature. Thành phần thứ hai là chú ý giữa các cổ phiếu trong cùng ngày bằng Transformer không có positional encoding, bảo đảm tính permutation-equivariant theo thứ tự mã. Đề tài khác MASTER ở cả cấu tạo mô hình lẫn điều kiện đánh giá. Về mô hình, encoder thời gian là LSTM hai tầng kết hợp attention pooling trên cửa sổ 60 phiên. Trạng thái thị trường là vector 28 chiều tính từ các thống kê cross-section của thành viên universe, trễ một phiên, và hàm loss là tương quan hạng mềm. Về đánh giá, mô hình chạy trên khoảng 1000 cổ phiếu Mỹ với walk-forward 14 fold trong giai đoạn 2010--2024. Điểm xếp hạng sau đó đi vào tầng danh mục có tính chi phí giao dịch và tác động thị trường.
+
+\subsection{Epstein và cộng sự (2025)}\label{sec:rw-epstein2025}
+
+Epstein, Wang, Choi và Pelger~\cite{Epstein2025} giải quyết hiện tượng tỷ số Sharpe giảm khi tín hiệu và danh mục được tối ưu tách rời. Bài toán là kinh doanh chênh lệch giá thống kê với cấu trúc chi phí nêu ở mục~\ref{sec:rw-portfolio}. Mô hình học đồng thời hai thành phần trong một hàm mục tiêu. Các nhân tố rủi ro có điều kiện được học bằng cơ chế chú ý trên feature doanh nghiệp, còn chính sách giao dịch theo chuỗi ánh xạ lịch sử phần dư thành trọng số. Hàm mục tiêu là lợi suất điều chỉnh rủi ro sau chi phí, nên gradient của chi phí lan truyền ngược tới cả bước trích nhân tố.
+
+Đề tài dùng công trình này làm mốc so sánh và kế thừa hai điểm. Thứ nhất, lợi suất được đánh giá ở mức ròng với cấu trúc chi phí nêu rõ theo \ac{bps}, trên một lưới mức phí gồm cả 5~bps. Thứ hai, rủi ro được mô hình hóa qua nhân tố. Tầng danh mục dùng mô hình rủi ro nhân tố PCA ước lượng nhân quả và trung hòa theo ngành, beta, biến động và quy mô (mục~\ref{sec:method-factor-opt}). Khác biệt chính nằm ở cách nối tín hiệu với trọng số. Tín hiệu xếp hạng đi vào bài toán tối ưu lồi giải bằng \ac{ADMM}, trong đó chi phí là phạt L1 trên thay đổi trọng số so với danh mục trôi theo giá. Mô hình chi phí gồm phí tuyến tính, phí vay bán khống và tác động thị trường theo căn bậc hai với $\eta = 0{,}10$ (mục~\ref{sec:method-simulation}). Universe gồm khoảng 1000 mã thay vì 500, và feature chỉ dựng từ giá và khối lượng.
+
+% ======================================================================
+\section*{Tóm tắt chương}
+
+Chương này khảo sát tài liệu theo ba trụ của một hệ thống định lượng cổ phiếu theo cross-section. Ở trụ dự báo, hàm mục tiêu xếp hạng nâng tỷ số Sharpe khoảng 8 lần so với hồi quy từng điểm trên cùng dữ liệu~\cite{Poh2021}. Kiến trúc chú ý có cổng theo thị trường (MASTER) mới được đánh giá trên 28 tháng kiểm tra ngoài thị trường Mỹ. Ở trụ danh mục, quy trình tách rời mất hơn 70\% tỷ số Sharpe khi tính phí 5~bps trên giá trị giao dịch cộng 1~bps mỗi ngày trên vị thế bán~\cite{GuijarroOrdonez2021}. Trên cùng cấu trúc chi phí, mô hình end-to-end tốt nhất đạt Sharpe ròng 2,28 trên 500 mã~\cite{Epstein2025}. Ở trụ dữ liệu, các nguyên tắc chống rò rỉ đã đầy đủ nhưng chỉ 4,03\% sổ tay Jupyter reproduce đúng kết quả~\cite{Pimentel2019}. Bốn công trình nền Gu--Kelly--Xiu, Poh và cộng sự, MASTER và Epstein và cộng sự lần lượt định hình bài toán, hàm loss, kiến trúc và mốc so sánh. Chương~\ref{ch:method} trình bày phương pháp đề xuất trên nền đó.

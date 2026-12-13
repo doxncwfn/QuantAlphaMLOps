@@ -1,0 +1,107 @@
+\definecolor{figInk}{HTML}{1E293B}
+\definecolor{figMuted}{HTML}{475569}
+\definecolor{figBlue}{HTML}{DBEAFE}
+\definecolor{figGreen}{HTML}{DCFCE7}
+\definecolor{figPeach}{HTML}{FFEDD5}
+\definecolor{figCoral}{HTML}{FFE4E6}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>=Stealth,
+	font=\sffamily\footnotesize,
+	container/.style={draw=figMuted, dashed, line width=0.75pt, rounded corners=5pt, fill=white},
+	ctitle/.style={font=\sffamily\bfseries\footnotesize, text=figInk, fill=white, inner xsep=4pt, anchor=west},
+	blk/.style={draw=figInk, line width=0.75pt, rounded corners=2.5pt, align=center, text=figInk, inner sep=4pt, minimum height=0.95cm},
+	trap/.style={trapezium, trapezium angle=72, shape border rotate=270, draw=figInk, line width=0.75pt, align=center, text=figInk, inner sep=3pt, minimum height=1.10cm},
+	flow/.style={->, draw=figInk, line width=0.95pt, rounded corners=2pt}
+]
+
+% =========================================================================
+% 3 ROUNDED DASHED CONTAINERS (Pure White Background, Ample Padding)
+% =========================================================================
+\draw[container] (0.0, 0.0) rectangle (4.4, 5.4);
+\node[ctitle] at (0.25, 5.4) {1. External Sources};
+
+\draw[container] (5.0, 0.0) rectangle (11.0, 5.4);
+\node[ctitle] at (5.25, 5.4) {2. Parsing \& Raw History};
+
+\draw[container] (11.9, 0.0) rectangle (18.4, 5.4);
+\node[ctitle] at (12.15, 5.4) {3. Cleaned Dataset (PERMNO Key)};
+
+% Horizontal dashed dividers inside containers
+\draw[draw=figMuted!70, dashed, line width=0.55pt] (0.25, 2.75) -- (4.15, 2.75);
+\draw[draw=figMuted!70, dashed, line width=0.55pt] (5.25, 2.75) -- (10.75, 2.75);
+\draw[draw=figMuted!70, dashed, line width=0.55pt] (12.15, 2.75) -- (18.15, 2.75);
+
+% =========================================================================
+% CONTAINER 1: EXTERNAL SOURCES
+% =========================================================================
+\node[blk, fill=figBlue, minimum width=3.75cm] (src_r1k) at (2.20, 4.10)
+	{\textbf{Russell 1000 Lists}\\[-1pt]{\scriptsize\color{figMuted}27 yearly files (2000--2026)}\\{\scriptsize\color{figMuted}FTSE / Wayback / iShares}};
+
+\node[blk, fill=figPeach, minimum width=3.75cm] (src_crsp) at (2.20, 1.40)
+	{\textbf{CRSP / WRDS \& Factors}\\[-1pt]{\scriptsize\color{figMuted}Daily OHLCV, Delistings}\\{\scriptsize\color{figMuted}SIC History, Fama--French}};
+
+% =========================================================================
+% CONTAINER 2: TRAPEZOID PARSER + RAW STAGING
+% =========================================================================
+\node[trap, fill=figBlue, minimum width=1.45cm] (parser) at (6.25, 4.10)
+	{\textbf{Parser}\\[-1pt]{\scriptsize Union}};
+
+\node[blk, fill=figCoral, minimum width=3.05cm] (br_master) at (9.12, 4.10)
+	{\textbf{Master Security List}\\[-1pt]{\scriptsize\color{figMuted}2,931 PERMNOs}\\{\scriptsize\color{figMuted}25,364 yearly records}};
+
+\node[blk, fill=figPeach, minimum width=5.20cm] (br_crsp) at (8.00, 1.40)
+	{\textbf{Raw Price History}\\[-1pt]{\scriptsize\color{figMuted}18.73M rows (1925--2024)}\\{\scriptsize\color{figMuted}Full lifetime + delistings}};
+
+% =========================================================================
+% CONTAINER 3: CLEANED WAREHOUSE + 2D TENSOR GRID
+% =========================================================================
+\node[blk, fill=figGreen, minimum width=3.35cm] (sv_prices) at (13.95, 4.10)
+	{\textbf{Daily Price Panel}\\[-1pt]{\scriptsize\color{figMuted}10.16M rows (2000--2024)}\\{\scriptsize\color{figMuted}2,927 IDs $\times$ 6,163 days}};
+
+% Compact 2D Tensor Grid Matrix next to Daily Price Panel
+\begin{scope}[shift={(16.20, 3.55)}]
+	\foreach \r in {0,1,2,3} {
+		\foreach \c in {0,1,2,3} {
+			\pgfmathtruncatemacro{\ci}{mod(\r+\c,3)}
+			\ifnum\ci=0 \def\cellcol{figGreen}\fi
+			\ifnum\ci=1 \def\cellcol{figBlue}\fi
+			\ifnum\ci=2 \def\cellcol{figPeach}\fi
+			\draw[draw=figInk, line width=0.45pt, fill=\cellcol] (\c*0.36, \r*0.26) rectangle ++(0.36, 0.26);
+		}
+	}
+	\node[font=\sffamily\scriptsize\bfseries, text=figInk] at (0.72, -0.25) {$D \times N \times 7$};
+	\node[font=\sffamily\scriptsize, text=figMuted] at (0.72, 1.24) {Panel};
+\end{scope}
+
+\node[blk, fill=figGreen, minimum width=2.65cm] (sv_aux1) at (13.45, 1.40)
+	{\textbf{Index \& Delisting}\\[-1pt]{\scriptsize\color{figMuted}27,121 yearly rows}\\{\scriptsize\color{figMuted}1,443 delistings}};
+
+\node[blk, fill=figCoral, minimum width=2.75cm] (sv_aux2) at (16.75, 1.40)
+	{\textbf{Sector \& Factors}\\[-1pt]{\scriptsize\color{figMuted}14,423 SIC rows}\\{\scriptsize\color{figMuted}15,897 FF6 days}};
+
+% =========================================================================
+% CRISP BLACK DIRECTIONAL FLOW ARROWS (ORTHOGONAL)
+% =========================================================================
+\draw[flow] (src_r1k.east) -- (parser.west);
+\draw[flow] (parser.east) -- (br_master.west);
+\draw[flow] (src_crsp.east) -- (br_crsp.west);
+
+% Master list drives WRDS/CRSP query
+\draw[flow] (br_master.south) -- (9.12, 2.02);
+
+% Raw Staging -> Cleaned Panel (clean join operator centered in 11.0..11.9 gap)
+\node[circle, draw=figInk, fill=white, line width=0.75pt, inner sep=1pt, font=\sffamily\scriptsize\bfseries] (op) at (11.45, 4.10) {$\oplus$};
+\draw[flow] (br_master.east) -- (op.west);
+\draw[flow] (br_crsp.east) -| (op.south);
+\draw[flow] (op.east) -- (sv_prices.west);
+
+% Daily Price Panel -> Panel Grid
+\draw[flow] (sv_prices.east) -- (16.14, 4.10);
+
+% Raw Staging -> Auxiliary Cleaned Tables
+\draw[flow] (br_crsp.east) -- (11.45, 1.40) -- (sv_aux1.west);
+\draw[flow] (sv_aux1.east) -- (sv_aux2.west);
+
+\end{tikzpicture}%
+}

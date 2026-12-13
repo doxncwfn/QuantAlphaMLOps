@@ -1,0 +1,17 @@
+\begin{tikzpicture}[>=Stealth,font=\small,
+				box/.style={draw,rounded corners,align=center,minimum height=1.1cm,text width=2.5cm},
+				sig/.style={draw,rounded corners,fill=yellow!15,align=center,minimum height=0.6cm,text width=1.7cm}]
+			\node[box,fill=blue!6] (d) at (0,0) {Dữ liệu \eng{point-in-time}\\\eng{universe}, 34 đặc trưng,\\$q_t$, nhãn\\(Chương~\ref{ch:data})};
+			\node[box,fill=green!8] (m) at (3.6,0) {Ba mô hình xếp hạng\\cùng kiến trúc\\(mục~\ref{sec:method-architecture}, \ref{sec:method-training})};
+			\node[sig] (s1) at (6.6,0.95) {$s^{\text{raw}}_{1}$};
+			\node[sig] (s2) at (6.6,0) {$s^{\text{risk}}_{1}$};
+			\node[sig] (s3) at (6.6,-0.95) {$s^{\text{risk}}_{5}$};
+			\node[box,fill=orange!10] (p) at (9.7,0) {Tầng danh mục\\24 ứng viên, chiến lược\\chịu phí (mục~\ref{sec:method-portfolio})};
+			\node[box,fill=red!6] (b) at (9.7,-2.4) {Mô phỏng giao dịch\\và chi phí\\(mục~\ref{sec:method-simulation})};
+			\node[box,fill=gray!10] (e) at (5.2,-2.4) {Đánh giá tín hiệu\\và danh mục\\(Chương~\ref{ch:experiments})};
+			\draw[->,thick] (d) -- (m);
+			\draw[->,thick] (m.east) -- (s1.west); \draw[->,thick] (m.east) -- (s2.west); \draw[->,thick] (m.east) -- (s3.west);
+			\draw[->,thick] (s1.east) -- (p.west); \draw[->,thick] (s2.east) -- (p.west); \draw[->,thick] (s3.east) -- (p.west);
+			\draw[->,thick] (p) -- (b); \draw[->,thick] (b) -- (e);
+			\draw[->,thick,dashed] (m.south) |- (e.west);
+		\end{tikzpicture}

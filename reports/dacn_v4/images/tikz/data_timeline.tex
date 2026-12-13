@@ -1,0 +1,79 @@
+\definecolor{figInk}{HTML}{1E293B}
+\definecolor{figMuted}{HTML}{475569}
+\definecolor{figBlue}{HTML}{DBEAFE}
+\definecolor{figGreen}{HTML}{DCFCE7}
+\definecolor{figPeach}{HTML}{FFEDD5}
+\definecolor{figCoral}{HTML}{FFE4E6}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>=Stealth,
+	font=\sffamily\footnotesize,
+	container/.style={draw=figMuted, dashed, line width=0.75pt, rounded corners=5pt, fill=white},
+	ctitle/.style={font=\sffamily\bfseries\footnotesize, text=figInk, fill=white, inner xsep=4pt, anchor=west},
+	band/.style={draw=figInk, line width=0.75pt, rounded corners=2.5pt, align=center, text=figInk},
+	guide/.style={draw=figMuted!45, densely dashed, line width=0.55pt}
+]
+
+% =========================================================================
+% TOP DECISION CUTOFF CALLOUT (Clear of container titles)
+% =========================================================================
+\node[draw=figInk, fill=figCoral, line width=0.75pt, rounded corners=2.5pt, inner xsep=7pt, inner ysep=4pt, text=figInk] (cutoff) at (10.88, 6.85)
+	{\textbf{Decision Cutoff (Close $t-1$):} Score \& Rebalance};
+
+% =========================================================================
+% TWO ROUNDED DASHED CONTAINERS (Pure White Background)
+% =========================================================================
+\draw[container] (0.0, 0.75) rectangle (10.60, 6.00);
+\node[ctitle] at (0.25, 6.00) {1. Causal Inputs ($\le t-1$)};
+
+\draw[container] (11.15, 0.75) rectangle (17.85, 6.00);
+\node[ctitle] at (11.40, 6.00) {2. Future Labels ($\ge t$)};
+
+% Vertical decision boundary in the gap between containers
+\draw[->, draw=figInk, line width=0.9pt] (cutoff.south) -- (10.88, 6.10);
+\draw[draw=figInk, dashed, line width=0.85pt] (10.88, 6.10) -- (10.88, 0.15);
+
+% Faint vertical alignment guides from time axis
+\draw[guide] (1.65, 0.15) -- (1.65, 1.05);
+\draw[guide] (10.35, 0.15) -- (10.35, 1.05);
+\draw[guide] (11.40, 0.15) -- (11.40, 1.05);
+\draw[guide] (17.45, 0.15) -- (17.45, 2.65);
+
+% =========================================================================
+% CONTAINER 1: CAUSAL INPUTS (1.30cm tall bands aligned to Close t-1)
+% =========================================================================
+% Top row: Lagged Volatility sigma_{i,t}
+\path[band, fill=figGreen] (6.10, 4.25) rectangle (10.35, 5.55)
+	node[pos=0.5, align=center] {\textbf{Lagged Volatility} $\sigma_{i,t}$\\[3pt]{\scriptsize\color{figMuted}at $t-1$ (20d / 60d)}};
+
+% Middle row: Market State q_t
+\path[band, fill=figPeach] (0.30, 2.65) rectangle (10.35, 3.95)
+	node[pos=0.5, align=center] {\textbf{Market State} $q_t \in \mathbb{R}^{28}$\\[3pt]{\scriptsize\color{figMuted}Expanding history up to $t-1$ (7 series $\times$ 4 windows)}};
+
+% Bottom row: Feature Window X_t
+\path[band, fill=figBlue] (1.65, 1.05) rectangle (10.35, 2.35)
+	node[pos=0.5, align=center] {\textbf{Feature Window} $X_t \in \mathbb{R}^{K \times 60 \times 34}$\\[3pt]{\scriptsize\color{figMuted}Sessions $t-60, \dots, t-1$}};
+
+% =========================================================================
+% CONTAINER 2: FUTURE LABELS (1.30cm tall bands starting from t)
+% =========================================================================
+% Upper row: 5-Day Return R^(5)_{i,t}, y^(3)_{i,t}
+\path[band, fill=figCoral] (11.40, 2.65) rectangle (17.45, 3.95)
+	node[pos=0.5, align=center] {\textbf{5-Day Return} $R^{(5)}_{i,t},\, y^{(3)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Compounded sessions $t, \dots, t+4$}};
+
+% Lower row: 1-Day Label y^(1)_{i,t}, y^(2)_{i,t}
+\path[band, fill=figCoral] (11.40, 1.05) rectangle (15.30, 2.35)
+	node[pos=0.5, align=center] {\textbf{1-Day Label} $y^{(1)}_{i,t},\, y^{(2)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Close $t-1$ to Close $t$}};
+
+% =========================================================================
+% CRISP HORIZONTAL TIME AXIS
+% =========================================================================
+\draw[->, draw=figInk, line width=0.95pt] (-0.10, 0.15) -- (18.30, 0.15)
+	node[right=3pt, font=\sffamily\bfseries\footnotesize, text=figInk] {Time};
+\foreach \x/\lbl in {1.65/t-60, 6.00/\cdots, 10.35/t-1, 11.40/t, 14.40/\cdots, 17.45/t+4}{
+	\draw[draw=figInk, line width=0.75pt] (\x, 0.23) -- (\x, 0.07);
+	\node[below=2pt, font=\sffamily\scriptsize, text=figInk] at (\x, 0.07) {$\lbl$};
+}
+
+\end{tikzpicture}%
+}

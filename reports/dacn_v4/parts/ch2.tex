@@ -1,0 +1,426 @@
+% Chương 2. Cơ sở lý thuyết
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Cơ sở lý thuyết
+}
+\part{Cơ sở lý thuyết}\label{ch:background}
+
+Chương này trình bày các khái niệm và công thức nền tảng cho phương pháp của đề tài, tập trung vào phần kiến thức ngoài chương trình đại học. Hai mục đầu trình bày bài toán xếp hạng cùng thước đo \ac{IC} và cách kiểm chứng trên dữ liệu tài chính (mục~\ref{sec:bg-signal-oos} và mục~\ref{sec:bg-validation}). Hai mục tiếp theo trình bày các khối học sâu cho dữ liệu chuỗi và cross-section, rồi phương pháp học xếp hạng (mục~\ref{sec:bg-deep-ranking} và mục~\ref{sec:bg-learning-to-rank}). Hai mục cuối trình bày cách xây dựng danh mục chịu phí và các thống kê đánh giá hiệu quả danh mục (mục~\ref{sec:bg-portfolio-costs} và mục~\ref{sec:bg-portfolio-eval}).
+
+% =====================================================================
+\section{Xếp hạng theo cross-section và hệ số thông tin}\label{sec:bg-signal-oos}
+
+Mục~\ref{sec:intro-problem} đã đặt bài toán của đề tài dưới dạng xếp hạng cổ phiếu theo cross-section. Mục này giải thích vì sao cách đặt bài toán đó hợp lý về mặt lý thuyết, rồi giới thiệu thước đo dùng để đánh giá một tín hiệu xếp hạng. Hai nội dung này là nền cho hàm mục tiêu train ở mục~\ref{sec:method-training} và cách đánh giá tín hiệu ở mục~\ref{sec:exp-signal}.
+
+Lợi suất của một cổ phiếu gồm hai phần: phần do cả thị trường cùng tăng hoặc cùng giảm, và phần riêng của cổ phiếu đó. Lợi thế của nhà đầu tư chỉ nằm ở phần thứ hai, gọi là alpha~\cite{FamaFrench1992,FamaFrench1993}. Về hình thức, theo mô hình một nhân tố, lợi suất của cổ phiếu $i$ tại ngày $t$ phân rã thành
+\begin{equation}
+	R_{i,t} = \alpha_{i,t} + \beta_i\, r_{m,t} + \varepsilon_{i,t},
+	\label{eq:bg-one-factor}
+\end{equation}
+trong đó $\alpha_{i,t}$ là alpha, $r_{m,t}$ là lợi suất thị trường, $\beta_i$ là độ nhạy của cổ phiếu với thị trường và $\varepsilon_{i,t}$ là nhiễu riêng. Điểm then chốt của phân rã này là $r_{m,t}$ chung cho mọi mã trong cùng một ngày. Khi các mã được so sánh với nhau trong một ngày, ảnh hưởng của biến động chung giảm đi, và thứ tự giữa các mã phản ánh chủ yếu khác biệt về alpha cùng nhiễu riêng. Đây là lý do tín hiệu alpha được biểu diễn dưới dạng một vector điểm $s_t \in \mathbb{R}^{K}$, trong đó điểm cao hơn biểu thị lợi suất kỳ vọng cao hơn so với các mã còn lại trong ngày. Hệ quả kéo theo là điểm của hai ngày khác nhau không so sánh trực tiếp được, nên mọi độ đo và hàm loss đều được tính trong từng ngày rồi mới lấy trung bình theo thời gian. Mô hình một nhân tố là một phép đơn giản hóa, và mục~\ref{sec:bg-portfolio-eval} dùng mô hình nhiều nhân tố để tách alpha của danh mục khỏi các nguồn rủi ro khác.
+\glossentry{alpha}{}
+
+Để đánh giá một tín hiệu xếp hạng, cần một thước đo cho biết thứ hạng dự báo khớp với thứ hạng của lợi suất thực tế đến đâu. Thước đo chuẩn là hệ số thông tin (\ac{IC}), chính là đại lượng $\mathrm{IC}$ trong~\eqref{eq:intro-grinold}. Đề tài dùng \ac{IC} theo hạng, tức tương quan Spearman thay vì tương quan Pearson, vì hai lý do. Thứ nhất, danh mục long--short chỉ phụ thuộc vào thứ tự của các mã, nên thước đo cũng chỉ nên phụ thuộc vào thứ tự. Thứ hai, tương quan hạng ít nhạy với các lợi suất cực trị, vốn thường gặp ở cổ phiếu riêng lẻ. Về hình thức, gọi $\mathcal{V}_t$ là tập mã hợp lệ của ngày $t$ (có đủ điểm và lợi suất) với $n_t = |\mathcal{V}_t|$. Tương quan Pearson trên $\mathcal{V}_t$ giữa hai vector $a, b$ là
+\begin{equation}
+	\Corr_{\mathcal{V}_t}(a,b) = \frac{\sum_{i\in\mathcal{V}_t}(a_i-\bar a)(b_i-\bar b)}{\sqrt{\sum_{i\in\mathcal{V}_t}(a_i-\bar a)^2}\;\sqrt{\sum_{i\in\mathcal{V}_t}(b_i-\bar b)^2}},
+	\label{eq:bg-masked-corr}
+\end{equation}
+với trung bình $\bar a, \bar b$ tính trên $\mathcal{V}_t$. \ac{IC} theo hạng của ngày $t$ là tương quan Pearson giữa thứ hạng của điểm và thứ hạng của lợi suất thực tế $y_t$:
+\begin{equation}
+	\mathrm{IC}_t = \rho_S(s_t, y_t) = \Corr_{\mathcal{V}_t}\big(\rk(s_t), \rk(y_t)\big),
+	\label{eq:bg-rank-ic}
+\end{equation}
+trong đó $\rk(\cdot)$ trả về thứ hạng của từng phần tử trong $\mathcal{V}_t$.
+
+Một giá trị \ac{IC} của riêng một ngày gần như không nói lên điều gì, vì lợi suất ngày chứa rất nhiều nhiễu. Chất lượng của tín hiệu chỉ thấy được qua chuỗi \ac{IC} của nhiều ngày, tóm tắt bằng ba thống kê. \ac{IC} trung bình cho biết tín hiệu tốt đến đâu, \ac{ICIR} cho biết tín hiệu ổn định đến đâu, và tỷ lệ ngày có \ac{IC} dương cho biết tín hiệu đúng chiều thường xuyên đến đâu. Về hình thức, trên $T$ ngày kiểm tra,
+\begin{equation}
+	\overline{\mathrm{IC}} = \frac{1}{T}\sum_{t=1}^{T}\mathrm{IC}_t, \qquad
+	\mathrm{ICIR} = \frac{\overline{\mathrm{IC}}}{\hat\sigma(\mathrm{IC})}, \qquad
+	\mathrm{HitRate} = \frac{1}{T}\,\big|\{t : \mathrm{IC}_t > 0\}\big|,
+	\label{eq:bg-icir}
+\end{equation}
+với $\hat\sigma(\mathrm{IC})$ là độ lệch chuẩn mẫu của chuỗi $\mathrm{IC}_t$. \ac{ICIR} đóng vai trò như tỷ số Sharpe của chuỗi \ac{IC}: hai tín hiệu có cùng \ac{IC} trung bình có thể khác nhau nhiều về độ tin cậy nếu một tín hiệu chỉ dương nhờ vài ngày đột biến. Để quy về năm, \ac{ICIR} được nhân thêm $\sqrt{252/h}$ với $h$ là tầm dự báo tính bằng phiên. Báo cáo dùng \ac{ICIR} theo ngày, không quy về năm (Phụ lục~\ref{ch:app-metrics}).
+
+\ac{IC} có hai hạn chế khi dùng để đánh giá một tín hiệu cho danh mục long--short. Hạn chế thứ nhất là \ac{IC} đo mức khớp trên toàn bộ universe, trong khi danh mục chỉ nắm giữ hai đầu của bảng xếp hạng. Một tín hiệu có thể xếp đúng phần giữa bảng nhưng sai ở hai đầu, và ngược lại. Đề tài vì thế dùng thêm \emph{IC đuôi} (tail IC): tương quan hạng tính riêng trên các mã thuộc nhóm phân vị $q_{\text{tail}}$ cao nhất hoặc thấp nhất của ngày. Hạn chế thứ hai là \ac{IC} không tính đến chi phí giao dịch. Một tín hiệu có \ac{IC} cao nhưng thay đổi nhanh giữa các ngày có thể mất phần lớn lợi nhuận sau phí (mục~\ref{sec:bg-portfolio-costs}). Do đó, \ac{IC} chỉ là thước đo của tầng tín hiệu, còn hiệu quả đầu tư sau chi phí được đánh giá riêng bằng các thống kê ở mục~\ref{sec:bg-portfolio-eval}.
+\glossentry{tail IC}{IC đuôi}
+
+\section{Kiểm chứng trên dữ liệu tài chính}\label{sec:bg-validation}
+
+Một tín hiệu chỉ có giá trị nếu hiệu quả đo được trên dữ liệu lịch sử phản ánh đúng hiệu quả khi được sử dụng thật. Trên dữ liệu tài chính, điều kiện này khó đạt hơn nhiều so với các bài toán học máy thông thường vì ba đặc điểm:
+\begin{enumerate}
+	\item \textbf{Phụ thuộc theo thời gian}: dữ liệu có thứ tự thời gian và lợi suất có tự tương quan, nên giả định các mẫu độc lập và cùng phân phối, vốn là nền tảng của kiểm chứng chéo ngẫu nhiên, không còn đúng.
+	\item \textbf{Label trải trên nhiều phiên}: label của một ngày dùng lợi suất của nhiều phiên tiếp theo, nên các mẫu liền kề chia sẻ một phần thông tin về tương lai.
+	\item \textbf{Tín hiệu yếu}: tỷ số tín hiệu trên nhiễu của lợi suất ngày rất thấp, với \ac{IC} điển hình chỉ vài phần trăm (mục~\ref{sec:bg-signal-oos}), nên một sai lệch nhỏ trong quy trình đánh giá cũng đủ tạo ra kết quả trông có ý nghĩa.
+\end{enumerate}
+Mục này trình bày các dạng data leakage phát sinh từ ba đặc điểm trên và giao thức kiểm chứng dùng để chặn chúng. Giao thức này là nền cho dòng thời gian dữ liệu ở mục~\ref{sec:data-timeline}, quy trình train ở mục~\ref{sec:method-training} và cách đánh giá ở mục~\ref{sec:exp-setup}.
+
+\subsection{Data leakage}\label{sec:bg-leakage}
+
+Data leakage (data leakage) xảy ra khi thông tin không có sẵn tại thời điểm ra quyết định lọt vào quá trình training, chọn mô hình hoặc đánh giá~\cite{LopezdePrado2018}. Rò rỉ nguy hiểm vì nó không gây lỗi thực thi: mô hình vẫn chạy, các độ đo vẫn được tính, chỉ có kết quả là tốt hơn thực tế một cách âm thầm. Mỗi đặc điểm nêu trên mở ra một dạng rò rỉ riêng. Đặc điểm thứ nhất, phụ thuộc theo thời gian, dẫn tới rò rỉ look-ahead, tức một đại lượng tại ngày $t$ dùng thông tin chỉ có sau $t$. Dạng rò rỉ này có thể xuất hiện ở khâu chia tập, khi kiểm chứng chéo ngẫu nhiên cho mô hình học từ những ngày nằm sau tập test. Nó cũng có thể xuất hiện ở khâu xây dựng feature, chẳng hạn khi lợi suất thị trường được tính cả trên các mã chỉ gia nhập universe về sau. Ở khâu chuẩn hóa, rò rỉ xảy ra khi thống kê chuẩn hóa được tính trên toàn bộ lịch sử. Survivorship bias (mục~\ref{sec:intro-motivation}) cũng là một dạng rò rỉ look-ahead, vì việc biết mã nào còn tồn tại đến cuối giai đoạn nghiên cứu là thông tin của tương lai~\cite{Brown1992,Elton1996}. Ngoài lợi suất thấp trước khi rời sàn, lợi suất của chính ngày hủy niêm yết thường bị thiếu, ở mức khoảng $-30\%$ theo ước lượng của Shumway~\cite{Shumway1997,ShumwayWarther1999}.
+\glossentry{data leakage}{data leakage}\glossentry{look-ahead}{}
+
+Đặc điểm thứ hai, label trải trên nhiều phiên, dẫn tới rò rỉ label. Ngay cả khi tập train nằm hoàn toàn trước tập validation, label của những mẫu cuối tập train vẫn dùng lợi suất của các phiên thuộc tập kế tiếp. Mô hình vì thế được train trên một phần kết quả mà nó sẽ được đánh giá. Đặc điểm thứ ba, tín hiệu yếu, không tạo ra một dạng rò rỉ mới nhưng làm rò rỉ do lựa chọn trở nên đặc biệt nguy hiểm. Rò rỉ do lựa chọn xảy ra khi config được chọn dựa trên kết quả của chính giai đoạn test~\cite{Bailey2014,Arnott2019}. Khi tín hiệu thật chỉ rất nhỏ, chênh lệch giữa các config chủ yếu do nhiễu, nên config tốt nhất trên giai đoạn test dễ là config gặp may. Khác với hai dạng trước, dạng rò rỉ này không nằm trong dữ liệu mà nằm trong cách dùng kết quả.
+
+\subsection{Giao thức kiểm chứng}\label{sec:bg-walk-forward}
+
+Giao thức kiểm chứng gồm ba thành phần, mỗi thành phần chặn một dạng rò rỉ nêu trên. Thành phần thứ nhất là lược đồ walk-forward mở rộng, chặn rò rỉ look-ahead ở khâu chia tập. Kiểm chứng chéo $k$-fold ngẫu nhiên không phù hợp với dữ liệu tài chính vì tập train của một fold chứa cả những ngày nằm sau tập test. Lược đồ walk-forward mô phỏng đúng cách mô hình được dùng trong thực tế. Ở fold thứ $k$, mô hình chỉ học từ quá khứ, chọn epoch trên tập validation liền sau tập train và được đánh giá trên tập test kế tiếp (Hình~\ref{fig:bg-walk-forward}). Ghép các tập test liên tiếp tạo thành một chuỗi out-of-sample liên tục, trên đó mọi điểm đều do một mô hình chưa từng thấy giai đoạn đó tạo ra. Lược đồ mở rộng dùng toàn bộ lịch sử có sẵn ở mỗi fold, phù hợp khi quan hệ giữa feature và lợi suất tương đối ổn định. Ngược lại, lược đồ cửa sổ trượt chỉ dùng một khoảng gần nhất, thích nghi nhanh hơn với thay đổi market regime nhưng có ít dữ liệu train hơn. Rò rỉ look-ahead ở khâu xây dựng feature, chuẩn hóa và universe không thể chặn bằng cách chia tập, mà được chặn bằng thiết kế dữ liệu point-in-time ở mục~\ref{sec:data-timeline} và mục~\ref{sec:data-universe}.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.92\textwidth}{!}{\input{images/tikz/bg_walk_forward}}
+	\caption[Lược đồ walk-forward]{Lược đồ walk-forward mở rộng: tập train dài dần, nối tiếp bởi tập validation và tập test, tạo giai đoạn out-of-sample liên tục (phỏng theo Chalkidis và Savani) \todo{cần trích dẫn: Chalkidis và Savani (2021)}}
+	\label{fig:bg-walk-forward}
+\end{figure}
+
+Thành phần thứ hai là khoảng purge, chặn rò rỉ label~\cite{LopezdePrado2018}. Đánh số các ngày quyết định theo chỉ số hàng $0, 1, 2, \dots$. Label hàng $t$ với tầm dự báo $h$ dùng lợi suất các phiên $t, \dots, t+h-1$, nên chồng lấn với một tập bắt đầu ở hàng $v$ khi $t + h - 1 \ge v$. Khoảng purge loại bỏ các mẫu cuối tập train để triệt tiêu chồng lấn này:
+\begin{equation}
+	P = h_{\max} + 1,
+	\label{eq:bg-purge}
+\end{equation}
+với $h_{\max}$ là tầm dự báo dài nhất. Khi đó, tập train kết thúc ở hàng $v - P - 1$ và label của hàng này kết thúc chậm nhất ở hàng $v - 3$, tức trước tập kế tiếp hai phiên. Purge chỉ xử lý chồng lấn của label, còn lợi suất của các ngày sát nhau vẫn tương quan với nhau do đặc điểm thứ nhất. Khoảng embargo vì thế chừa thêm $E$ hàng trước tập test để giảm phụ thuộc giữa phần cuối tập validation và phần đầu tập test. Với tập test của fold $k$ bắt đầu ở hàng $p_k$ và tập validation dài $N_{\text{val}}$ hàng, ba tập được xác định bởi
+\begin{equation}
+	\begin{aligned}
+		e_k                          & = p_k - P - E,                        \\
+		\mathcal{I}^{\text{val}}_k   & = \big[\max(0, e_k - N_{\text{val}}),\ e_k\big),   \\
+		\mathcal{I}^{\text{train}}_k & = \big[0,\ \max(0, e_k - N_{\text{val}}) - P\big),
+	\end{aligned}
+	\label{eq:bg-wf-split}
+\end{equation}
+còn $\mathcal{I}^{\text{test}}_k$ là khối hàng liên tiếp bắt đầu từ $p_k$ (Hình~\ref{fig:bg-purge-embargo}).
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.92\textwidth}{!}{\input{images/tikz/bg_purge_embargo}}
+	\caption{Vị trí của purge ($P$ hàng) và embargo ($E$ hàng) trong một fold walk-forward}
+	\label{fig:bg-purge-embargo}
+\end{figure}
+
+Thành phần thứ ba nhắm vào rò rỉ do lựa chọn, vốn không thể chặn bằng cách chia tập vì nó nằm trong cách dùng kết quả. Đề tài kiểm soát dạng rò rỉ này ở khâu báo cáo, bằng cách tách riêng các config định trước với các config có hằng số chọn trên giai đoạn test (Định nghĩa~\ref{def:method-config-groups}). Nhờ đó, người đọc biết kết quả nào có thể chứa sai lệch lạc quan.
+
+Giao thức này còn ba hạn chế cần lưu ý khi đọc kết quả. Purge chỉ đúng khi tầm dự báo của mọi label được biết trước. Độ dài embargo được chọn theo kinh nghiệm chứ không suy ra từ cấu trúc tự tương quan. Quan trọng hơn, walk-forward chỉ cho một đường kiểm định duy nhất theo thời gian, nên kết quả phụ thuộc vào market regime của từng giai đoạn test. Các phương án như kiểm chứng chéo tổ hợp có purge~\cite{LopezdePrado2018} cho nhiều đường kiểm định hơn nhưng tốn chi phí tính toán lớn hơn. Đề tài dùng walk-forward mở rộng với 14 fold, $P$ và $E$ cụ thể như mô tả ở mục~\ref{sec:method-training} và Phụ lục~\ref{ch:app-metrics}.
+\glossentry{walk-forward}{}\glossentry{purge}{}\glossentry{embargo}{}
+
+% =====================================================================
+\section{Mô hình học sâu cho dữ liệu chuỗi và cross-section}\label{sec:bg-deep-ranking}
+
+Dữ liệu input của mô hình tại mỗi ngày trải theo ba trục, và mỗi trục cần một loại khối học sâu riêng. Trục thứ nhất là thời gian: mỗi mã có một cửa sổ $L$ phiên trong tensor feature $X_t \in \mathbb{R}^{K \times L \times F}$ (mục~\ref{sec:intro-problem}). Trục thứ hai là cross-section, gồm $K$ mã của cùng một ngày, trên đó điểm chỉ có ý nghĩa khi so với nhau (mục~\ref{sec:bg-signal-oos}). Trục thứ ba là trạng thái thị trường, biểu diễn bằng vector $q_t$ dùng chung cho mọi mã trong ngày. Mục này trình bày ba khối ứng với ba trục. \ac{LSTM} kèm attention pooling nén cửa sổ của từng mã thành một vector (mục~\ref{sec:bg-lstm-attnpool}). Self-attention đặt vector của mỗi mã vào bối cảnh của các mã còn lại trong ngày (mục~\ref{sec:bg-self-attention}). Cổng theo trạng thái thị trường co giãn các feature input theo $q_t$ (mục~\ref{sec:bg-market-gating}).
+
+Ba khối ghép thành một mạng qua hai mối nối. Cổng tác động lên feature trước khi chúng vào khối thời gian, còn vector output của khối thời gian là input của khối cross-section. Không khối nào dùng vị trí của mã trong universe, nên đổi thứ tự các mã chỉ đổi thứ tự của vector điểm output. Tính chất này được chứng minh ở mục~\ref{sec:bg-self-attention}. Ba khối cùng tính chất này là nền cho kiến trúc mô hình ở mục~\ref{sec:method-architecture}.
+
+% ---------------------------------------------------------------------
+\subsection{LSTM và attention pooling}\label{sec:bg-lstm-attnpool}
+
+Khối thời gian cần nén cửa sổ $L$ phiên của một mã thành một vector có kích thước cố định mà vẫn giữ thứ tự của các phiên. Mạng hồi quy (recurrent neural network) đáp ứng yêu cầu này bằng cách đọc lần lượt từng phiên và cập nhật một hidden state sau mỗi phiên. Với mạng hồi quy thuần, gradient truyền ngược qua nhiều bước thời gian có xu hướng tiêu biến, nên mô hình khó học quan hệ giữa các phiên cách xa nhau~\cite{HochreiterSchmidhuber1997}. \ac{LSTM} khắc phục hiện tượng này bằng một cell state cập nhật cộng tính, kèm các cổng điều khiển thông tin ghi vào và đọc ra~\cite{HochreiterSchmidhuber1997}. Fischer và Krauss~\cite{FischerKrauss2018} đã áp dụng \ac{LSTM} cho bài toán dự báo trên thị trường cổ phiếu. Về hình thức, tại bước $\ell$ với input $u_\ell$ và hidden state $\mathbf{h}_{\ell-1}$, ô \ac{LSTM} tính:
+\begin{equation}
+	\begin{aligned}
+		f_\ell         & = \sigma(W_f[\mathbf{h}_{\ell-1};u_\ell]+b_f),               &
+		i_\ell         & = \sigma(W_i[\mathbf{h}_{\ell-1};u_\ell]+b_i),                 \\
+		o_\ell         & = \sigma(W_o[\mathbf{h}_{\ell-1};u_\ell]+b_o),               &
+		\tilde{c}_\ell & = \tanh(W_c[\mathbf{h}_{\ell-1};u_\ell]+b_c),                  \\
+		c_\ell         & = f_\ell\odot c_{\ell-1}+i_\ell\odot\tilde{c}_\ell, &
+		\mathbf{h}_\ell & = o_\ell\odot\tanh(c_\ell),
+	\end{aligned}
+	\label{eq:bg-lstm}
+\end{equation}
+trong đó $\sigma$ là hàm sigmoid và $\odot$ là phép nhân từng phần tử. Các ma trận $W$ và vector $b$ là tham số học được. Ba cổng $f_\ell, i_\ell, o_\ell$ (cổng quên, cổng vào, cổng ra) lần lượt kiểm soát lượng thông tin giữ lại, ghi mới và xuất ra $\mathbf{h}_\ell$ (Hình~\ref{fig:bg-lstm-cell}). Trên đường đi trực tiếp qua ô nhớ, đạo hàm của $c_\ell$ theo $c_{\ell-1}$ chỉ là phép nhân từng phần tử với $f_\ell$. Khi cổng quên gần 1, gradient vì thế đi qua nhiều bước của cửa sổ mà không bị nhân lặp lại với cùng một ma trận trọng số.
+\glossentry{recurrent neural network}{mạng hồi quy}\glossentry{cell state}{cell state}\glossentry{hidden state}{hidden state}
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.78\textwidth}{!}{\input{images/tikz/bg_lstm_cell}}
+	\caption[Cấu trúc một ô LSTM]{Cấu trúc ô \ac{LSTM} với cổng quên $f_\ell$, cổng vào $i_\ell$, cổng ra $o_\ell$ và dòng truyền cell state $c_\ell$}
+	\label{fig:bg-lstm-cell}
+\end{figure}
+
+Trạng thái cuối $\mathbf{h}_L$ là bản tóm tắt tự nhiên của cửa sổ, nhưng nó chỉ là một trong $L$ hidden state mà \ac{LSTM} tạo ra. Attention pooling tận dụng cả các trạng thái còn lại bằng một tổng có trọng số, trong đó trạng thái nào càng giống $\mathbf{h}_L$ càng nhận trọng số lớn. Về hình thức, trọng số và vector output là
+\begin{equation}
+	a_\ell = \softmax_\ell\!\Big(\frac{\mathbf{h}_\ell^{\top}\mathbf{h}_L}{\sqrt{H}}\Big), \qquad
+	e = \LN\Big(W_p\big[\mathbf{h}_L;\ \textstyle\sum_{\ell=1}^{L} a_\ell \mathbf{h}_\ell\big]\Big) \in \mathbb{R}^{H},
+	\label{eq:bg-attn-pool}
+\end{equation}
+với $H$ là số chiều ẩn, $W_p$ là ma trận chiếu và $\LN$ là layer normalization. Vector $e$ là embedding của mã, ghép trạng thái cuối với bản tóm tắt có trọng số trên toàn cửa sổ. Trọng số $a_\ell$ được tính từ chính các hidden state của mã, nên cách tóm tắt thay đổi theo nội dung cửa sổ của từng mã và từng ngày. Khối này là encoder thời gian của mô hình ở mục~\ref{sec:method-architecture}. Giới hạn của nó là mỗi mã được xử lý riêng rẽ với cùng bộ trọng số, nên embedding của một mã không chứa thông tin về các mã khác trong ngày. Khối cross-section ở mục tiếp theo bổ sung phần thông tin này.
+\glossentry{attention pooling}{}\glossentry{layer normalization}{layer normalization}
+
+% ---------------------------------------------------------------------
+\subsection{Self-attention và tính permutation-equivariant}\label{sec:bg-self-attention}
+
+Khối cross-section cho biểu diễn của mỗi mã phụ thuộc vào các mã khác trong cùng ngày. MASTER~\cite{Li2024MASTER} đưa chú ý giữa các cổ phiếu vào mô hình dự báo, xuất phát từ quan sát rằng tương quan giữa các cổ phiếu thay đổi theo thời gian. Self-attention~\cite{Vaswani2017} biểu diễn lại mỗi phần tử thành trung bình có trọng số của mọi phần tử, với trọng số theo mức tương đồng giữa chúng. Trọng số này được tính từ chính dữ liệu của ngày, nên cơ chế không cần dữ liệu quan hệ cho trước như ngành hay đồ thị liên kết giữa các mã. Khi mỗi token (input) là embedding của một mã, self-attention đặt từng mã vào bối cảnh của cả cross-section (Hình~\ref{fig:bg-attention}, trái). Về hình thức, với ma trận token $\mathbf{E}\in\mathbb{R}^{K\times d}$, các phép chiếu query, key và value là $\mathbf{Q} = \mathbf{E}W_Q$, $\mathbf{K} = \mathbf{E}W_K$, $\mathbf{V} = \mathbf{E}W_V$. Scaled dot-product attention tính:
+\begin{equation}
+	\mathrm{Attn}(\mathbf{E};m) = \softmax\!\Big(\frac{\mathbf{Q}\mathbf{K}^{\top}}{\sqrt{d_k}} + \mathbf{M}\Big)\mathbf{V},
+	\qquad
+	\mathbf{M}_{ij} = \begin{cases} 0 & \text{nếu } m_j = 1,\\ -\infty & \text{nếu } m_j = 0,\end{cases}
+	\label{eq:bg-attention}
+\end{equation}
+trong đó $\softmax$ áp dụng theo hàng, $d_k$ là số chiều khóa và $\mathbf{M}$ là ma trận mask. Mask loại các vị trí đệm và các mã thiếu dữ liệu ($m_j = 0$) khỏi vai trò khóa, nên chúng không đóng góp vào biểu diễn của mã nào. Hệ số $1/\sqrt{d_k}$ giữ cho tích vô hướng không quá lớn khi $d_k$ lớn, tránh đẩy $\softmax$ vào vùng có gradient rất nhỏ~\cite{Vaswani2017}.
+\glossentry{query}{truy vấn}\glossentry{key}{khóa}\glossentry{value}{giá trị}\glossentry{scaled dot-product attention}{}\glossentry{mask}{mask}
+
+Một phép chú ý gán cho mỗi mã đúng một bộ trọng số trên các mã trong ngày, nên mọi loại quan hệ bị gộp vào cùng một phép lấy trung bình. Multi-head attention (multi-head attention) chiếu $\mathbf{E}$ sang $n_h$ không gian con song song, cho phép mô hình đồng thời chú ý tới thông tin từ nhiều không gian biểu diễn~\cite{Vaswani2017}. Phép tính~\eqref{eq:bg-attention} chạy trên từng không gian con, rồi kết quả được ghép lại và chiếu tuyến tính (Hình~\ref{fig:bg-mha}, trái). Một lớp mã hóa Transformer ghép multi-head attention với feed-forward network áp dụng riêng cho từng token, kèm kết nối tắt và layer normalization (Hình~\ref{fig:bg-mha}, phải). Mô hình ở mục~\ref{sec:method-architecture} dùng các lớp mã hóa này làm encoder cross-section. Đổi lại, ma trận $\mathbf{Q}\mathbf{K}^{\top}$ có $K^2$ phần tử, nên chi phí tính toán và bộ nhớ tăng theo bình phương số mã. Với $K = 1000$, mỗi ngày có $10^6$ cặp mã cần tính điểm chú ý.
+\glossentry{multi-head attention}{multi-head attention}\glossentry{feed-forward}{mạng feed-forward}
+
+\begin{figure}[H]
+	\centering
+	\begin{minipage}[b]{0.46\textwidth}\centering
+		\input{images/tikz/multihead_attention}
+	\end{minipage}\hfill
+	\begin{minipage}[b]{0.46\textwidth}\centering
+		\input{images/tikz/transformer_encoder}
+	\end{minipage}
+	\caption[Multi-head attention và lớp mã hóa Transformer]{Trái: multi-head attention (scaled dot-product attention)~\cite{Vaswani2017}. Phải: lớp mã hóa Transformer dạng pre-norm gồm multi-head attention và mạng feed-forward}
+	\label{fig:bg-mha}
+\end{figure}
+
+Một tính chất của self-attention có vai trò trực tiếp trong bài toán này là kết quả không phụ thuộc vào thứ tự các mã. Các mã được xếp vào vị trí trong universe theo thứ tự giá trị giao dịch tại mỗi lần làm mới, nên cùng một mã có thể đổi vị trí giữa hai lần làm mới (mục~\ref{sec:data-universe}). Nếu điểm phụ thuộc vào vị trí, cùng một mã với cùng dữ liệu sẽ nhận hai điểm khác nhau chỉ vì đổi vị trí. Tính permutation-equivariant loại trừ trường hợp này: hoán vị thứ tự input làm output hoán vị tương ứng, còn biểu diễn của từng mã giữ nguyên. Về hình thức, phép tính~\eqref{eq:bg-attention} thỏa mãn mệnh đề sau.
+
+\begin{proposition}\label{prop:bg-equivariance}
+	Với mọi ma trận hoán vị $\mathbf{\Pi}\in\{0,1\}^{K\times K}$, phép tính \eqref{eq:bg-attention} thỏa mãn
+	\[
+		\mathrm{Attn}(\mathbf{\Pi}\mathbf{E};\mathbf{\Pi}m) = \mathbf{\Pi}\,\mathrm{Attn}(\mathbf{E};m).
+	\]
+\end{proposition}
+\begin{proof}
+	Thay $\mathbf{E}$ bởi $\mathbf{\Pi}\mathbf{E}$ thì $\mathbf{Q},\mathbf{K},\mathbf{V}$ trở thành $\mathbf{\Pi}\mathbf{Q},\mathbf{\Pi}\mathbf{K},\mathbf{\Pi}\mathbf{V}$, và mask của $\mathbf{\Pi}m$ là $\mathbf{\Pi}\mathbf{M}\mathbf{\Pi}^{\top}$ (mọi hàng của $\mathbf{M}$ giống nhau nên phép hoán vị hàng không đổi giá trị). Ma trận điểm trở thành $\mathbf{\Pi}\mathbf{Q}\mathbf{K}^{\top}\mathbf{\Pi}^{\top}/\sqrt{d_k} + \mathbf{\Pi}\mathbf{M}\mathbf{\Pi}^{\top} = \mathbf{\Pi}A\mathbf{\Pi}^{\top}$ với $A$ là ma trận điểm ban đầu. Phép $\softmax$ theo hàng giao hoán với việc hoán vị đồng thời hàng và cột: $\softmax(\mathbf{\Pi}A\mathbf{\Pi}^{\top}) = \mathbf{\Pi}\softmax(A)\mathbf{\Pi}^{\top}$. Do $\mathbf{\Pi}^{\top}\mathbf{\Pi} = \mathbf{I}$, thu được $\mathbf{\Pi}\softmax(A)\mathbf{\Pi}^{\top}\mathbf{\Pi}\mathbf{V} = \mathbf{\Pi}\,\mathrm{Attn}(\mathbf{E};m)$.
+\end{proof}
+
+Kết quả này mở rộng cho cả mạng. Các phép tính thực hiện riêng trên từng token gồm mạng feed-forward, layer normalization, \ac{LSTM} trên từng mã và phép chiếu output. Các phép tính này đều giao hoán với $\mathbf{\Pi}$, nên mạng ghép từ chúng với self-attention giữ tính permutation-equivariant theo chiều cổ phiếu. Tính chất này mất đi khi cộng positional encoding $\mathbf{E}_{\text{pos}}$, tức vector mã hóa vị trí, vào token, vì nhìn chung $\mathbf{\Pi}\mathbf{E} + \mathbf{E}_{\text{pos}} \ne \mathbf{\Pi}(\mathbf{E} + \mathbf{E}_{\text{pos}})$. Do đó, bỏ positional encoding bảo đảm đổi thứ tự cổ phiếu chỉ đổi thứ tự vector điểm output (Hình~\ref{fig:bg-attention}, phải). Mục~\ref{sec:method-architecture} dùng lập luận này để chứng minh toàn bộ mô hình có tính permutation-equivariant.
+
+\begin{figure}[htbp]\centering
+	\input{images/tikz/bg_attention}
+	\caption[Self-attention theo cross-section và tính permutation-equivariant]{Trái: self-attention theo cross-section. Phải: tính permutation-equivariant khi không dùng positional encoding}
+	\label{fig:bg-attention}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Market-guided gating}\label{sec:bg-market-gating}
+
+Hai khối trên dùng cùng một bộ trọng số cho mọi ngày, trong khi tầm quan trọng của từng feature có thể phụ thuộc vào trạng thái thị trường~\cite{Li2024MASTER}. Cổng feature điều khiển theo trạng thái thị trường (market-guided gating) đưa trục thứ ba vào mô hình. Cổng co giãn từng feature theo $q_t$ trước khi feature vào khối thời gian. Hệ số co giãn chỉ phụ thuộc vào $q_t$, nên mọi mã trong cùng ngày nhận cùng một vector hệ số. Về hình thức, cổng của MASTER~\cite{Li2024MASTER} sinh hệ số co giãn $\psi_t$ cho $F$ feature từ $q_t \in \mathbb{R}^{M}$:
+\begin{equation}
+	\psi_t = F\cdot\softmax\!\Big(\frac{W_gq_t + b_g}{\tau_g}\Big) \in \mathbb{R}^{F}, \qquad
+	\tilde{X}_{t} = X_{t}\odot\psi_t,
+	\label{eq:bg-gate}
+\end{equation}
+trong đó $\tau_g$ là temperature của $\softmax$. Phép nhân $\odot$ lan truyền $\psi_t$ trên mọi mã và mọi phiên của cửa sổ, còn $W_g, b_g$ là tham số học được.
+\glossentry{market-guided gating}{}
+
+Cấu trúc $\softmax$ trong~\eqref{eq:bg-gate} cho cổng ba tính chất. Thứ nhất, tổng các hệ số luôn bằng $F$, nên cổng trung tính ứng với $\psi_{t,f} = 1$ với mọi $f$, và cổng chỉ phân bổ lại trọng số giữa các feature. Thứ hai, nhiệt độ $\tau_g$ điều chỉnh độ tập trung: $\tau_g$ lớn kéo $\psi_t$ về vector toàn 1, còn $\tau_g$ nhỏ cho phép dồn trọng số vào ít feature. Thứ ba, $\psi_t$ dùng chung cho mọi mã nên giao hoán với mọi hoán vị theo chiều cổ phiếu, và cổng giữ nguyên tính permutation-equivariant của Mệnh đề~\ref{prop:bg-equivariance}. Ngược lại, $q_t$ có thứ tự cố định theo từng chỉ báo, nên mỗi thành phần của $q_t$ giữ một ý nghĩa xác định. Cũng vì dùng chung, cổng chỉ thay đổi tầm quan trọng của feature theo ngày, không theo từng mã. Cổng này là khối đầu tiên của mô hình ở mục~\ref{sec:method-architecture}.
+\glossentry{temperature}{nhiệt độ}
+
+% =====================================================================
+\section{Học xếp hạng}\label{sec:bg-learning-to-rank}\label{sec:bg-ltr}
+
+Mô hình ở mục~\ref{sec:bg-deep-ranking} cho ra một vector điểm mỗi ngày, còn hàm loss quyết định điểm đó được train để tốt theo nghĩa nào. Mục này trước hết chỉ ra vì sao hàm loss hồi quy không khớp với bài toán xếp hạng, rồi giới thiệu các họ phương pháp learning-to-rank. Phần cuối trình bày soft ranking, kỹ thuật làm cho tương quan Spearman khả vi để dùng trực tiếp làm hàm loss. Đây là nền cho hàm mục tiêu train ở mục~\ref{sec:method-training}.
+
+Cách trực tiếp nhất để train mô hình là hồi quy lợi suất của từng mã, chẳng hạn tối thiểu hóa sai số bình phương trung bình (\ac{MSE}) giữa điểm và label. Cách này không khớp với cách điểm được sử dụng. Danh mục long--short chỉ phụ thuộc vào thứ tự các mã trong ngày, và tiêu chí~\eqref{eq:intro-signal-goal} của tầng tín hiệu là tương quan hạng (mục~\ref{sec:bg-signal-oos}). Trong khi đó, \ac{MSE} phạt cả sai số về độ lớn khi thứ tự đã đúng. Chẳng hạn, một mô hình dự báo đúng thứ tự nhưng sai thang đo vẫn có \ac{MSE} lớn, dù danh mục dựng từ điểm của nó không đổi. Poh và cộng sự~\cite{Poh2021} chỉ ra sự lệch pha này giữa cách train và cách sử dụng dự báo. Trên bài toán xếp hạng cổ phiếu cho danh mục long--short, các tác giả thay hồi quy bằng các thuật toán learning-to-rank.
+
+Learning-to-rank chia thành ba họ theo đơn vị mà hàm loss xét~\cite{Poh2021}. Họ theo điểm (pointwise) xét từng mã riêng lẻ, nên về bản chất vẫn là hồi quy hoặc phân loại label của từng mã. Họ theo cặp (pairwise) xét từng cặp mã và phạt các cặp xếp sai thứ tự, như RankNet và LambdaMART. Họ theo danh sách (listwise) xét cả danh sách của ngày và tối ưu một đại lượng định nghĩa trên toàn bộ thứ tự, như ListNet và ListMLE. Đi từ họ thứ nhất tới họ thứ ba, hàm loss tiến dần tới đại lượng mà danh mục thực sự dùng. Vì tiêu chí~\eqref{eq:intro-signal-goal} là tương quan hạng của cả danh sách, một hàm loss theo danh sách có thể lấy chính đại lượng đánh giá làm mục tiêu.
+\glossentry{pointwise}{theo điểm}\glossentry{pairwise}{theo cặp}\glossentry{listwise}{theo danh sách}
+
+Trở ngại của cách làm này là toán tử xếp hạng không cho gradient. Thứ hạng của một mã chỉ thay đổi khi điểm của nó vượt qua điểm của một mã khác, nên một thay đổi nhỏ của điểm thường không làm hạng thay đổi. Về hình thức, toán tử xếp hạng $\rk(z)_i = \sum_{j}\mathbb{1}[z_j < z_i]$ hằng từng khúc và có đạo hàm bằng 0 hầu khắp nơi, nên lan truyền ngược qua nó không cập nhật được tham số. Soft ranking thay toán tử này bằng một xấp xỉ khả vi. Có nhiều cách dựng xấp xỉ như vậy. Chẳng hạn, Blondel và cộng sự~\cite{Blondel2020} dựng hạng mềm bằng phép chiếu lên permutahedron, đa diện có các đỉnh là mọi hoán vị của một vector.
+\glossentry{permutahedron}{}
+
+Đề tài dùng một cách dựng dựa trực tiếp trên định nghĩa hạng như một phép đếm. Hạng mềm đếm số mã có điểm thấp hơn theo cách mềm: mỗi cặp đóng góp một giá trị trong khoảng $(0, 1)$ thay vì đúng 0 hoặc 1. Về hình thức, hàm bậc thang $\mathbb{1}[x > 0]$ được thay bởi hàm sigmoid với nhiệt độ $\tau > 0$. Sau khi chuẩn hóa điểm trên $\mathcal{V}_t$ thành $z_i = (s_i - \bar s)/\hat\sigma(s)$ để $\tau$ có cùng ý nghĩa ở mọi ngày, hạng mềm được tính là
+\begin{equation}
+	\tilde r_i = \sum_{j\in\mathcal{V}_t}\sigma\!\Big(\frac{z_i - z_j}{\tau}\Big) - \frac{1}{2},
+	\label{eq:bg-soft-rank}
+\end{equation}
+trong đó trừ $1/2$ để loại đóng góp $\sigma(0)$ tại $j = i$. Khi $\tau \to 0$, $\tilde r_i$ hội tụ về hạng cứng $\rk(z)_i$ nếu không có giá trị trùng. Sai số của từng cặp là $\sigma(-|z_i - z_j|/\tau)$, nên các cặp cách nhau vài lần $\tau$ gần như giữ đúng thứ tự. Khác với hạng cứng, gradient của~\eqref{eq:bg-soft-rank} khác 0 ở mọi nơi:
+\begin{equation}
+	\frac{\partial \tilde r_i}{\partial z_k} =
+	\begin{cases}
+		\dfrac{1}{\tau}\displaystyle\sum_{j\ne i}\sigma'\!\Big(\frac{z_i - z_j}{\tau}\Big) & k = i,   \\[10pt]
+		-\dfrac{1}{\tau}\,\sigma'\!\Big(\dfrac{z_i - z_k}{\tau}\Big)                       & k \ne i,
+	\end{cases}
+	\qquad \sigma'(x) = \sigma(x)\big(1-\sigma(x)\big).
+	\label{eq:bg-soft-rank-grad}
+\end{equation}
+Nhiệt độ $\tau$ vì thế cân bằng độ chính xác và độ lan truyền gradient. Với $\tau$ nhỏ, hạng mềm bám sát hạng cứng nhưng gradient chỉ tập trung ở các cặp có $|z_i - z_j|$ cùng bậc với $\tau$. Ngược lại, $\tau$ lớn giúp gradient lan rộng nhưng làm $\tilde r$ lệch xa hạng cứng.
+
+Với hạng mềm, tương quan Spearman trở thành một hàm khả vi của điểm. Về hình thức, hàm loss Spearman của một ngày là
+\begin{equation}
+	\mathcal{L}_t = 1 - \Corr_{\mathcal{V}_t}\big(\tilde{r}_t,\ \rk(y_t)\big),
+	\label{eq:bg-spearman-loss}
+\end{equation}
+với phía label dùng hạng cứng vì không cần đạo hàm. Khi $\tau \to 0$, $\mathcal{L}_t$ tiến tới $1 - \mathrm{IC}_t$ của~\eqref{eq:bg-rank-ic}, nên tối thiểu hóa $\mathcal{L}_t$ xấp xỉ việc tối đa hóa \ac{IC} của ngày. Hàm loss của một lô là trung bình có trọng số của $\mathcal{L}_t$ theo ngày, nên không so sánh mã giữa hai ngày khác nhau, đúng nguyên tắc ở mục~\ref{sec:bg-signal-oos}. Chi phí tính~\eqref{eq:bg-soft-rank} là $O(n_t^2)$, tương ứng không quá $10^6$ cặp mỗi ngày khi $n_t \le 1000$. Mục~\ref{sec:method-training} dùng hàm loss này với một giá trị $\tau$ cố định.
+
+% =====================================================================
+\section{Xây dựng danh mục chịu phí}\label{sec:bg-portfolio-costs}
+
+Tầng danh mục chuyển vector điểm thành tỷ trọng nắm giữ, và hiệu quả của tầng này chỉ có ý nghĩa sau chi phí giao dịch. Mục này đi từ quy tắc đơn giản nhất tới bài toán tối ưu có chi phí. Điểm xuất phát là chiến lược long--short theo phân vị, được bổ sung các ràng buộc trung tính để loại rủi ro chung và các quy tắc phân bổ theo rủi ro. Các quy tắc này đều bỏ qua chi phí, nên phần tiếp theo đưa chi phí vào một bài toán tối ưu lồi có phạt L1 và giải bằng thuật toán \ac{ADMM}. Mục kết thúc bằng mô hình chi phí dùng để tính lợi suất ròng. Các nội dung này là nền cho mục~\ref{sec:method-base-portfolio} đến mục~\ref{sec:method-simulation}.
+
+% ---------------------------------------------------------------------
+\subsection{Chiến lược long--short và ràng buộc trung tính}
+
+Chiến lược long--short theo phân vị mua nhóm mã có điểm cao nhất, bán khống nhóm có điểm thấp nhất và chia đều tỷ trọng trong mỗi nhóm. Về hình thức, gọi $s_{i,t}$ là điểm dự báo của mã $i$ tại ngày $t$ và $p_{i,t} \in (0, 1]$ là phân vị hạng của điểm trong ngày. Với ngưỡng $q \in (0;\, 0{,}5)$, chiến lược chọn nhóm mua $\mathcal{L}_t = \{i : p_{i,t} > 1 - q\}$ và nhóm bán khống $\mathcal{B}_t = \{i : p_{i,t} \le q\}$, rồi gán tỷ trọng
+\begin{equation}
+	w_{i,t} = \frac{\mathbb{1}[i \in \mathcal{L}_t]}{|\mathcal{L}_t|} - \frac{\mathbb{1}[i \in \mathcal{B}_t]}{|\mathcal{B}_t|}.
+	\label{eq:bg-ls-weights}
+\end{equation}
+Lợi suất gộp của danh mục khi đó là chênh lệch giữa lợi suất trung bình của hai nhóm:
+\begin{equation}
+	g_t = \frac{1}{|\mathcal{L}_t|}\sum_{i \in \mathcal{L}_t} R_{i,t} - \frac{1}{|\mathcal{B}_t|}\sum_{i \in \mathcal{B}_t} R_{i,t}.
+	\label{eq:bg-ls-return}
+\end{equation}
+Với $q = 0{,}1$, đây là danh mục thập phân vị, một trong các quy tắc cơ sở của đề tài (mục~\ref{sec:method-base-portfolio}). Vì $w_t$ chỉ phụ thuộc vào phân vị hạng, mọi phép biến đổi đồng biến của điểm đều cho cùng một danh mục, nên mô hình chỉ cần xếp đúng thứ tự các mã. Danh mục được dựng lại mỗi ngày, và chênh lệch giữa $w_t$ với danh mục của ngày trước tạo ra turnover, nguồn của chi phí giao dịch.
+
+Danh mục~\eqref{eq:bg-ls-weights} là một danh mục trung tính tiền (dollar-neutral). Ở danh mục loại này, tổng giá trị tiền của các vị thế mua bằng tổng giá trị tiền của các vị thế bán khống. Về hình thức, gọi $w_t \in \mathbb{R}^{N}$ là vector tỷ trọng tại ngày $t$ theo tỷ lệ vốn, với lợi suất gộp $g_t = w_t^{\top}R_t$. Danh mục trung tính tiền thỏa
+\begin{equation}
+	\mathbf{1}^{\top}w_t = 0, \qquad \|w_t\|_1 = \sum_i |w_{i,t}| = 2,
+	\label{eq:bg-dollar-neutral}
+\end{equation}
+tức tổng tỷ trọng của nhóm mua bằng $+1$ và của nhóm bán khống bằng $-1$ lần vốn. Trung tính tiền chưa đủ để lợi suất không phụ thuộc vào biến động chung của thị trường. Thay~\eqref{eq:bg-one-factor} vào $g_t$ cho thấy lợi suất danh mục chứa số hạng $(\beta^{\top}w_t)\, r_{m,t}$, với $\beta$ là vector các $\beta_i$, nên trung tính tiền không loại được rủi ro thị trường khi beta của hai nhóm khác nhau. Danh mục trung tính beta (beta-neutral) bổ sung ràng buộc $\beta_t^{\top}w_t = 0$, với $\beta_t$ ước lượng trước $t$, để triệt tiêu số hạng này.
+\glossentry{dollar-neutral}{trung tính tiền}\glossentry{beta-neutral}{trung tính beta}
+
+Một cách tiếp cận khác ở tầng tín hiệu là loại phần điểm do beta giải thích trước khi lập danh mục. Về hình thức, điểm sau khi trung hòa beta là
+\begin{equation}
+	\tilde s_{i,t} = s_{i,t} - \frac{\widehat{\Cov}_t(s,\beta)}{\widehat{\Var}_t(\beta)}\,\big(\beta_{i,t} - \bar\beta_t\big),
+	\label{eq:bg-beta-neutral-score}
+\end{equation}
+trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Các danh mục cơ sở có trung hòa beta dùng cách này (mục~\ref{sec:method-base-portfolio}). Trung hòa ngành (sector neutrality) đặt ràng buộc tương tự cho từng ngành: tổng tỷ trọng mỗi ngành bằng 0, nên danh mục không đặt cược ròng vào ngành nào. Về hình thức, ràng buộc này là $C_{\text{sec}}w_t = \mathbf{0}$, trong đó mỗi hàng của $C_{\text{sec}}$ là chỉ báo của một ngành. Mọi ràng buộc tuyến tính loại này gom gọn thành $C_tw_t = \mathbf{0}$, dạng mà bài toán tối ưu ở phần sau dùng trực tiếp.
+\glossentry{sector neutrality}{trung hòa ngành}
+
+% ---------------------------------------------------------------------
+\subsection{Phân bổ theo rủi ro}
+
+Danh mục thập phân vị chia đều tỷ trọng mà không xét mức biến động của từng mã. Phân bổ theo rủi ro chọn tỷ trọng theo mức rủi ro của từng thành phần thay vì theo lợi suất kỳ vọng. Vì không cần ước lượng lợi suất kỳ vọng, các quy tắc này ít nhạy với sai số ước lượng hơn tối ưu trung bình--phương sai~\cite{Michaud1989,DeMiguel2009}. Quy tắc đơn giản nhất là nghịch đảo biến động (inverse volatility), gán $w_k \propto 1/\sigma_k$ rồi chuẩn hóa, nhưng quy tắc này bỏ qua tương quan giữa các thành phần. Quy tắc \ac{ERC} xét cả tương quan bằng cách chọn tỷ trọng để mỗi thành phần đóng góp rủi ro bằng nhau~\cite{Maillard2010}.
+\glossentry{inverse volatility}{nghịch đảo biến động}
+
+Đóng góp rủi ro của một thành phần là phần độ lệch chuẩn danh mục quy cho thành phần đó. Về hình thức, với ma trận hiệp phương sai (covariance) $\mathbf{\Sigma}$ và vector tỷ trọng $a$, đóng góp rủi ro của thành phần $k$ là
+\begin{equation}
+	\mathrm{RC}_k(a) = a_k\,\frac{(\mathbf{\Sigma}a)_k}{\sqrt{a^{\top}\mathbf{\Sigma}a}}, \qquad \sum_k \mathrm{RC}_k(a) = \sqrt{a^{\top}\mathbf{\Sigma}a}.
+	\label{eq:bg-risk-contrib}
+\end{equation}
+Đẳng thức thứ hai suy từ định lý Euler cho hàm thuần nhất bậc một. Với $N$ thành phần, danh mục \ac{ERC} là nghiệm của
+\begin{equation}
+	\min_{a\ge 0,\ \mathbf{1}^\top a = 1}\ \sum_k\Big(\frac{a_k(\mathbf{\Sigma}a)_k}{a^{\top}\mathbf{\Sigma}a} - \frac{1}{N}\Big)^2 .
+	\label{eq:bg-erc}
+\end{equation}
+Khi mọi cặp thành phần có cùng hệ số tương quan, nghiệm~\eqref{eq:bg-erc} trùng với nghịch đảo biến động~\cite{Maillard2010}, nên \ac{ERC} là mở rộng có xét tương quan của quy tắc này. Thành phần ở đây có thể là từng mã hoặc từng danh mục con. Đề tài dùng nghịch đảo biến động trên từng mã ở các danh mục cơ sở (mục~\ref{sec:method-base-portfolio}) và \ac{ERC} để tổ hợp các danh mục con (mục~\ref{sec:method-cost-resilient}).
+\glossentry{covariance}{hiệp phương sai}
+
+% ---------------------------------------------------------------------
+\subsection{Tối ưu lồi có phạt chi phí giao dịch}
+
+Các quy tắc trên xác định danh mục mục tiêu mà không xét danh mục đang nắm giữ, nên mỗi ngày giao dịch toàn bộ chênh lệch giữa hai danh mục. Khi tín hiệu thay đổi nhanh giữa các ngày, chi phí của các giao dịch này có thể lấy đi phần lớn lợi nhuận gộp (mục~\ref{sec:bg-signal-oos}). Tối ưu trung bình--phương sai~\cite{Markowitz1952} đưa chi phí vào chính bài toán chọn tỷ trọng khi hàm mục tiêu có thêm số hạng phạt trên lượng giao dịch~\cite{Boyd2017,GarleanuPedersen2013}. Bộ tối ưu khi đó cân nhắc cùng lúc lợi suất kỳ vọng, rủi ro và chi phí rời khỏi danh mục hiện tại. Về hình thức, gọi $w^{\text{d}}_t$ là danh mục ngày trước sau khi trôi theo giá, định nghĩa ở~\eqref{eq:bg-drift}. Bài toán một kỳ có dạng
+\begin{equation}
+	\min_{w}\ -\alpha_t^{\top}w + \frac{\gamma}{2}\,w^{\top}\mathbf{\Sigma}_tw + \lambda_1\big\|w - w^{\text{d}}_t\big\|_1
+	\quad\text{s.t.}\quad C_tw = \mathbf{0},\ \ w\in\mathcal{W},
+	\label{eq:bg-l1-problem}
+\end{equation}
+trong đó $\alpha_t$ là lợi suất kỳ vọng từ tín hiệu, $\gamma$ là hệ số ngại rủi ro và $\lambda_1$ là chi phí mỗi đơn vị giao dịch. Tập lồi $\mathcal{W}$ chứa các giới hạn tỷ trọng từng mã và đòn bẩy.
+
+Số hạng L1 tạo ra vùng không giao dịch (no-trade region) quanh danh mục hiện tại. Cụ thể là, mã $i$ giữ nguyên vị thế $w_i = w^{\text{d}}_i$ khi trị tuyệt đối đạo hàm phần trơn tại $w^{\text{d}}_t$, sau khi tính nhân tử ràng buộc, không vượt quá $\lambda_1$. Nói cách khác, mã chỉ được giao dịch khi lợi ích biên vượt chi phí biên. Một hàm phạt bậc hai trên lượng giao dịch có đạo hàm bằng 0 tại $w = w^{\text{d}}_t$, nên không tạo ra vùng này. Đổi lại, số hạng L1 không khả vi tại $w = w^{\text{d}}_t$, nên phương pháp gradient không áp dụng trực tiếp được cho~\eqref{eq:bg-l1-problem}.
+\glossentry{no-trade region}{vùng không giao dịch}
+
+\ac{ADMM} xử lý phần không khả vi bằng cách tách hàm mục tiêu thành phần trơn và phần không trơn, gán cho hai biến cập nhật luân phiên~\cite{Boyd2011}. Mỗi bước chỉ xử lý một phần, và với bài toán~\eqref{eq:bg-l1-problem}, cả hai bước đều tính được bằng công thức tường minh. Về hình thức, đặt $f(w) = -\alpha^{\top}w + \frac{\gamma}{2}w^{\top}\mathbf{\Sigma}w$ trên $\{Cw = \mathbf{0}\}$ và $\phi(z) = \lambda_1\|z - w^{\text{d}}\|_1$ trên $\mathcal{W}$. Bài toán trở thành $\min f(w) + \phi(z)$ với ràng buộc $w = z$. Với tham số phạt $\rho > 0$ và biến đối ngẫu chuẩn hóa $u$, mỗi vòng lặp thực hiện ba bước:
+\begin{align}
+	w^{k+1} & = \arg\min_{Cw = \mathbf{0}}\ f(w) + \frac{\rho}{2}\big\|w - z^{k} + u^{k}\big\|_2^2, \label{eq:bg-admm-w}                   \\
+	z^{k+1} & = \Pi_{\mathcal{W}}\Big(w^{\text{d}} + S_{\lambda_1/\rho}\big(w^{k+1} + u^{k} - w^{\text{d}}\big)\Big), \label{eq:bg-admm-z} \\
+	u^{k+1} & = u^{k} + w^{k+1} - z^{k+1}. \label{eq:bg-admm-u}
+\end{align}
+Bước~\eqref{eq:bg-admm-w} là bài toán bậc hai có ràng buộc đẳng thức, giải qua hệ tuyến tính
+\begin{equation}
+	\begin{bmatrix} \gamma\mathbf{\Sigma} + \rho\mathbf{I} & C^{\top}\\ C & \mathbf{0}\end{bmatrix}
+	\begin{bmatrix}w^{k+1}\\ \nu\end{bmatrix}
+	= \begin{bmatrix}\alpha + \rho(z^{k} - u^{k})\\ \mathbf{0}\end{bmatrix},
+	\label{eq:bg-admm-kkt}
+\end{equation}
+với $\nu$ là nhân tử Lagrange. Khi $\mathbf{\Sigma}$ có cấu trúc đường chéo cộng hạng thấp, hệ này giải nhanh bằng đẳng thức Woodbury.
+
+Bước~\eqref{eq:bg-admm-z} áp dụng toán tử ngưỡng mềm (soft thresholding) $S_\kappa(v) = \operatorname{sign}(v)\max(|v| - \kappa, 0)$ quanh $w^{\text{d}}$ rồi chiếu lên $\mathcal{W}$. Ngưỡng mềm đặt về 0 mọi thay đổi có trị tuyệt đối không vượt $\lambda_1/\rho$, tạo ra các thành phần $z_i = w^{\text{d}}_i$, chính là vùng không giao dịch. Khi $\mathcal{W}$ chỉ gồm giới hạn hộp từng mã, bước chiếu là phép cắt từng phần tử và~\eqref{eq:bg-admm-z} là toán tử lân cận chính xác của $\phi$. Bước~\eqref{eq:bg-admm-u} cộng dồn phần chênh lệch giữa $w$ và $z$, qua đó kéo hai biến về trùng nhau. Với $f, \phi$ lồi, đóng và chính thường, \ac{ADMM} hội tụ với mọi $\rho > 0$~\cite{Boyd2011}; bộ giải OSQP cũng dựa trên lược đồ tách toán tử này~\cite{Stellato2020}. Bảo đảm hội tụ này mang tính tiệm cận, nên một cài đặt chạy số vòng lặp cố định chỉ cho nghiệm xấp xỉ. Mục~\ref{sec:method-cost-resilient} và mục~\ref{sec:method-factor-opt} dùng lược đồ này với số vòng lặp cố định.
+\glossentry{soft thresholding}{ngưỡng mềm}
+
+% ---------------------------------------------------------------------
+\subsection{Mô hình chi phí giao dịch}
+
+Lợi suất ròng của mọi danh mục trên được tính bằng cùng một mô hình chi phí, quy lượng giao dịch và vị thế nắm giữ thành chi phí mỗi ngày. Chi phí giao dịch tính trên chênh lệch giữa danh mục mục tiêu và danh mục đã trôi theo giá~\cite{Boyd2017}. Danh mục trôi là danh mục ngày trước sau khi tỷ trọng thay đổi theo lợi suất của từng mã. Về hình thức, danh mục trôi, chênh lệch tỷ trọng và lượng giao dịch hai chiều là
+\begin{equation}
+	w^{\text{d}}_{i,t} = \frac{w_{i,t-1}(1 + R_{i,t-1})}{1 + g_{t-1}}, \qquad
+	\Delta w_{i,t} = w_{i,t} - w^{\text{d}}_{i,t}, \qquad
+	\mathrm{traded}_t = \sum_i|\Delta w_{i,t}|.
+	\label{eq:bg-drift}
+\end{equation}
+Mô hình chi phí tổng quát gồm bốn thành phần:
+\begin{align}
+	\mathrm{tc}_t     & = c\cdot 10^{-4}\cdot \mathrm{traded}_t, \label{eq:bg-cost-linear}                                                           \\
+	\mathrm{borrow}_t & = \frac{b}{252}\sum_i\max(-w_{i,t}, 0), \label{eq:bg-cost-borrow}                                                            \\
+	\mathrm{fin}_t    & = \max\Big(\sum_i\max(w_{i,t},0) - 1,\ 0\Big)\Big(r_{f,t} + \frac{s_f}{252}\Big), \label{eq:bg-cost-fin}                     \\
+	\mathrm{impact}_t & = \sum_i|\Delta w_{i,t}|\ \eta\,\sigma_{i,t}\sqrt{\frac{|\Delta w_{i,t}|\,B}{\mathrm{ADV}_{i,t}}}. \label{eq:bg-cost-impact}
+\end{align}
+Bốn thành phần này có ý nghĩa như sau:
+\begin{itemize}
+	\item \textbf{Phí tuyến tính} \eqref{eq:bg-cost-linear}: $c$ \ac{bps} mỗi chiều, gồm hoa hồng và nửa chênh lệch giá mua--bán.
+	\item \textbf{Phí vay bán khống} \eqref{eq:bg-cost-borrow}: lãi suất năm $b$ trên nhóm bán khống.
+	\item \textbf{Chi phí vốn} \eqref{eq:bg-cost-fin}: phát sinh khi nhóm mua vượt vốn tự có, với lãi suất phi rủi ro ngày $r_{f,t}$ cộng chênh lệch năm $s_f$.
+	\item \textbf{Tác động giá} (market impact) \eqref{eq:bg-cost-impact}: dạng căn bậc hai với hệ số $\eta$~\cite{AlmgrenChriss2000,Almgren2005}.
+\end{itemize}
+Trong~\eqref{eq:bg-cost-impact}, $B$ là quy mô danh mục và $\mathrm{ADV}_{i,t}$ là \ac{ADV} của mã. Chi phí mỗi đô-la giao dịch tỷ lệ với $\sigma_{i,t}$ và với căn bậc hai tỷ lệ tham gia $|\Delta w_{i,t}|B/\mathrm{ADV}_{i,t}$. Do đó, tổng chi phí mỗi mã tăng theo lũy thừa $3/2$ của lượng giao dịch~\cite{Boyd2017}. Lợi suất ròng là
+\begin{equation}
+	r^{\text{net}}_t = g_t - \mathrm{tc}_t - \mathrm{borrow}_t - \mathrm{fin}_t - \mathrm{impact}_t .
+	\label{eq:bg-net-return}
+\end{equation}
+Theo~\eqref{eq:bg-cost-linear} và~\eqref{eq:bg-cost-impact}, phí tuyến tính tỷ lệ thuận với lượng giao dịch, còn tác động giá tăng nhanh hơn tỷ lệ thuận. Do đó, với cùng lợi suất gộp và cùng biến động, danh mục có turnover thấp hơn giữ lại Sharpe ròng cao hơn. Mục~\ref{sec:method-cost-resilient} lượng hóa quan hệ này, còn mục~\ref{sec:method-simulation} áp dụng mô hình chi phí cho mọi danh mục của đề tài.
+\glossentry{market impact}{tác động giá}\glossentry{borrow cost}{phí vay bán khống}\glossentry{financing cost}{chi phí vốn}
+
+% =====================================================================
+\section{Đánh giá hiệu quả danh mục}\label{sec:bg-portfolio-eval}
+
+Mô hình chi phí ở mục~\ref{sec:bg-portfolio-costs} cho mỗi danh mục một chuỗi lợi suất ngày $r_1, \dots, r_T$, và việc đánh giá chuỗi này đi qua ba câu hỏi nối tiếp. Câu hỏi thứ nhất là lợi suất trên mỗi đơn vị rủi ro lớn đến đâu, đo bằng tỷ số Sharpe sau khi hiệu chỉnh tự tương quan. Câu hỏi thứ hai là chênh lệch Sharpe giữa hai chiến lược có vượt mức nhiễu của mẫu hay không, trả lời bằng kiểm định Ledoit--Wolf. Câu hỏi thứ ba là lợi suất đến từ năng lực xếp hạng hay chỉ từ việc nắm giữ các nhân tố đã biết, trả lời bằng hồi quy sáu nhân tố. Ba thống kê này được định nghĩa cụ thể ở Phụ lục~\ref{ch:app-metrics} và dùng để đọc kết quả ở Chương~\ref{ch:experiments}.
+
+% ---------------------------------------------------------------------
+\subsection{Tỷ số Sharpe và hiệu chỉnh tự tương quan}
+
+Tỷ số Sharpe đo lợi suất trung bình trên mỗi đơn vị biến động. Khi mọi tỷ trọng của danh mục được nhân với một hằng số dương, trung bình và độ lệch chuẩn của lợi suất gộp cùng nhân với hằng số đó. Do đó, Sharpe gộp không đổi theo đòn bẩy. Về hình thức, tỷ số Sharpe năm hóa được tính bởi
+\begin{equation}
+	\mathrm{SR} = \frac{\bar r}{\hat\sigma(r)}\sqrt{252},
+	\label{eq:bg-sharpe}
+\end{equation}
+với $\bar r$ và $\hat\sigma(r)$ là trung bình và độ lệch chuẩn mẫu. Vì danh mục trung tính tiền tự tài trợ, Sharpe tính trực tiếp trên lợi suất danh mục mà không trừ lãi suất phi rủi ro. Cụ thể là, Sharpe gộp tính trên $g_t$, Sharpe ròng tính sau phí tuyến tính, và Sharpe ròng toàn phần tính trên $r^{\text{net}}_t$ của~\eqref{eq:bg-net-return}. Khoảng cách giữa ba mức cho biết phần Sharpe mà phí tuyến tính và các chi phí còn lại lần lượt lấy đi.
+
+Hệ số năm hóa $\sqrt{252}$ trong~\eqref{eq:bg-sharpe} ngầm giả định lợi suất các ngày độc lập. Khi lợi suất có tự tương quan dương, phương sai của tổng lợi suất nhiều ngày lớn hơn tổng phương sai từng ngày, nên Sharpe năm hóa theo $\sqrt{252}$ bị phóng đại~\cite{Lo2002}. Ước lượng \ac{HAC} hiệu chỉnh sai lệch này bằng cách đưa các tự tương quan mẫu vào mẫu số của Sharpe. Về hình thức, với trọng số Bartlett và độ trễ tối đa $\bar{k}$,
+\begin{equation}
+	\mathrm{SR}_{\text{HAC}} = \dfrac{\mathrm{SR}}{\sqrt{\max\Big(1 + 2\displaystyle\sum_{k=1}^{\bar{k}}\big(1 - \dfrac{k}{\bar{k}+1}\big)\hat\rho_k,\ \delta\Big)}},
+	\label{eq:bg-sharpe-hac}
+\end{equation}
+với $\hat\rho_k$ là tự tương quan mẫu ở độ trễ $k$. Hằng số $\delta > 0$ là cận dưới, dùng khi tự tương quan âm lớn. Trọng số Bartlett $1 - k/(\bar k + 1)$ giảm dần theo độ trễ, nên tự tương quan ở độ trễ càng xa đóng góp càng ít. Khi chuỗi lợi suất có tự tương quan dương, mẫu số của~\eqref{eq:bg-sharpe-hac} lớn hơn 1 nên $\mathrm{SR}_{\text{HAC}} < \mathrm{SR}$. Hiệu chỉnh này chỉ xét tự tương quan tới độ trễ $\bar k$, với giá trị cụ thể ở Phụ lục~\ref{ch:app-metrics}.
+
+% ---------------------------------------------------------------------
+\subsection{So sánh Sharpe của hai chiến lược}
+
+Khi hai chiến lược có Sharpe khác nhau trên cùng giai đoạn, chênh lệch đó có thể chỉ do nhiễu của mẫu. Kiểm định Ledoit--Wolf~\cite{LedoitWolf2008} kiểm tra giả thuyết $H_0: \mathrm{SR}_A = \mathrm{SR}_B$ mà không giả định lợi suất có phân phối chuẩn hay độc lập. Ý tưởng là viết chênh lệch Sharpe thành một hàm trơn của các mômen, rồi suy ra sai số chuẩn bằng phương pháp delta. Về hình thức, chênh lệch Sharpe biểu diễn qua bốn mômen $v = (\mu_A, \mu_B, \gamma_A, \gamma_B)$ với $\gamma = \mathbb{E}[r^2]$:
+\begin{equation}
+	\Delta = f(v) = \frac{\mu_A}{\sqrt{\gamma_A - \mu_A^2}} - \frac{\mu_B}{\sqrt{\gamma_B - \mu_B^2}} .
+	\label{eq:bg-lw-delta}
+\end{equation}
+Theo phương pháp delta, sai số chuẩn của $\hat\Delta = f(\hat v)$ là
+\begin{equation}
+	\mathrm{se}(\hat\Delta) = \sqrt{\frac{\nabla f(\hat v)^{\top}\,\hat{\Psi}\,\nabla f(\hat v)}{T}},
+	\label{eq:bg-lw-se}
+\end{equation}
+với $\hat{\Psi}$ là ước lượng \ac{HAC} (nhân Bartlett) của ma trận hiệp phương sai dài hạn, tính trên chuỗi vector $(r_{A,t}, r_{B,t}, r_{A,t}^2, r_{B,t}^2)$.
+
+Ước lượng $\hat\Psi$ dùng cùng nhân Bartlett với~\eqref{eq:bg-sharpe-hac}, nên kiểm định tính đến tự tương quan của cả hai chuỗi. Thống kê $z = \hat\Delta/\mathrm{se}(\hat\Delta)$ xấp xỉ chuẩn tắc dưới $H_0$, cho giá trị $p = 2\big(1 - \Phi(|z|)\big)$ với $\Phi$ là hàm phân phối chuẩn tắc. Ma trận $\hat\Psi$ còn chứa hiệp phương sai giữa hai chuỗi. Khi hai chuỗi tương quan dương, các thành phần chéo này làm giảm phương sai của chênh lệch, nên kiểm định nhạy hơn việc so sánh hai khoảng tin cậy riêng rẽ. Mục~\ref{sec:exp-reliability} dùng kiểm định này để so sánh các danh mục với danh mục đồng tỷ trọng trên universe.
+
+% ---------------------------------------------------------------------
+\subsection{Alpha theo mô hình sáu nhân tố}
+
+Một danh mục có Sharpe dương vẫn có thể chỉ hưởng phần bù của các nhân tố đã biết, chẳng hạn khi nhóm mua nghiêng về cổ phiếu quy mô nhỏ. Hồi quy theo mô hình nhân tố tách lợi suất danh mục thành phần do các nhân tố giải thích và phần còn lại, tức alpha của danh mục. Cách làm này mở rộng phân rã một nhân tố~\eqref{eq:bg-one-factor} sang nhiều nhân tố. Đề tài hồi quy lợi suất vượt trội của danh mục lên năm nhân tố Fama--French~\cite{FamaFrench2015} và nhân tố động lượng Carhart~\cite{Carhart1997}. Về hình thức, phương trình hồi quy là
+\begin{equation}
+	\begin{split}
+		r_t - r_{f,t} = \alpha & + \beta_{\text{MKT}}\mathrm{MKT}_t + \beta_{\text{SMB}}\mathrm{SMB}_t + \beta_{\text{HML}}\mathrm{HML}_t                  \\
+		                       & + \beta_{\text{RMW}}\mathrm{RMW}_t + \beta_{\text{CMA}}\mathrm{CMA}_t + \beta_{\text{UMD}}\mathrm{UMD}_t + \varepsilon_t,
+	\end{split}
+	\label{eq:bg-ff6}
+\end{equation}
+trong đó $r_{f,t}$ là lãi suất phi rủi ro ngày. Sáu nhân tố MKT, SMB, HML, RMW, CMA, UMD lần lượt là thị trường (lợi suất vượt trội), quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng. Hệ số chặn $\alpha$ là lợi suất ngày mà sáu nhân tố không giải thích được, năm hóa bằng $252\alpha$.
+
+Kiểm định giả thuyết $\alpha = 0$ cần sai số chuẩn của $\hat\alpha$, trong khi sai số chuẩn thông thường của bình phương tối thiểu giả định phần dư độc lập và cùng phương sai. Phần dư $\varepsilon_t$ của chuỗi lợi suất ngày có thể tự tương quan và có phương sai thay đổi, nên đề tài dùng ước lượng Newey--West~\cite{NeweyWest1987}. Ước lượng này là dạng \ac{HAC} của ma trận hiệp phương sai hệ số hồi quy, với cùng trọng số Bartlett và $\bar{k}$ độ trễ. Về hình thức,
+\begin{equation}
+	\begin{gathered}
+		\widehat{\Var}(\hat{\theta}) = (Z^{\top}Z)^{-1}\Big(\hat{\Gamma}_0 + \sum_{l=1}^{\bar{k}}\Big(1 - \frac{l}{\bar{k}+1}\Big)\big(\hat{\Gamma}_l + \hat{\Gamma}_l^{\top}\big)\Big)(Z^{\top}Z)^{-1},
+		\\ \hat{\Gamma}_l = \sum_{t=l+1}^{T}\hat\varepsilon_t\hat\varepsilon_{t-l}\,z_tz_{t-l}^{\top},
+	\end{gathered}
+	\label{eq:bg-newey-west}
+\end{equation}
+với $\hat\theta$ là vector hệ số hồi quy, $z_t$ là vector hồi quy (hằng số và sáu nhân tố) và $Z$ là ma trận có các hàng $z_t^{\top}$. Như vậy, cả ba thống kê của mục này đều dùng trọng số Bartlett để tính đến tự tương quan của chuỗi lợi suất ngày. Phụ lục~\ref{ch:app-results} báo cáo kết quả hồi quy này (Bảng~\ref{tab:app-results-ff6}).
+
+\section*{Tóm tắt chương}
+
+Chương này đặt nền lý thuyết cho hai tầng bài toán. Ở tầng tín hiệu, \ac{IC} theo hạng và \ac{ICIR} đo chất lượng xếp hạng hằng ngày. Lược đồ walk-forward kèm purge $P = h_{\max} + 1$ và embargo chặn rò rỉ label. Mô hình xếp hạng xử lý ba trục của dữ liệu bằng ba khối. \ac{LSTM} với attention pooling xử lý trục thời gian, còn self-attention permutation-equivariant xử lý trục cross-section. Cổng feature dùng chung xử lý trục trạng thái thị trường. Hàm loss Spearman dựa trên soft ranking cho phép tối ưu trực tiếp tương quan hạng. Ở tầng danh mục, ràng buộc trung tính, nghịch đảo biến động và \ac{ERC} định hình danh mục khi chưa xét chi phí. Bài toán phạt L1 giải bằng \ac{ADMM} và mô hình chi phí bốn thành phần làm nền cho tối ưu chịu phí. Chương~\ref{ch:experiments} đánh giá danh mục bằng Sharpe, Sharpe hiệu chỉnh \ac{HAC}, kiểm định Ledoit--Wolf và alpha sáu nhân tố.

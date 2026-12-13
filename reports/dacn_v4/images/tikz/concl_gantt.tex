@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=0.6cm, y=0.62cm, font=\small]
+		% Lưới tuần
+		\foreach \w in {0,...,15} \draw[gray!35] (\w, 0.9) -- (\w, -8);
+		\foreach \w in {1,...,15} \node at (\w-0.5, 0.45) {\w};
+		\node[anchor=east, font=\small\bfseries] at (-0.15, 0.45) {Hạng mục \textbackslash{} Tuần};
+		\draw (0, 0) -- (15, 0);
+		% Hạng mục: chỉ số / tên / tuần bắt đầu / tuần kết thúc
+		\foreach \i/\name/\s/\e in {
+				1/{T1. Siết chặt \eng{point-in-time}}/1/3,
+				2/{T2. Cài đặt bốn \eng{baseline}}/2/5,
+				3/{T3. Chạy đầy đủ, nhiều \eng{seed}}/4/8,
+				4/{T4. Chọn cấu hình chính nhân quả}/6/9,
+				5/{T5. Chọn lại hằng số chiến lược}/8/11,
+				6/{T6. Kiểm định độ tin cậy}/10/12,
+				7/{T7. Viết luận văn}/9/14,
+				8/{T8. Chuẩn bị bảo vệ}/14/15} {
+				\node[anchor=east] at (-0.15, -\i+0.5) {\name};
+				\fill[blue!45, rounded corners=1pt] (\s-1+0.05, -\i+0.18) rectangle (\e-0.05, -\i+0.82);
+			}
+		% Mốc
+		\foreach \w/\lab in {8/M1, 12/M2, 15/M3} {
+				\fill[orange!80!black] (\w, -8.35) -- ++(0.18,-0.25) -- ++(-0.18,-0.25) -- ++(-0.18,0.25) -- cycle;
+				\node[below] at (\w, -8.8) {\lab};
+			}
+	\end{tikzpicture}
