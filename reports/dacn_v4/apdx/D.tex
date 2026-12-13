@@ -14,9 +14,9 @@ Dữ liệu \ac{CRSP} có bản quyền và không được phân phối kèm h�
 
 Ba tác vụ được chạy theo thứ tự sau:
 \begin{enumerate}
-	\item \textbf{Xử lý dữ liệu}: dựng \eng{universe}, đặc trưng, trạng thái thị trường và nhãn cho cả ba nhãn mục tiêu. Ba thí nghiệm mô hình dùng chung bảng dữ liệu, nên bảng chỉ được tính một lần.
-	\item \textbf{Huấn luyện}: huấn luyện ba mô hình ứng với nhãn thô 1 ngày, nhãn chia rủi ro 1 ngày và nhãn chia rủi ro 5 ngày trên 14 \eng{fold} \eng{walk-forward}.
-	\item \textbf{Mô phỏng danh mục}: chạy hai thí nghiệm danh mục, gồm tầng \eng{cost-resilient} (mục~\ref{sec:method-cost-resilient}) và tầng tối ưu theo nhân tố rủi ro (mục~\ref{sec:method-factor-opt}). Tác vụ này cần kết quả huấn luyện đã hoàn tất của cả ba mô hình.
+	\item \textbf{Xử lý dữ liệu}: dựng \eng{universe} Russell 1000, 34 đặc trưng, trạng thái thị trường 28 chiều và hai nhãn lợi suất thô Delay-1 Open-to-Open ($t+1$ và $t+5$). Hai thí nghiệm mô hình dùng chung bảng dữ liệu, nên bảng chỉ được tính một lần.
+	\item \textbf{Huấn luyện}: huấn luyện hai mô hình ứng với chân trời 1 ngày ($t+1$) và 5 ngày ($t+5$) trên 14 \eng{fold} \eng{walk-forward}.
+	\item \textbf{Mô phỏng danh mục}: chạy 14 chiến lược danh mục cố định quy mô vốn dùng Rank (\texttt{A1}--\texttt{A7}) và Top 10\% (\texttt{B1}--\texttt{B7}) tại mục~\ref{sec:method-portfolio} trên cả hai chuỗi điểm số của hai mô hình.
 \end{enumerate}
 Hệ thống kiểm tra cấu hình trước khi chạy, nên cấu hình sai, thiếu kết quả của tác vụ trước hoặc thiếu kho dữ liệu đều bị báo lỗi trước khi lần chạy bắt đầu.
 
@@ -34,7 +34,7 @@ Kết quả trùng khớp từng bit khi lần chạy lại thỏa ba điều ki
 
 Mỗi lần chạy lưu các đầu ra trong Bảng~\ref{tab:app-outputs} vào một thư mục riêng, kèm siêu dữ liệu nguồn gốc.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
 	\caption{Các đầu ra chính của mỗi tác vụ.}
 	\label{tab:app-outputs}

@@ -10,7 +10,7 @@ Phụ lục này đặc tả giao thức kiểm chứng \eng{walk-forward} và c
 
 \paragraph{Vì sao không dùng kiểm chứng chéo ngẫu nhiên.} Kiểm chứng chéo ngẫu nhiên không phù hợp với dữ liệu của đề tài, vì dữ liệu có cấu trúc bảng: nhiều cổ phiếu theo chiều \eng{cross-section}, quan sát qua nhiều phiên theo thời gian. Trên dữ liệu như vậy, hai loại rò rỉ dễ phát sinh. Rò rỉ theo thời gian dùng thông tin tương lai để dự báo hiện tại, còn rò rỉ theo \eng{cross-section} chuẩn hóa bằng thống kê gộp chứa cả giai đoạn kiểm tra. Kiểm chứng chéo $k$ phần (\ac{CV}) chia ngẫu nhiên làm vỡ thứ tự thời gian. Cách chia theo nhóm mã giữ được \eng{cross-section} nhưng vẫn vi phạm thứ tự thời gian (Bảng~\ref{tab:app-validation}). Trong tài chính, nhãn kỳ hạn dài chồng lấn nhau và tỷ số tín hiệu trên nhiễu thấp, nên các vi phạm này cho kết quả kiểm chứng tốt giả tạo~\cite{LopezdePrado2018}.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
 	\caption{So sánh các lược đồ kiểm chứng cho dữ liệu bảng.}
 	\label{tab:app-validation}
@@ -35,7 +35,7 @@ Phụ lục này đặc tả giao thức kiểm chứng \eng{walk-forward} và c
 \end{equation}
 trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm kiểm định tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Ở giai đoạn này, tham số mô hình cố định trong cấu hình thí nghiệm, nên vòng trong chỉ chọn \eng{epoch} và quyết định dừng sớm trên khối kiểm định của từng \eng{fold}. Việc chọn giữa nhiều cấu hình bằng vòng trong đầy đủ theo~\eqref{eq:app-nested} là một hạng mục của giai đoạn 2 (mục~\ref{sec:concl-phase2-tasks}).
 
-\paragraph{Cách chia \eng{fold} của đề tài.} Mọi khoảng được đếm theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu và $t \ge L$ với $L = 60$. Các ngày quyết định từ 01/01/2010 đến hết năm 2024 được chia thành 14 khối liên tiếp có độ dài gần bằng nhau, trong đó các \eng{fold} đầu nhận thêm hàng dư. Tập huấn luyện của mỗi \eng{fold} mở rộng từ ngày quyết định đầu tiên, và hệ thống từ chối mọi \eng{fold} không có hàng huấn luyện. Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian. Ba tập của mỗi \eng{fold} xác định theo~\eqref{eq:bg-wf-split} với $N_{\text{val}} = 400$ và hai khoảng đệm có cơ sở ở mục~\ref{sec:bg-walk-forward}. Số phiên \eng{purge} là $P = h_{\max} + 1$ theo~\eqref{eq:bg-purge}, tức 2 phiên với nhãn 1 ngày và 6 phiên với nhãn 5 ngày, còn \eng{embargo} là $E = 5$ phiên. Khi đó $P$ phiên ngăn cách huấn luyện với kiểm định, và $P + E$ phiên ngăn cách kiểm định với kiểm tra (Hình~\ref{fig:bg-purge-embargo}).
+\paragraph{Cách chia \eng{fold} của đề tài.} Mọi khoảng được đếm theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu và $t \ge L$ với $L = 60$. Các ngày quyết định giai đoạn kiểm tra 2011--2024 được chia thành 14 khối theo năm lịch liên tiếp. Tập huấn luyện của mỗi \eng{fold} mở rộng từ ngày quyết định đầu tiên (năm 2000), và tập kiểm định của mỗi năm kiểm tra $Y$ là đúng 1 năm lịch liền trước ($Y-1$). Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian. Ba tập của mỗi \eng{fold} xác định theo~\eqref{eq:bg-wf-split} với hai khoảng đệm có cơ sở ở mục~\ref{sec:bg-walk-forward}. Số phiên \eng{purge} là $P = h + 1$ theo~\eqref{eq:bg-purge}, tức 2 phiên với nhãn 1 ngày ($t+1$) và 6 phiên với nhãn 5 ngày ($t+5$), còn \eng{embargo} là $E = 5$ phiên. Khi đó $P$ phiên ngăn cách huấn luyện với kiểm định, và $P + E$ phiên ngăn cách kiểm định với kiểm tra (Hình~\ref{fig:bg-purge-embargo}).
 
 \section{Độ đo tín hiệu}\label{sec:app-signal-metrics}
 
@@ -64,9 +64,9 @@ Gọi $w_t$ là vector tỷ trọng tại ngày $t$, $R_t$ là vector lợi su�
 	r^{(c)}_t = g_t - c \cdot 10^{-4} \cdot \mathrm{traded}_t,
 	\label{eq:app-net}
 \end{equation}
-còn lợi suất ròng toàn phần trừ thêm chi phí vay bán khống, chi phí vốn và tác động giá. Mọi độ đo dưới đây tính trên các ngày của giai đoạn \eng{out-of-sample}, với $T$ ngày và lợi suất ngày $r_t$.
+trên quy mô vốn cố định (không tái đầu tư) với chi phí tuyến tính $c \in \{2, 5\}$~\ac{bps} mỗi chiều. Mọi độ đo dưới đây tính trên các ngày của giai đoạn \eng{out-of-sample}, với $T$ ngày và lợi suất ngày $r_t$.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
 	\caption{Định nghĩa các độ đo danh mục.}
 	\label{tab:app-portfolio-metrics}
@@ -89,7 +89,7 @@ còn lợi suất ròng toàn phần trừ thêm chi phí vay bán khống, chi 
 	\end{tabularx}
 \end{table}
 
-Chi phí hòa vốn dựa trên tính tuyến tính xấp xỉ của Sharpe ròng theo $c$, suy ra từ~\eqref{eq:app-net}. Với \eng{turnover} một chiều $\mathrm{TO}$ và biến động năm $\sigma_{\mathrm{ann}}$, mỗi \ac{bps} chi phí làm Sharpe năm giảm khoảng $\kappa = 252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO} / \sigma_{\mathrm{ann}}$ (mục~\ref{sec:method-cost-resilient}).
+Chi phí hòa vốn dựa trên tính tuyến tính xấp xỉ của Sharpe ròng theo $c$, suy ra từ~\eqref{eq:app-net}. Với \eng{turnover} một chiều $\mathrm{TO}$ và biến động năm $\sigma_{\mathrm{ann}}$, mỗi \ac{bps} chi phí làm Sharpe năm giảm khoảng $\kappa = 252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO} / \sigma_{\mathrm{ann}}$.
 
 \section{Kiểm định thống kê}\label{sec:app-tests}
 

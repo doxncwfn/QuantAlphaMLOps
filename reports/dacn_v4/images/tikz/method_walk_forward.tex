@@ -1,0 +1,95 @@
+\definecolor{figInk}{HTML}{1E293B}
+\definecolor{figMuted}{HTML}{475569}
+\definecolor{figBlue}{HTML}{DBEAFE}
+\definecolor{figGreen}{HTML}{DCFCE7}
+\definecolor{figPeach}{HTML}{FFEDD5}
+\definecolor{figCoral}{HTML}{FFE4E6}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>=Stealth,
+	font=\sffamily\scriptsize,
+	row/.style={draw=figInk, line width=0.65pt},
+	lbl/.style={font=\sffamily\bfseries\scriptsize, text=figInk, anchor=east},
+	ann/.style={font=\sffamily\scriptsize, text=figInk}
+]
+
+% Outer dashed container with generous top/bottom padding
+\draw[draw=figMuted, dashed, line width=0.75pt, rounded corners=5pt, fill=white]
+	(-2.45, -1.90) rectangle (16.45, 5.20);
+\node[font=\sffamily\bfseries\footnotesize, text=figInk, fill=white, inner xsep=4pt, anchor=west]
+	at (-2.15, 5.20) {14-Fold Yearly Expanding Walk-Forward Protocol (2011--2024)};
+
+% Legend spread cleanly across full width (-2.1 .. 16.0)
+\begin{scope}[shift={(-2.05, 4.48)}]
+	\filldraw[fill=figBlue, draw=figInk, line width=0.6pt]   (0.00, 0) rectangle (0.40, 0.28);
+	\node[ann, anchor=west] at (0.48, 0.14) {Train (Time-Decay HL=1500d)};
+
+	\filldraw[fill=figPeach, draw=figInk, line width=0.6pt]  (5.40, 0) rectangle (5.80, 0.28);
+	\node[ann, anchor=west] at (5.88, 0.14) {Validation (1 yr, SWA Top-3)};
+
+	\filldraw[fill=figCoral, draw=figInk, line width=0.6pt]  (10.25, 0) rectangle (10.65, 0.28);
+	\node[ann, anchor=west] at (10.73, 0.14) {Purge ($P=2/6$) + Embargo ($5$)};
+
+	\filldraw[fill=figGreen, draw=figInk, line width=0.6pt]  (15.20, 0) rectangle (15.60, 0.28);
+	\node[ann, anchor=west] at (15.68, 0.14) {OOS Test};
+\end{scope}
+
+% Fold 1 (Test 2011, Val 2010)
+\node[lbl] at (-0.15, 3.825) {Fold 1 (2011)};
+\filldraw[row, fill=figBlue]  (0.00, 3.55) rectangle (6.00, 4.10) node[pos=0.5, ann] {Train (2000--2009)};
+\filldraw[row, fill=figCoral] (6.00, 3.55) rectangle (6.18, 4.10);
+\filldraw[row, fill=figPeach] (6.18, 3.55) rectangle (6.68, 4.10) node[pos=0.5, font=\sffamily\tiny] {Val};
+\filldraw[row, fill=figCoral] (6.68, 3.55) rectangle (6.94, 4.10);
+\filldraw[row, fill=figGreen] (6.94, 3.55) rectangle (7.60, 4.10) node[pos=0.5, font=\sffamily\tiny\bfseries] {Test};
+
+% Fold 2 (Test 2012, Val 2011)
+\node[lbl] at (-0.15, 3.075) {Fold 2 (2012)};
+\filldraw[row, fill=figBlue]  (0.00, 2.80) rectangle (6.68, 3.35) node[pos=0.5, ann] {Train (2000--2010)};
+\filldraw[row, fill=figCoral] (6.68, 2.80) rectangle (6.86, 3.35);
+\filldraw[row, fill=figPeach] (6.86, 2.80) rectangle (7.36, 3.35) node[pos=0.5, font=\sffamily\tiny] {Val};
+\filldraw[row, fill=figCoral] (7.36, 2.80) rectangle (7.62, 3.35);
+\filldraw[row, fill=figGreen] (7.62, 2.80) rectangle (8.28, 3.35) node[pos=0.5, font=\sffamily\tiny\bfseries] {Test};
+
+% Fold 3 (Test 2013, Val 2012)
+\node[lbl] at (-0.15, 2.325) {Fold 3 (2013)};
+\filldraw[row, fill=figBlue]  (0.00, 2.05) rectangle (7.36, 2.60) node[pos=0.5, ann] {Train (2000--2011)};
+\filldraw[row, fill=figCoral] (7.36, 2.05) rectangle (7.54, 2.60);
+\filldraw[row, fill=figPeach] (7.54, 2.05) rectangle (8.04, 2.60) node[pos=0.5, font=\sffamily\tiny] {Val};
+\filldraw[row, fill=figCoral] (8.04, 2.05) rectangle (8.30, 2.60);
+\filldraw[row, fill=figGreen] (8.30, 2.05) rectangle (8.96, 2.60) node[pos=0.5, font=\sffamily\tiny\bfseries] {Test};
+
+% Ellipsis rows
+\node[font=\sffamily\bfseries\normalsize, text=figMuted] at (-1.05, 1.62) {$\vdots$};
+\node[font=\sffamily\bfseries\normalsize, text=figMuted] at (4.80, 1.62) {$\vdots$};
+\node[font=\sffamily\bfseries\normalsize, text=figMuted] at (9.65, 1.62) {$\ddots$};
+
+% Fold 13 (Test 2023, Val 2022)
+\node[lbl] at (-0.15, 0.995) {Fold 13 (2023)};
+\filldraw[row, fill=figBlue]  (0.00, 0.72) rectangle (13.40, 1.27) node[pos=0.5, ann] {Expanding Train (2000--2021)};
+\filldraw[row, fill=figCoral] (13.40, 0.72) rectangle (13.58, 1.27);
+\filldraw[row, fill=figPeach] (13.58, 0.72) rectangle (14.08, 1.27) node[pos=0.5, font=\sffamily\tiny] {Val};
+\filldraw[row, fill=figCoral] (14.08, 0.72) rectangle (14.34, 1.27);
+\filldraw[row, fill=figGreen] (14.34, 0.72) rectangle (15.00, 1.27) node[pos=0.5, font=\sffamily\tiny\bfseries] {Test};
+
+% Fold 14 (Test 2024, Val 2023)
+\node[lbl] at (-0.15, 0.245) {Fold 14 (2024)};
+\filldraw[row, fill=figBlue]  (0.00, -0.03) rectangle (14.08, 0.52) node[pos=0.5, ann] {Expanding Train (2000--2022)};
+\filldraw[row, fill=figCoral] (14.08, -0.03) rectangle (14.26, 0.52);
+\filldraw[row, fill=figPeach] (14.26, -0.03) rectangle (14.76, 0.52) node[pos=0.5, font=\sffamily\tiny] {Val};
+\filldraw[row, fill=figCoral] (14.76, -0.03) rectangle (15.02, 0.52);
+\filldraw[row, fill=figGreen] (15.02, -0.03) rectangle (15.68, 0.52) node[pos=0.5, font=\sffamily\tiny\bfseries] {Test};
+
+% Stitched OOS span bar at bottom (strictly aligned with 2011..2024 = 6.94..15.68)
+\draw[draw=figInk, dashed, fill=figGreen!65, rounded corners=2pt, line width=0.7pt]
+	(6.94, -0.72) rectangle (15.68, -0.26)
+	node[pos=0.5, font=\sffamily\bfseries\scriptsize, text=figInk] {Stitched 14-Year OOS Scores $\hat{s}_{t}$ (2011--2024) $\rightarrow$ Portfolio Construction};
+
+% Year Time Axis well inside container frame
+\draw[->, draw=figInk, line width=0.9pt] (-0.10, -1.12) -- (16.10, -1.12);
+\foreach \x/\yr in {0.00/2000, 3.05/2005, 6.18/2010, 6.94/2011, 7.68/2012, 8.96/2014, 11.40/2018, 14.34/2023, 15.68/2024}{
+	\draw[draw=figInk, line width=0.7pt] (\x, -1.04) -- (\x, -1.20);
+	\node[below=2pt, font=\sffamily\scriptsize, text=figInk] at (\x, -1.20) {\yr};
+}
+
+\end{tikzpicture}%
+}

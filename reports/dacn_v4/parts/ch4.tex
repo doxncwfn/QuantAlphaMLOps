@@ -33,7 +33,7 @@ Từ các nguồn dữ liệu đã xác định ở Mục~\ref{sec:data-sources}
 
 \paragraph{Quy trình thu thập và gắn khóa định danh.} Quy trình thu thập gồm 4 bước (Hình~\ref{fig:data-ingestion}). Danh sách thành viên Russell 1000 trong 27 năm (2000--2026) được thu thập từ bản lưu Wayback Machine của nhà cung cấp chỉ số và đối chiếu với danh mục quỹ iShares Russell 1000 \ac{ETF}, gồm 21 tệp PDF, 3 tệp JSON, 2 tệp Excel và 1 tệp CSV. Sau khi phân tích cú pháp và chuẩn hóa 25.364 dòng gốc, danh sách tổng thu được 2.931 mã \ac{PERMNO} (trong đó 4 mã chỉ giao dịch trước ngày 01/07/2000). Toàn bộ lịch sử giá và dữ liệu bổ trợ được truy vấn từ \ac{CRSP}/\ac{WRDS} và gắn khóa cố định theo \ac{PERMNO} thay vì ticker để tránh lỗi tái sử dụng mã giao dịch theo thời gian.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 	\input{images/tikz/data_ingestion}
 	\caption[Quy trình thu thập dữ liệu]{Quy trình thu thập dữ liệu: từ 27 tệp danh sách Russell 1000 hằng năm và dữ liệu CRSP/WRDS tới tập dữ liệu sạch khóa theo \acs{PERMNO}.}
 	\label{fig:data-ingestion}
@@ -77,7 +77,7 @@ Giá trị giao dịch $\mathrm{DV}_{i,j}$ dùng giá $C_{i,d}$ và khối lư�
 \end{equation}
 tới trước $i_0$ theo quy tắc~\eqref{eq:data-dv}--\eqref{eq:data-universe}. Các kỳ burn-in chỉ dùng để truyền trạng thái $\mathcal{S}_{j-1}$ cho $\mathcal{S}_0$ và cung cấp tập thành viên tính $r^{\text{mkt}}$, không tạo mẫu train. Trên toàn giai đoạn 2000--2024 (6.163 phiên), quy tắc lọc thực hiện 103 lần refresh, bao phủ 2.598 mã duy nhất với tỷ lệ đảo mã trung bình chỉ 3,28\% mỗi kỳ.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 	\input{images/tikz/data_buffer}
 	\caption[Cơ chế buffer khi refresh universe]{Cơ chế buffer 100 mã giúp giảm đảo mã quanh ngưỡng hạng 1.000 khi refresh universe.}
 	\label{fig:data-buffer}
@@ -175,9 +175,9 @@ với mỗi phần dư trong~\eqref{eq:data-idio} dùng đúng $\beta_{i,u}$ c�
 	u(x)           & = \clip\!\left(\frac{\mathrm{lo}(x) + \mathrm{hi}(x)}{2\, n_{\text{ref}}},\ \frac{0{,}5}{n_{\text{ref}}},\ 1 - \frac{0{,}5}{n_{\text{ref}}}\right), \nonumber \\
 	z(x)           & = \Phi^{-1}\big(u(x)\big) = \sqrt{2}\,\erfinv\big(2u(x) - 1\big), \label{eq:data-rankgauss}
 \end{align}
-còn giá trị thiếu nhận $z = 0$ (trung vị). RankGauss kháng outlier tốt (đưa về thang $\pm 3{,}29$ khi $n = 1000$, Hình~\ref{fig:data-rankgauss}), gán cùng hạng cho các giá trị trùng và giữ tính append-stability do chỉ phụ thuộc $\mathcal{M}_s$. Ở trường hợp biên trước lần refresh đầu tiên của giai đoạn warmup (khi $|\mathcal{M}_s| < 2$), cận dưới $n_{\text{ref}} \ge 2$ gán $u = 0{,}25$ ($z \approx -0{,}674$) cho các ô không thiếu (và $z = 0$ cho mã ngoài universe có giá trị lớn hơn ở ngày chỉ có 1 thành viên); tác động của hằng số này lên 60 ngày đầu tập train được kiểm tra ở Mục~\ref{sec:exp-reliability}.
+còn giá trị thiếu nhận $z = 0$ (trung vị). RankGauss kháng outlier tốt (đưa về thang $\pm 3{,}29$ khi $n = 1000$, Hình~\ref{fig:data-rankgauss}), gán cùng hạng cho các giá trị trùng và giữ tính append-stability do chỉ phụ thuộc $\mathcal{M}_s$. Ở trường hợp biên trước lần refresh đầu tiên của giai đoạn warmup (khi $|\mathcal{M}_s| < 2$), cận dưới $n_{\text{ref}} \ge 2$ gán $u = 0{,}25$ ($z \approx -0{,}674$) cho các ô không thiếu (và $z = 0$ cho mã ngoài universe có giá trị lớn hơn ở ngày chỉ có 1 thành viên), nhưng chỉ xuất hiện trong giai đoạn khởi động trước năm 2011.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 	\input{images/tikz/data_rankgauss}
 	\caption[Chuẩn hóa RankGauss theo midrank]{RankGauss theo midrank trên 8 giá trị lệch phải (outlier bằng 5): phân vị $u = (r + 0{,}5)/8$ cách đều, kéo outlier về $z \approx 1{,}53$ mà vẫn giữ nguyên thứ tự.}
 	\label{fig:data-rankgauss}
@@ -246,14 +246,14 @@ Theo quy ước này, input và label hoàn toàn tách biệt về thời gian 
 	\end{tabularx}
 \end{table}
 
-Quy ước trên đặt trên 2 giả định thực thi: (1)~độ trễ vào lệnh bằng 0 (chấm điểm và vào lệnh ngay tại đóng cửa $t-1$, thay vì trễ 1 phiên sang đóng cửa $t$); và (2)~phân ngành SIC có hiệu lực ngay trong ngày thay đổi ($\le t$). Mục~\ref{sec:exp-reliability} sẽ đánh giá độ nhạy của kết quả thực nghiệm đối với cả 2 giả định này.
+Quy ước trên đặt trên 2 giả định thực thi: (1)~độ trễ vào lệnh bằng 0 (chấm điểm và vào lệnh ngay tại đóng cửa $t-1$, thay vì trễ 1 phiên sang đóng cửa $t$); và (2)~phân ngành SIC có hiệu lực ngay trong ngày thay đổi ($\le t$). Phân tích độ nhạy đối với cả 2 giả định này nằm trong lộ trình hoàn thiện ở Chương~\ref{ch:conclusion}.
 
 % =====================================================================
 \section{Label và mẫu train}\label{sec:data-labels}
 
 Dựa trên mốc thời gian tại đóng cửa $t-1$ ở Mục~\ref{sec:data-timeline}, mục này xây dựng 2 label lợi suất thô (1 ngày và 5 ngày) cùng cấu trúc mẫu train và mask lọc dữ liệu cho mô hình xếp hạng.
 
-\paragraph{Hai label lợi suất thô.} Từ chuỗi lợi suất tổng~\eqref{eq:data-dlret}, đề tài sử dụng 2 mục tiêu dự báo thô đại diện cho chân trời ngắn hạn 1 phiên (\texttt{raw\_1d}) và trung hạn 5 phiên (\texttt{raw\_5d}). Label 1 ngày $y^{(1)}_{i,t}$ là lợi suất phiên $t$ (từ đóng cửa $t-1$ tới đóng cửa $t$), còn label 5 ngày $R^{(5)}_{i,t}$ gộp 5 phiên $t, \dots, t+4$ bằng số thực 64-bit:
+\paragraph{Hai label lợi suất thô.} Từ chuỗi lợi suất tổng~\eqref{eq:data-dlret}, đề tài sử dụng 2 mục tiêu dự báo thô đại diện cho chân trời ngắn hạn 1 phiên ($t+1$) và trung hạn 5 phiên ($t+5$). Label 1 ngày $y^{(1)}_{i,t}$ là lợi suất phiên $t$ (từ đóng cửa $t-1$ tới đóng cửa $t$), còn label 5 ngày $R^{(5)}_{i,t}$ gộp 5 phiên $t, \dots, t+4$ bằng số thực 64-bit:
 \begin{align}
 	y^{(1)}_{i,t} & =
 	\begin{cases}

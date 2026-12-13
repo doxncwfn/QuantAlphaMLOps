@@ -21,7 +21,7 @@ Chương này tổ chức tài liệu theo ba trụ ứng với ba dòng nghiên
 \glossentry{delisting}{Hủy niêm yết: mã chứng khoán bị rút khỏi sàn giao dịch.}
 \glossentry{end-to-end}{Cách học một mô hình duy nhất từ dữ liệu input tới quyết định cuối cùng, thay cho chuỗi các bước tối ưu tách rời.}
 
-\begin{figure}[!t]
+\begin{figure}[H]
 	\centering
 	\setstretch{1.0}
 	\input{images/tikz/rw_tree}
@@ -151,7 +151,7 @@ Nhánh thứ hai cho thấy kết quả vẫn sai lệch dù phân chia thời g
 Nhánh thứ ba chuyển câu hỏi từ nguyên tắc sang hệ thống, vì một quy trình đúng trên giấy chỉ kiểm tra được khi chạy lại được. Phần mã mô hình chỉ chiếm một phần nhỏ của một hệ thống học máy, và phần còn lại quyết định kết quả có chạy lại được hay không. Sculley và cộng sự~\cite{Sculley2015} phân loại các dạng technical debt ẩn trong hệ thống học máy, như vướng víu giữa các thành phần hay phụ thuộc dữ liệu không ổn định. Pimentel và cộng sự~\cite{Pimentel2019} đo mức độ của vấn đề bằng cách tự động chạy lại 1,4 triệu sổ tay tương tác Jupyter trên GitHub. Do hidden state và thiếu khai báo phụ thuộc, chỉ 24,11\% sổ tay chạy hết không lỗi và 4,03\% reproduce đúng kết quả đã lưu. Ở phía giải pháp, nền tảng mã nguồn mở Qlib~\cite{Yang2020} đưa nghiên cứu định lượng sang quy trình chuẩn hóa. Nền tảng gồm máy chủ dữ liệu có hỗ trợ point-in-time, bộ mô phỏng danh mục và công cụ quản lý thí nghiệm. Tuy nhiên, bản công bố chỉ đánh giá tốc độ đọc và tính feature.
 \glossentry{technical debt}{Nợ kỹ thuật: chi phí bảo trì tích lũy do các lựa chọn thiết kế tạm thời trong hệ thống phần mềm.}
 
-Khoảng trống của trụ dữ liệu vì thế nằm ở thực hành reproduce chứ không nằm ở lý thuyết chống rò rỉ. Các nguyên tắc purge, embargo, PBO và giao thức 7 bước~\cite{LopezdePrado2018,Bailey2017,Arnott2019} đều đã có từ năm 2019 trở về trước. Ngược lại, chỉ 4,03\% sổ tay Jupyter reproduce đúng kết quả~\cite{Pimentel2019}, và nhiều công trình học sâu đã khảo sát dùng rổ chỉ số cố định hoặc không mô tả cách xử lý hủy niêm yết. Qlib~\cite{Yang2020} chuẩn hóa hạ tầng dữ liệu nhưng không kèm quy trình đánh giá có thể đối chiếu. Do đó, tài liệu thiếu một hệ thống đặt các nguyên tắc chống rò rỉ, universe point-in-time và khả năng chạy lại vào cùng một pipeline có kiểm thử tự động. Chương~\ref{ch:data} và Chương~\ref{ch:system} trình bày cách đề tài hiện thực các nguyên tắc này.
+Khoảng trống của trụ dữ liệu vì thế nằm ở thực hành reproduce chứ không nằm ở lý thuyết chống rò rỉ. Các nguyên tắc purge, embargo, PBO và giao thức 7 bước~\cite{LopezdePrado2018,Bailey2017,Arnott2019} đều đã có từ năm 2019 trở về trước. Ngược lại, chỉ 4,03\% sổ tay Jupyter reproduce đúng kết quả~\cite{Pimentel2019}, và nhiều công trình học sâu đã khảo sát dùng rổ chỉ số cố định hoặc không mô tả cách xử lý hủy niêm yết. Qlib~\cite{Yang2020} chuẩn hóa hạ tầng dữ liệu nhưng không kèm quy trình đánh giá có thể đối chiếu. Do đó, tài liệu thiếu một hệ thống đặt các nguyên tắc chống rò rỉ, universe point-in-time và khả năng chạy lại vào cùng một pipeline có kiểm thử tự động. Chương~\ref{ch:data} và Mục~\ref{ch:system} trình bày cách đề tài thiết kế và hiện thực các nguyên tắc này.
 
 {\footnotesize
 	\setstretch{1.0}

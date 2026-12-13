@@ -1,17 +1,66 @@
-\begin{tikzpicture}[>=Stealth,font=\small,
-				box/.style={draw,rounded corners,align=center,minimum height=1.1cm,text width=2.5cm},
-				sig/.style={draw,rounded corners,fill=yellow!15,align=center,minimum height=0.6cm,text width=1.7cm}]
-			\node[box,fill=blue!6] (d) at (0,0) {Dữ liệu \eng{point-in-time}\\\eng{universe}, 34 đặc trưng,\\$q_t$, nhãn\\(Chương~\ref{ch:data})};
-			\node[box,fill=green!8] (m) at (3.6,0) {Ba mô hình xếp hạng\\cùng kiến trúc\\(mục~\ref{sec:method-architecture}, \ref{sec:method-training})};
-			\node[sig] (s1) at (6.6,0.95) {$s^{\text{raw}}_{1}$};
-			\node[sig] (s2) at (6.6,0) {$s^{\text{risk}}_{1}$};
-			\node[sig] (s3) at (6.6,-0.95) {$s^{\text{risk}}_{5}$};
-			\node[box,fill=orange!10] (p) at (9.7,0) {Tầng danh mục\\24 ứng viên, chiến lược\\chịu phí (mục~\ref{sec:method-portfolio})};
-			\node[box,fill=red!6] (b) at (9.7,-2.4) {Mô phỏng giao dịch\\và chi phí\\(mục~\ref{sec:method-simulation})};
-			\node[box,fill=gray!10] (e) at (5.2,-2.4) {Đánh giá tín hiệu\\và danh mục\\(Chương~\ref{ch:experiments})};
-			\draw[->,thick] (d) -- (m);
-			\draw[->,thick] (m.east) -- (s1.west); \draw[->,thick] (m.east) -- (s2.west); \draw[->,thick] (m.east) -- (s3.west);
-			\draw[->,thick] (s1.east) -- (p.west); \draw[->,thick] (s2.east) -- (p.west); \draw[->,thick] (s3.east) -- (p.west);
-			\draw[->,thick] (p) -- (b); \draw[->,thick] (b) -- (e);
-			\draw[->,thick,dashed] (m.south) |- (e.west);
-		\end{tikzpicture}
+\definecolor{ovInk}{HTML}{1E293B}
+\definecolor{ovMuted}{HTML}{475569}
+\definecolor{ovBlue}{HTML}{DBEAFE}
+\definecolor{ovGreen}{HTML}{DCFCE7}
+\definecolor{ovPeach}{HTML}{FFEDD5}
+\definecolor{ovCoral}{HTML}{FFE4E6}
+\definecolor{ovSlate}{HTML}{F1F5F9}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+	>=Stealth,
+	font=\sffamily\small,
+	zone/.style={draw=ovMuted, dashed, line width=0.85pt, rounded corners=5pt},
+	ztitle/.style={font=\sffamily\bfseries\small, text=ovInk, fill=white, inner xsep=4pt, anchor=west},
+	card/.style={draw=ovInk, line width=0.75pt, rounded corners=3.5pt, fill=white, align=center, text=ovInk, inner sep=4pt, font=\sffamily\footnotesize},
+	flow/.style={->, draw=ovInk, line width=1.1pt, rounded corners=3pt}
+]
+
+% --- 1. Dữ liệu PIT ---
+\draw[zone, fill=ovSlate!60] (0.00, 0.25) rectangle (3.55, 3.85);
+\node[ztitle] at (0.20, 3.85) {1. Dữ liệu PIT};
+
+\node[card, minimum width=2.95cm, minimum height=0.95cm] (d1) at (1.775, 2.70)
+	{\textbf{Top-1000 \&}\\[-1pt]\textbf{34 Features}};
+\node[card, minimum width=2.95cm, minimum height=0.95cm] (d2) at (1.775, 1.25)
+	{\textbf{Trạng thái $q_t$}\\[-1pt]\textbf{\& Label $y^{(1)}, R^{(5)}$}};
+
+% --- 2. Mô hình xếp hạng ---
+\draw[zone, fill=ovBlue!40] (4.30, 0.25) rectangle (8.55, 3.85);
+\node[ztitle] at (4.50, 3.85) {2. Mô hình xếp hạng};
+
+\node[card, minimum width=3.65cm, minimum height=0.95cm] (m1) at (6.425, 2.70)
+	{\textbf{HybridLstmTfm}\\[-1pt](Walk-Forward)};
+
+\node[card, fill=ovBlue, minimum width=1.68cm, minimum height=0.90cm] (h1) at (5.425, 1.15)
+	{\textbf{Mô hình}\\[-1pt]($t+1$)};
+\node[card, fill=ovCoral, minimum width=1.68cm, minimum height=0.90cm] (h5) at (7.425, 1.15)
+	{\textbf{Mô hình}\\[-1pt]($t+5$)};
+
+\draw[flow] (5.80, 2.225) -- (5.425, 1.60);
+\draw[flow] (7.05, 2.225) -- (7.425, 1.60);
+
+% --- 3. Xây dựng danh mục ---
+\draw[zone, fill=ovPeach!45] (9.30, 0.25) rectangle (12.95, 3.85);
+\node[ztitle] at (9.50, 3.85) {3. Danh mục};
+
+\node[card, fill=ovPeach!80, minimum width=3.05cm, minimum height=0.95cm] (p1) at (11.125, 2.70)
+	{\textbf{Họ A: Rank}\\[-1pt]($A1\text{--}A7$)};
+\node[card, fill=ovPeach!80, minimum width=3.05cm, minimum height=0.95cm] (p2) at (11.125, 1.25)
+	{\textbf{Họ B: Top 10\%}\\[-1pt]($B1\text{--}B7$)};
+
+% --- 4. Đánh giá ---
+\draw[zone, fill=ovGreen!45] (13.70, 0.25) rectangle (17.25, 3.85);
+\node[ztitle] at (13.90, 3.85) {4. Đánh giá};
+
+\node[card, minimum width=2.95cm, minimum height=0.95cm] (e1) at (15.475, 2.70)
+	{\textbf{Fixed-Book}\\[-1pt](0 / 2 / 5 bps)};
+\node[card, minimum width=2.95cm, minimum height=0.95cm] (e2) at (15.475, 1.25)
+	{\textbf{$t+1$ vs $t+5$}\\[-1pt]\textbf{\& EW Bench}};
+
+% --- Outer Flows ---
+\draw[flow] (3.55, 2.00) -- (4.30, 2.00);
+\draw[flow] (8.55, 2.00) -- (9.30, 2.00);
+\draw[flow] (12.95, 2.00) -- (13.70, 2.00);
+
+\end{tikzpicture}%
+}
