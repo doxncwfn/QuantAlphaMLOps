@@ -171,6 +171,9 @@
 \newcommand{\reporttitle}{\@title}
 \newcommand{\@advisor}{& TS.~Phạm An Vinh & ID 004361\\
 	& TS.~Nguyễn An Khương & ID 003634}
+\newcommand{\@chair}{TS.~Nguyễn Quang Hùng}
+\newcommand{\@secretary}{ThS.~Nguyễn Hữu Hiếu}
+\newcommand{\@member}{ThS.~Trần Trương Tuấn Phát}
 \newcommand{\@stuname}{
 	& Doãn Phương Hùng Cường & ID 2310381\\
 	& Nguyễn Thiên Hào & ID 2310853\\
@@ -441,6 +444,10 @@
 		\vfill
 		\mdseries
 		\begin{tabular}{rll}
+			Chủ tịch hội đồng:    & \@chair     & \\
+			Thư ký hội đồng:      & \@secretary & \\
+			Ủy viên:              & \@member    & \\
+			\addlinespace[4pt]
 			Giảng viên hướng dẫn: \@advisor       \\
 			\addlinespace[4pt]
 			Nhóm sinh viên:       \@stuname       \\
