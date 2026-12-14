@@ -14,9 +14,9 @@ Dữ liệu \ac{CRSP} có bản quyền và không được phân phối kèm h�
 
 Ba tác vụ được chạy theo thứ tự sau:
 \begin{enumerate}
-	\item \textbf{Xử lý dữ liệu}: dựng \eng{universe} Russell 1000, 34 đặc trưng, trạng thái thị trường 28 chiều và hai nhãn lợi suất thô Delay-1 Open-to-Open ($t+1$ và $t+5$). Hai thí nghiệm mô hình dùng chung bảng dữ liệu, nên bảng chỉ được tính một lần.
+	\item \textbf{Xử lý dữ liệu}: dựng \eng{universe} Russell 1000, 34 đặc trưng, trạng thái thị trường 28 chiều và hai nhãn lợi suất thô ($t+1$ và $t+5$). Hai thí nghiệm mô hình dùng chung bảng dữ liệu, nên bảng chỉ được tính một lần.
 	\item \textbf{Huấn luyện}: huấn luyện hai mô hình ứng với chân trời 1 ngày ($t+1$) và 5 ngày ($t+5$) trên 14 \eng{fold} \eng{walk-forward}.
-	\item \textbf{Mô phỏng danh mục}: chạy 14 chiến lược danh mục cố định quy mô vốn dùng Rank (\texttt{A1}--\texttt{A7}) và Top 10\% (\texttt{B1}--\texttt{B7}) tại mục~\ref{sec:method-portfolio} trên cả hai chuỗi điểm số của hai mô hình.
+	\item \textbf{Mô phỏng danh mục}: chạy 14 chiến lược danh mục cố định quy mô vốn dùng Rank (nhóm \cfg{Rank}) và Top 10\% (nhóm \cfg{Top10}) tại mục~\ref{sec:method-portfolio} trên cả hai chuỗi điểm số của hai mô hình.
 \end{enumerate}
 Hệ thống kiểm tra cấu hình trước khi chạy, nên cấu hình sai, thiếu kết quả của tác vụ trước hoặc thiếu kho dữ liệu đều bị báo lỗi trước khi lần chạy bắt đầu.
 
