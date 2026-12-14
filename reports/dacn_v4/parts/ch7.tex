@@ -4,14 +4,14 @@
 }
 \part{Thực nghiệm và đánh giá}\label{ch:experiments}
 
-Chương này trình bày kết quả thực nghiệm trên dữ liệu thực tế giai đoạn 2000--2024 cho quy trình đã thiết kế ở Chương~\ref{ch:method}, tập trung so sánh và phân tích sự khác biệt khi huấn luyện cùng một kiến trúc \texttt{HybridLstmTfm} trên \textbf{hai horizon dự báo}: ngắn hạn 1 ngày ($t+1$) và trung hạn 5 ngày ($t+5$). Mục~\ref{sec:exp-setup} cố định thiết lập thực nghiệm và kiểm định toàn vẹn dữ liệu. Mục~\ref{sec:exp-signal} phân tích chất lượng xếp hạng của mô hình dự báo cùng hành vi Market Gate cho cả hai horizon. Mục~\ref{sec:exp-portfolio} đánh giá 14 chiến lược danh mục dùng Rank và Top 10\% trên mô hình cố định quy mô sổ lệnh (không tái đầu tư) chịu phí cho cả mô hình dự đoán $t+1$ lẫn mô hình dự đoán $t+5$, và Mục~\ref{sec:exp-mlops} ghi nhận phạm vi đánh giá độ tin cậy và hệ thống MLOps ở giai đoạn triển khai tiếp theo.
+Chương này kiểm tra quy trình hai tầng của Chương~\ref{ch:method} trên dữ liệu thật giai đoạn 2000--2024 và trả lời ba câu hỏi. Thứ nhất, mô hình xếp hạng có tạo ra tín hiệu dương và ổn định out-of-sample hay không (R3). Thứ hai, tín hiệu đó có còn sinh lời sau chi phí giao dịch hay không, và điều gì quyết định điều đó (R4). Thứ ba, hai tầm dự báo $t+1$ và $t+5$ của cùng kiến trúc Gated LSTM--Transformer khác nhau ở đâu. Mục~\ref{sec:exp-setup} trình bày thiết lập và thiết kế thí nghiệm. Mục~\ref{sec:exp-signal} đánh giá tầng tín hiệu. Mục~\ref{sec:exp-portfolio} đánh giá tầng danh mục và chỉ ra nút cổ chai của nó là turnover dưới chi phí giao dịch.
 
 % ===========================================================================
-\section{Thiết lập thực nghiệm và kiểm định toàn vẹn}\label{sec:exp-setup}
+\section{Thiết lập và thiết kế thí nghiệm}\label{sec:exp-setup}
 
-Mọi thực nghiệm sử dụng chung tập dữ liệu point-in-time của Chương~\ref{ch:data}: universe tối đa $K = 1000$ mã thanh khoản nhất lọc từ 2.931 mã Russell 1000 (103 kỳ refresh từ 03/07/2000 đến 31/12/2024, 2.598 mã hoạt động, tỷ lệ đảo mã trung bình 3,28\%), mỗi mã gồm cửa sổ 60 phiên của 34 feature chuẩn hóa RankGauss, 12 ngành SIC PIT và 28 chiều trạng thái thị trường. Các thông số chạy thực nghiệm được tóm tắt ở Bảng~\ref{tab:exp-env}.
+Mọi thực nghiệm dùng chung tập dữ liệu point-in-time của Chương~\ref{ch:data}. Universe gồm tối đa $K = 1000$ mã thanh khoản nhất, lọc từ 2.931 mã Russell 1000 qua 103 lần làm mới từ 03/07/2000 đến 31/12/2024. Qua các lần làm mới đó có 2.598 mã hoạt động, với tỷ lệ đảo mã trung bình 3,28\%. Mỗi mã gồm cửa sổ 60 phiên của 34 feature chuẩn hóa RankGauss, 12 ngành SIC point-in-time và 28 chiều trạng thái thị trường. Bảng~\ref{tab:exp-env} tóm tắt môi trường và thông số chạy.
 
-\begin{table}[H]
+\begin{table}[htbp]
 	\centering
 	\caption{Thiết lập môi trường và thông số thực nghiệm trên dữ liệu thực tế.}
 	\label{tab:exp-env}
@@ -21,25 +21,34 @@ Mọi thực nghiệm sử dụng chung tập dữ liệu point-in-time của Ch
 		\toprule
 		\textbf{Thành phần} & \textbf{Thông số thực tế} \\\midrule
 		Phần cứng huấn luyện tín hiệu & Kaggle CUDA GPU (Mixed Precision AMP) \\
-		Xử lý và mô phỏng danh mục & CPU đa luồng từ tệp cache 2.434 MB và bảng điểm out-of-sample \\
+		Xử lý và mô phỏng danh mục & CPU đa luồng trên bảng điểm out-of-sample \\
 		Walk-forward (14 fold) & Test 2011--2024, Validation 1 năm trước Test, Purge $2/6$, Embargo $5$ \\
-		Seed & 42 (một seed cho mỗi horizon $t+1$ và $t+5$) \\
-		Kiểm định Future-Shock 34F & \textbf{Đạt} tại ngày cắt 2022-09-12: $\max|\Delta_{\le t_0}| = 0{,}00$, $\max|\Delta_{t_0+1}| = 0{,}0449$ \\
-		Mô hình mô phỏng danh mục & Cố định quy mô sổ lệnh (fixed book size, không tái đầu tư), trung hòa tiền ($+1$ Long / $-1$ Short), phí 0 / 2 / 5~bps mỗi chiều, kèm mốc \texttt{Benchmark\_Top1000\_EW} \\
+		Seed & 42 (một seed cho mỗi tầm dự báo $t+1$ và $t+5$) \\
+		Kiểm định Future-Shock trên 34 feature & \textbf{Đạt} tại ngày cắt 2022-09-12: $\max|\Delta_{\le t_0}| = 0{,}00$, $\max|\Delta_{t_0+1}| = 0{,}0449$ \\
+		Mô hình mô phỏng danh mục & Cố định quy mô sổ lệnh (fixed book size, không tái đầu tư), trung tính tiền ($+1$ nhóm mua / $-1$ nhóm bán khống), phí 0 / 2 / 5~bps mỗi chiều, kèm mốc \cfg{EW-Universe} \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-Theo quy ước cố định tham số ở Mục~\ref{sec:method-portfolio}, nghiên cứu tập trung đánh giá trực tiếp 2 cấu hình horizon (mô hình dự đoán $t+1$ và mô hình dự đoán $t+5$) trên cùng một kiến trúc đề xuất và đối chiếu qua 14 cấu hình danh mục định trước (\texttt{A1}--\texttt{A7}, \texttt{B1}--\texttt{B7}), không chạy thêm các mô hình baseline hay ablation thành phần kiến trúc nhằm giữ trọng tâm vào phân tích đánh đổi theo horizon và cơ chế kiểm soát turnover.
+Thí nghiệm gồm bốn bước:
+\begin{enumerate}
+	\item \textbf{Chia dữ liệu.} Dữ liệu được chia theo walk-forward mở rộng thành 14 fold, mỗi fold lấy một năm của giai đoạn 2011--2024 làm tập test và năm liền trước làm tập validation, với purge 2 hoặc 6 phiên và embargo 5 phiên (Phụ lục~\ref{ch:app-metrics}).
+	\item \textbf{Đánh giá tín hiệu.} Mỗi tầm dự báo có một mô hình, train với seed 42 trên từng fold; điểm out-of-sample được đánh giá bằng Rank \ac{IC}, \ac{ICIR} năm hóa và \ac{IC} ở hai đuôi (mục~\ref{sec:bg-signal-oos}), cùng tỷ lệ trúng nhóm 10\% đầu và cuối (Phụ lục~\ref{sec:app-signal-metrics}).
+	\item \textbf{Đánh giá danh mục.} 14 chiến lược định trước của mục~\ref{sec:method-portfolio} được áp lên điểm của mỗi mô hình và mô phỏng với sổ lệnh cố định ở ba mức phí 0, 2 và 5~bps mỗi chiều (mục~\ref{sec:method-simulation}, Phụ lục~\ref{sec:app-portfolio-metrics}).
+	\item \textbf{So với danh mục mốc.} Mọi chiến lược được đặt cạnh danh mục đồng tỷ trọng trên universe \cfg{EW-Universe}.
+\end{enumerate}
+Theo định hướng của giảng viên hướng dẫn, đề tài không chạy mô hình baseline hay ablation thành phần kiến trúc và tập trung vào đánh đổi theo tầm dự báo cùng cơ chế kiểm soát turnover. Tác động của từng khối danh mục được xét qua 14 chiến lược bật hoặc tắt từng khối (mục~\ref{sec:exp-blocks}), còn ở tầng mô hình qua trọng số Market Gate (mục~\ref{sec:exp-signal}).
+
+Trước khi đánh giá, quy trình đã qua hai phép kiểm toàn vẹn tự động. Kiểm định Future-Shock trên 34 feature xác nhận không rò rỉ dữ liệu tương lai, với $\max|\Delta_{\le t_0}| = 0{,}00$ tại mốc cắt 2022-09-12 (Bảng~\ref{tab:exp-env}). Kiểm tra ranh giới cho khoảng purge (2/6 phiên) cộng embargo (5 phiên) đạt trên toàn bộ 14 fold walk-forward.
 
 % ===========================================================================
-\section{Kết quả tầng tín hiệu và phân tích cổng thị trường}\label{sec:exp-signal}
+\section{Kết quả tầng tín hiệu}\label{sec:exp-signal}
 
-Bảng~\ref{tab:exp-ic-fold} báo cáo chi tiết kết quả out-of-sample từng năm giai đoạn 2011--2024 của mô hình dự đoán $t+1$ và mô hình dự đoán $t+5$ cùng các chỉ số tổng hợp (\texttt{MissingRet = 0,040\%}). Cả hai mô hình đều đạt Rank IC dương ở toàn bộ \textbf{14/14 fold} trên cả tập validation lẫn tập test.
+Cả hai mô hình đều đạt Rank \ac{IC} dương ở toàn bộ 14/14 fold, trên cả tập validation lẫn tập test, với tỷ lệ lợi suất thiếu 0,040\% (Bảng~\ref{tab:exp-ic-fold}, Hình~\ref{fig:exp-ic-fold}). Mục này đi qua bốn khía cạnh của tín hiệu: mức và độ ổn định theo năm, độ bền theo tầm dự báo, kỹ năng ở hai đuôi xếp hạng, và hành vi của Market Gate.
 
-\begin{table}[H]
+\begin{table}[htbp]
 	\centering
-	\caption{Kết quả Rank IC và Hit Ratio (\texttt{Top10 / Bot10}) trên tập validation và test theo từng năm (2011--2024) của mô hình dự đoán $t+1$ và mô hình dự đoán $t+5$.}
+	\caption{Kết quả Rank IC và tỷ lệ trúng nhóm 10\% đầu / 10\% cuối trên tập validation và test theo từng năm (2011--2024) của mô hình dự đoán $t+1$ và mô hình dự đoán $t+5$.}
 	\label{tab:exp-ic-fold}
 	\small
 	\setlength{\tabcolsep}{4pt}
@@ -49,7 +58,7 @@ Bảng~\ref{tab:exp-ic-fold} báo cáo chi tiết kết quả out-of-sample từ
 		\toprule
 		& & \multicolumn{4}{c}{\textbf{Mô hình $t+1$ (label 1 ngày)}} & \multicolumn{4}{c}{\textbf{Mô hình $t+5$ (label 5 ngày)}} \\
 		\cmidrule(lr){3-6}\cmidrule(l){7-10}
-		\textbf{Fold} & \textbf{Năm test (Val)} & \textbf{Val IC} & \textbf{OOS IC} & \textbf{Tail-5\% IC} & \textbf{Hit (T10/B10)} & \textbf{Val IC} & \textbf{OOS IC} & \textbf{Tail-5\% IC} & \textbf{Hit (T10/B10)} \\
+		\textbf{Fold} & \textbf{Năm test (Val)} & \textbf{Val IC} & \textbf{Test IC} & \textbf{IC đuôi 5\%} & \textbf{Trúng 10\% đầu / cuối} & \textbf{Val IC} & \textbf{Test IC} & \textbf{IC đuôi 5\%} & \textbf{Trúng 10\% đầu / cuối} \\
 		\midrule
 		1  & 2011 (2010) & $+0{,}0305$ & $+0{,}0372$ & $+0{,}0604$ & 12,8\% / 18,1\% & $+0{,}0393$ & $+0{,}0552$ & $+0{,}1089$ & 14,8\% / 19,2\% \\
 		2  & 2012 (2011) & $+0{,}0324$ & $+0{,}0266$ & $+0{,}0529$ & 9,9\% / 20,9\%  & $+0{,}0527$ & $+0{,}0272$ & $+0{,}0824$ & 10,4\% / 19,9\% \\
@@ -67,49 +76,48 @@ Bảng~\ref{tab:exp-ic-fold} báo cáo chi tiết kết quả out-of-sample từ
 		14 & 2024 (2023) & $+0{,}0123$ & $+0{,}0415$ & $+0{,}0719$ & 10,2\% / 22,6\% & $+0{,}0079$ & $+0{,}0533$ & $+0{,}0814$ & 12,6\% / 22,0\% \\
 		\midrule
 		\multicolumn{2}{@{}l}{\textbf{Số fold dương}} & 14/14 & 14/14 & 14/14 & --- & 14/14 & 14/14 & 12/14 & --- \\
-		\multicolumn{2}{@{}l}{\textbf{Tổng hợp (1d / 5d)}} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$),\; $\mathrm{Tail5} = 0{,}0515$} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$),\; $\mathrm{Tail5} = 0{,}0563$} \\
-		\multicolumn{2}{@{}l}{\textbf{SBVNeu / AutoCorr}} & \multicolumn{4}{c}{$\mathrm{SBVNeu}_{5\text{d}} = 0{,}0199$ ($\mathrm{ICIR}=3{,}909$),\; $\rho_1 = 0{,}7469$} & \multicolumn{4}{c}{$\mathrm{SBVNeu}_{5\text{d}} = 0{,}0206$ ($\mathrm{ICIR}=3{,}966$),\; $\rho_1 = 0{,}9408$} \\
-		\multicolumn{2}{@{}l}{\textbf{Hit Ratio (Top10 / Bot10)}} & \multicolumn{4}{c}{$\mathrm{TopInTop10} = 10{,}86\%$,\; $\mathrm{BotInBot10} = 20{,}41\%$} & \multicolumn{4}{c}{$\mathrm{TopInTop10} = 11{,}41\%$,\; $\mathrm{BotInBot10} = 20{,}31\%$} \\
+		\multicolumn{2}{@{}l}{\textbf{Tổng hợp (1d / 5d)}} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$),\; IC đuôi 5\% $= 0{,}0515$} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$),\; IC đuôi 5\% $= 0{,}0563$} \\
+		\multicolumn{2}{@{}l}{\textbf{IC ở tầm dự báo còn lại}} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0285$ ($\mathrm{ICIR} = 3{,}014$)} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0243$ ($\mathrm{ICIR} = 2{,}759$)} \\
+		\multicolumn{2}{@{}l}{\textbf{IC sau trung hòa / tự tương quan}} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($\mathrm{ICIR}=3{,}909$),\; $\rho_1 = 0{,}7469$} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0206$ ($\mathrm{ICIR}=3{,}966$),\; $\rho_1 = 0{,}9408$} \\
+		\multicolumn{2}{@{}l}{\textbf{Tỷ lệ trúng 10\% đầu / 10\% cuối}} & \multicolumn{4}{c}{$10{,}86\%$ / $20{,}41\%$} & \multicolumn{4}{c}{$11{,}41\%$ / $20{,}31\%$} \\
 		\bottomrule
 	\end{tabular}}
 \end{table}
 
-\begin{figure}[H]\centering
+\begin{figure}[htbp]\centering
 	\includegraphics[width=0.92\linewidth]{exp_ic_fold.pdf}
-	\caption[Out-of-sample Rank IC theo 14 fold năm]{So sánh Rank IC out-of-sample theo từng năm (2011--2024) của mô hình $t+1$ (trung bình $0{,}0281$) và mô hình $t+5$ (trung bình $0{,}0300$). Cả hai horizon đều đạt IC dương ở toàn bộ 14/14 fold.}
+	\caption[Out-of-sample Rank IC theo 14 fold năm]{So sánh Rank IC out-of-sample theo từng năm (2011--2024) của mô hình $t+1$ (trung bình $0{,}0281$) và mô hình $t+5$ (trung bình $0{,}0300$). Cả hai tầm dự báo đều đạt IC dương ở toàn bộ 14/14 fold.}
 	\label{fig:exp-ic-fold}
 \end{figure}
 
-Từ Bảng~\ref{tab:exp-ic-fold}, Hình~\ref{fig:exp-ic-fold} và đồ thị trọng số Market Gate của hai horizon (Hình~\ref{fig:exp-gate} và Hình~\ref{fig:exp-gate-t5}) rút ra ba phát hiện định lượng giải thích trực tiếp sự khác biệt giữa $t+1$ và $t+5$:
+Tín hiệu dương ở mọi năm nhưng mức của nó dao động giữa các năm, từ $0{,}0128$ đến $0{,}0422$ với mô hình $t+1$ và từ $0{,}0016$ đến $0{,}0552$ với mô hình $t+5$.Mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$) và mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$). Ba năm có \ac{IC} thấp nhất của mô hình $t+1$ là 2023 ($0{,}0128$), 2018 ($0{,}0135$) và 2016 ($0{,}0159$); cũng ba năm này là ba năm thấp nhất của mô hình $t+5$, trong đó 2016 ($0{,}0024$) và 2023 ($0{,}0016$) gần bằng 0 và \ac{IC} đuôi 5\% âm ở 2016 và 2018. Việc cả hai mô hình cùng yếu ở những năm giống nhau gợi ý nguyên nhân nằm ở trạng thái thị trường hơn là ở một lần train; phân tích nguyên nhân này là một phần của kế hoạch giai đoạn 2 (mục~\ref{sec:concl-phase2}).
 
-\begin{enumerate}
-	\item \textbf{Độ bền tín hiệu vượt trội của mô hình $t+5$:} Trên chân trời 1 ngày, mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$) cao hơn mức $0{,}0243$ ($\mathrm{ICIR} = 2{,}759$) của mô hình $t+5$. Tuy nhiên, khi đánh giá ở chân trời 5 ngày, mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ với $\mathrm{ICIR}_{5\text{d}} = 3{,}585$ (so với $0{,}0285$ và $3{,}014$ của mô hình $t+1$), đồng thời tự tương quan bậc 1 theo ngày đạt $\rho_1 = 0{,}9408$ so với $0{,}7469$ của mô hình $t+1$. Khi chuẩn hóa trung hòa 12 ngành, beta và log biến động (\texttt{SBVNeu}), chỉ số ổn định $\mathrm{SBVNeuICIR}_{5\text{d}}$ tăng vọt lên $3{,}909$ ($t+1$) và $3{,}966$ ($t+5$), xác nhận alpha cốt lõi đến từ chọn lọc từng cổ phiếu.
-	\item \textbf{Kỹ năng tập trung ở hai đuôi xếp hạng (Hit Ratio):} Tỷ lệ dự báo rơi đúng vào 10\% tốt/xấu thật sự (mốc ngẫu nhiên 10\%) nghiêng rõ rệt về chân bán khống: ở mô hình $t+1$ đạt $\mathrm{BotInBot10} = 20{,}41\%$ và $\mathrm{TopInTop10} = 10{,}86\%$; ở mô hình $t+5$ đạt $\mathrm{BotInBot10} = 20{,}31\%$ và $\mathrm{TopInTop10} = 11{,}41\%$ (chi tiết 14 fold ở Bảng~\ref{tab:app-results-tail}), giải thích vì sao các danh mục tập trung vào top và bottom 10\% tạo biên lợi nhuận thô cao gấp đôi danh mục rải đều theo Rank toàn bảng.
-	\item \textbf{Hành vi thích nghi của Market Gate trên hai horizon:} Cả hai mô hình đều học được cơ chế đổi pha hợp lý theo market regime, nhưng mức độ nhấn mạnh giữa các nhóm feature phản ánh đúng chân trời dự báo:
-	\begin{itemize}
-		\item Trên mô hình $t+1$ (Hình~\ref{fig:exp-gate}), nhóm \texttt{SlowMom/Quality} đạt trung bình $1{,}026$ và \texttt{Price/ShortMom} đạt $1{,}009$. Khi xảy ra cú sốc COVID-19 (đầu 2020), cổng kéo mạnh \texttt{SlowMom/Quality} xuống gần $0{,}75$ và \texttt{Price/ShortMom} xuống $0{,}88$, đồng thời đẩy nhóm thanh khoản (\texttt{Price-Volume}, trung bình $0{,}984$) lên đỉnh $1{,}19$ và nhóm rủi ro đuôi (\texttt{Risk/Tail/Micro}, trung bình $0{,}994$) lên $1{,}15$.
-		\item Trên mô hình $t+5$ (Hình~\ref{fig:exp-gate-t5}), đúng với bản chất nắm giữ 5 ngày, cổng ưu tiên nhóm xu hướng chậm \texttt{SlowMom/Quality} rõ hơn (trung bình $1{,}034$, thường xuyên đạt $1{,}05\text{--}1{,}10$ trong các năm bình ổn 2011--2019 và 2024), còn \texttt{Price/ShortMom} ($1{,}006$) và \texttt{Risk/Tail/Micro} ($1{,}000$) giữ quanh $1{,}00$. Khi khủng hoảng 2020 và giai đoạn thắt chặt 2022 diễn ra, mô hình $t+5$ hạ \texttt{SlowMom/Quality} xuống $0{,}78$ (2020) và $0{,}88$ (2022), đồng thời nâng cả \texttt{Price-Volume} ($0{,}983$), \texttt{Volatility} ($0{,}986$) và \texttt{Risk/Tail/Micro} lên vùng $1{,}03\text{--}1{,}10$.
-	\end{itemize}
-\end{enumerate}
+Mô hình $t+5$ có tín hiệu bền hơn, dù thấp hơn mô hình $t+1$ ở tầm dự báo 1 ngày. Ở tầm dự báo 1 ngày, mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$), cao hơn mức $0{,}0243$ ($\mathrm{ICIR} = 2{,}759$) của mô hình $t+5$. Ở tầm dự báo 5 ngày, thứ tự đảo lại: mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ với $\mathrm{ICIR}_{5\text{d}} = 3{,}585$, so với $0{,}0285$ và $3{,}014$ của mô hình $t+1$ (Bảng~\ref{tab:exp-ic-fold}).Tự tương quan bậc 1 theo ngày của điểm số mô hình $t+5$ cũng cao hơn, $\rho_1 = 0{,}9408$ so với $0{,}7469$; đây là con số quyết định turnover ở mục~\ref{sec:exp-portfolio}. Sau khi trung hòa theo 12 ngành, beta và log biến động, \ac{IC} giảm còn $\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($t+1$) và $0{,}0206$ ($t+5$), nhưng độ ổn định tăng lên $\mathrm{ICIR}^{\text{neu}}_{5\text{d}} = 3{,}909$ và $3{,}966$. Phần lớn tín hiệu vì vậy không đến từ ngành, beta hay mức biến động, mà từ việc chọn cổ phiếu trong cùng nhóm.
 
-\begin{figure}[H]\centering
+Kỹ năng của mô hình không đối xứng giữa hai đuôi. Thước đo ở đây là tỷ lệ trúng, tức tỷ lệ mã được dự báo rơi đúng vào nhóm 10\% tốt nhất hoặc xấu nhất thật sự, với mốc ngẫu nhiên là 10\%. Ở nhóm 10\% cuối, tỷ lệ trúng đạt $20{,}41\%$ ($t+1$) và $20{,}31\%$ ($t+5$), gấp đôi mốc ngẫu nhiên. Ở nhóm 10\% đầu, tỷ lệ này chỉ là $10{,}86\%$ và $11{,}41\%$, nhỉnh hơn mốc ngẫu nhiên không nhiều (giá trị theo fold ở Bảng~\ref{tab:exp-ic-fold}). Mô hình vì vậy nhận diện cổ phiếu sẽ giảm mạnh tốt hơn so với cổ phiếu sẽ tăng mạnh.
+
+Market Gate của cả hai mô hình đổi trọng số theo trạng thái thị trường, với mức nhấn mạnh giữa các nhóm feature phù hợp với tầm dự báo. Trên mô hình $t+1$ (Hình~\ref{fig:exp-gate}), nhóm momentum chậm và chất lượng đạt trọng số trung bình $1{,}026$, còn nhóm giá và momentum ngắn hạn đạt $1{,}009$. Khi cú sốc COVID-19 xảy ra đầu năm 2020, cổng kéo nhóm momentum chậm và chất lượng xuống gần $0{,}75$ và nhóm giá và momentum ngắn hạn xuống $0{,}88$; cùng lúc, cổng đẩy nhóm giá và khối lượng (trung bình $0{,}984$) lên đỉnh $1{,}19$ và nhóm rủi ro, đuôi phân phối và vi cấu trúc (trung bình $0{,}994$) lên $1{,}15$.
+
+\begin{figure}[htbp]\centering
 	\includegraphics[width=0.95\linewidth]{exp_gate_raw_t1.png}
-	\caption[Biến động trọng số Market Gate của mô hình t+1]{Trung bình trượt 60 ngày trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+1$ (2011--2024): khi cú sốc 2020 và 2022 xảy ra, cổng giảm mạnh nhóm momentum chậm xuống dưới $0{,}76$ và đẩy mạnh nhóm thanh khoản cùng rủi ro đuôi lên trên $1{,}15$.}
+	\caption[Biến động trọng số Market Gate của mô hình t+1]{Trung bình trượt 60 ngày của trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+1$ (2011--2024). Trong các cú sốc, cổng giảm trọng số nhóm momentum chậm và tăng trọng số nhóm giá và khối lượng cùng nhóm rủi ro đuôi.}
 	\label{fig:exp-gate}
 \end{figure}
 
-\begin{figure}[H]\centering
+Trên mô hình $t+5$ (Hình~\ref{fig:exp-gate-t5}), cổng ưu tiên nhóm xu hướng chậm rõ hơn, đúng với tầm nắm giữ 5 ngày. Nhóm momentum chậm và chất lượng có trọng số trung bình $1{,}034$ và thường đạt $1{,}05\text{--}1{,}10$ trong các năm bình ổn 2011--2019 và 2024, trong khi nhóm giá và momentum ngắn hạn (trung bình $1{,}006$) và nhóm rủi ro, đuôi phân phối và vi cấu trúc (trung bình $1{,}000$) giữ quanh $1{,}00$. Trong khủng hoảng 2020 và giai đoạn thắt chặt 2022, cổng hạ nhóm momentum chậm và chất lượng xuống $0{,}78$ (2020) và $0{,}88$ (2022), đồng thời nâng nhóm giá và khối lượng (trung bình $0{,}983$), nhóm biến động (trung bình $0{,}986$) và nhóm rủi ro, đuôi phân phối và vi cấu trúc lên vùng $1{,}03\text{--}1{,}10$.
+
+\begin{figure}[htbp]\centering
 	\includegraphics[width=0.95\linewidth]{exp_gate_raw_t5.png}
-	\caption[Biến động trọng số Market Gate của mô hình t+5]{Trung bình trượt 60 ngày trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+5$ (2011--2024): trong điều kiện bình thường cổng ưu tiên nhóm \texttt{SlowMom/Quality} cao hơn (trung bình $1{,}034$), và tự động chuyển sang \texttt{Price-Volume}, \texttt{Volatility} cùng \texttt{Risk/Tail/Micro} khi thị trường biến động mạnh (2020, 2022).}
+	\caption[Biến động trọng số Market Gate của mô hình t+5]{Trung bình trượt 60 ngày của trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+5$ (2011--2024). Trong điều kiện bình thường, cổng ưu tiên nhóm momentum chậm và chất lượng; khi thị trường biến động mạnh (2020, 2022), cổng chuyển trọng số sang nhóm giá và khối lượng, nhóm biến động và nhóm rủi ro đuôi.}
 	\label{fig:exp-gate-t5}
 \end{figure}
 
 % ===========================================================================
-\section{Hiệu quả các danh mục và đối chiếu công trình trước}\label{sec:exp-portfolio}
+\section{Kết quả tầng danh mục}\label{sec:exp-portfolio}
 
-Chuyển sang tầng danh mục, toàn bộ 14 chiến lược dùng Rank (\texttt{A1}--\texttt{A7}) và Top 10\% Long/Short (\texttt{B1}--\texttt{B7}) được mô phỏng trên sổ lệnh cố định quy mô vốn (fixed book size, không tái đầu tư) trong giai đoạn 2011--2024 cho cả mô hình dự đoán $t+1$ (Bảng~\ref{tab:exp-portfolio-summary}) và mô hình dự đoán $t+5$ (Bảng~\ref{tab:exp-portfolio-t5}). Các đồ thị lợi nhuận tiếp theo được phóng lớn theo từng chân trời dự báo và tách riêng từng lớp xử lý (lợi nhuận gộp, lợi nhuận ròng 5~bps kèm drawdown, và đối chiếu trực diện) để phân tích chi tiết cơ chế tác động của từng quy tắc danh mục.
+Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} báo cáo kết quả của 14 chiến lược trên hai mô hình trong giai đoạn 2011--2024, với sổ lệnh cố định quy mô vốn. Mục này đọc hai bảng theo bốn câu hỏi: từng khối của chiến lược tác động thế nào trước và sau phí, vì sao turnover là nút cổ chai, nên chọn cơ chế kiểm soát turnover và cách phân bổ nào, và các chiến lược tốt nhất đứng ở đâu so với danh mục mốc. Đường lợi nhuận tích lũy của từng nhóm chiến lược được đưa vào Phụ lục~\ref{sec:app-results-curves}.
 
-\begin{table}[H]
+\begin{table}[htbp]
 	\centering
 	\caption{Kết quả 14 chiến lược danh mục (Rank và Top 10\%) trên mô hình dự đoán $t+1$ (2011--2024, cố định book size).}
 	\label{tab:exp-portfolio-summary}
@@ -121,36 +129,36 @@ Chuyển sang tầng danh mục, toàn bộ 14 chiến lược dùng Rank (\text
 		\toprule
 		\textbf{Chiến lược} &
 		\shortstack{\textbf{Gross}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{GrossRet}\\\textbf{(\%/yr)}} &
-		\shortstack{\textbf{Net2}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{Net5}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{Net5}\\\textbf{CAGR(\%)}} &
-		\shortstack{\textbf{Net5}\\\textbf{MaxDD(\%)}} &
+		\shortstack{\textbf{Gross return}\\\textbf{(\%/năm)}} &
+		\shortstack{\textbf{Net SR}\\\textbf{(2 bps)}} &
+		\shortstack{\textbf{Net SR}\\\textbf{(5 bps)}} &
+		\shortstack{\textbf{Net}\\\textbf{CAGR (\%)}} &
+		\shortstack{\textbf{Max}\\\textbf{DD (\%)}} &
 		\shortstack{\textbf{Turnover}\\\textbf{(\%/d)}} &
-		\shortstack{\textbf{MarGr}\\\textbf{(bps)}} &
-		\shortstack{\textbf{MarN5}\\\textbf{(bps)}} \\\midrule
+		\shortstack{\textbf{Gross margin}\\\textbf{(bps)}} &
+		\shortstack{\textbf{Net margin}\\\textbf{(bps)}} \\\midrule
 		\multicolumn{10}{@{}l}{\textit{Danh mục dùng Rank (trải đều theo hạng trên khoảng 1.000 mã)}} \\
-		\texttt{A1: RAW}                   & $1{,}120$ & $14{,}497$ & $0{,}627$ & $-0{,}114$ & $-2{,}285$ & $45{,}039$ & $63{,}377$ & $4{,}539$ & $-0{,}461$ \\
-		\texttt{A2: InvVol}                & $1{,}262$ & $13{,}583$ & $0{,}644$ & $-0{,}283$ & $-3{,}558$ & $50{,}526$ & $65{,}977$ & $4{,}085$ & $-0{,}915$ \\
-		\texttt{A3: SBVNeu}                & \textbf{1,964} & $13{,}651$ & \textbf{0,995} & $-0{,}460$ & $-3{,}378$ & $45{,}988$ & $66{,}849$ & $4{,}052$ & $-0{,}948$ \\
-		\texttt{A4: Buffer NTB15}          & $1{,}054$ & $13{,}455$ & $0{,}673$ & $0{,}102$  & $0{,}482$  & $38{,}014$ & $48{,}248$ & $5{,}533$ & $0{,}533$ \\
-		\texttt{A5: Hold5}                 & $0{,}627$ & $7{,}805$  & $0{,}477$ & $0{,}253$  & $2{,}400$  & $26{,}284$ & $18{,}472$ & $8{,}383$ & $3{,}383$ \\
-		\texttt{A6: SBV+InvVol+Hold5}      & $1{,}007$ & $5{,}511$  & $0{,}643$ & $0{,}096$  & $0{,}376$  & $22{,}638$ & $19{,}779$ & $5{,}528$ & $0{,}528$ \\
-		\textbf{\texttt{A7: EMA5+SBV+IV+NTB15}} & $1{,}104$ & $6{,}745$ & $0{,}956$ & \textbf{0,734} & $4{,}389$ & \textbf{11,024} & \textbf{8,977} & \textbf{14,907} & \textbf{9,907} \\\midrule
-		\multicolumn{10}{@{}l}{\textit{Danh mục Top 10\% Long/Short (tập trung vốn vào top 10\% và bottom 10\%)}} \\
-		\texttt{B1: RAW}                   & $1{,}162$ & \textbf{25,502} & $0{,}749$ & $0{,}129$  & $0{,}416$  & $58{,}497$ & $89{,}967$ & $5{,}624$ & $0{,}624$ \\
-		\texttt{B2: InvVol}                & $1{,}285$ & $25{,}072$ & $0{,}778$ & $0{,}017$  & $-1{,}566$ & $59{,}220$ & $98{,}195$ & $5{,}066$ & $0{,}066$ \\
-		\texttt{B3: SBVNeu}                & $1{,}941$ & $23{,}527$ & \textbf{1,154} & $-0{,}026$ & $-1{,}050$ & $53{,}457$ & $94{,}628$ & $4{,}933$ & $-0{,}067$ \\
-		\texttt{B4: Buffer 10/20}          & $1{,}064$ & $21{,}481$ & $0{,}761$ & $0{,}308$  & $4{,}260$  & $50{,}737$ & $60{,}586$ & $7{,}035$ & $2{,}035$ \\
-		\texttt{B5: Hold5}                 & $0{,}549$ & $11{,}838$ & $0{,}428$ & $0{,}248$  & $3{,}064$  & $45{,}259$ & $25{,}715$ & $9{,}134$ & $4{,}134$ \\
-		\texttt{B6: SBV+InvVol+Hold5}      & $1{,}025$ & $10{,}139$ & $0{,}737$ & $0{,}303$  & $2{,}552$  & $29{,}572$ & $28{,}280$ & $7{,}114$ & $2{,}114$ \\
-		\textbf{\texttt{B7: EMA5+SBV+IV+Buf}} & $1{,}063$ & $10{,}088$ & $0{,}919$ & \textbf{0,702} & \textbf{6,411} & $20{,}402$ & $13{,}582$ & $14{,}737$ & $9{,}737$ \\\midrule
-		\texttt{Benchmark\_Top1000\_EW}    & $0{,}687$ & $13{,}833$ & $0{,}687$ & $0{,}687$  & $12{,}517$ & $41{,}834$ & $0{,}000$  & ---       & --- \\
+		\cfg{Rank-Raw}                   & $1{,}120$ & $14{,}497$ & $0{,}627$ & $-0{,}114$ & $-2{,}285$ & $45{,}039$ & $63{,}377$ & $4{,}539$ & $-0{,}461$ \\
+		\cfg{Rank-InvVol}                & $1{,}262$ & $13{,}583$ & $0{,}644$ & $-0{,}283$ & $-3{,}558$ & $50{,}526$ & $65{,}977$ & $4{,}085$ & $-0{,}915$ \\
+		\cfg{Rank-Neutral}                & \textbf{1,964} & $13{,}651$ & \textbf{0,995} & $-0{,}460$ & $-3{,}378$ & $45{,}988$ & $66{,}849$ & $4{,}052$ & $-0{,}948$ \\
+		\cfg{Rank-NoTrade}          & $1{,}054$ & $13{,}455$ & $0{,}673$ & $0{,}102$  & $0{,}482$  & $38{,}014$ & $48{,}248$ & $5{,}533$ & $0{,}533$ \\
+		\cfg{Rank-Hold5}                 & $0{,}627$ & $7{,}805$  & $0{,}477$ & $0{,}253$  & $2{,}400$  & $26{,}284$ & $18{,}472$ & $8{,}383$ & $3{,}383$ \\
+		\cfg{Rank-Neutral-Hold5}      & $1{,}007$ & $5{,}511$  & $0{,}643$ & $0{,}096$  & $0{,}376$  & $22{,}638$ & $19{,}779$ & $5{,}528$ & $0{,}528$ \\
+		\textbf{\cfg{Rank-Full}} & $1{,}104$ & $6{,}745$ & $0{,}956$ & \textbf{0,734} & $4{,}389$ & \textbf{11,024} & \textbf{8,977} & \textbf{14,907} & \textbf{9,907} \\\midrule
+		\multicolumn{10}{@{}l}{\textit{Danh mục Top 10\% (mua nhóm 10\% đầu, bán khống nhóm 10\% cuối)}} \\
+		\cfg{Top10-Raw}                   & $1{,}162$ & \textbf{25,502} & $0{,}749$ & $0{,}129$  & $0{,}416$  & $58{,}497$ & $89{,}967$ & $5{,}624$ & $0{,}624$ \\
+		\cfg{Top10-InvVol}                & $1{,}285$ & $25{,}072$ & $0{,}778$ & $0{,}017$  & $-1{,}566$ & $59{,}220$ & $98{,}195$ & $5{,}066$ & $0{,}066$ \\
+		\cfg{Top10-Neutral}                & $1{,}941$ & $23{,}527$ & \textbf{1,154} & $-0{,}026$ & $-1{,}050$ & $53{,}457$ & $94{,}628$ & $4{,}933$ & $-0{,}067$ \\
+		\cfg{Top10-Buffer}          & $1{,}064$ & $21{,}481$ & $0{,}761$ & $0{,}308$  & $4{,}260$  & $50{,}737$ & $60{,}586$ & $7{,}035$ & $2{,}035$ \\
+		\cfg{Top10-Hold5}                 & $0{,}549$ & $11{,}838$ & $0{,}428$ & $0{,}248$  & $3{,}064$  & $45{,}259$ & $25{,}715$ & $9{,}134$ & $4{,}134$ \\
+		\cfg{Top10-Neutral-Hold5}      & $1{,}025$ & $10{,}139$ & $0{,}737$ & $0{,}303$  & $2{,}552$  & $29{,}572$ & $28{,}280$ & $7{,}114$ & $2{,}114$ \\
+		\textbf{\cfg{Top10-Full}} & $1{,}063$ & $10{,}088$ & $0{,}919$ & \textbf{0,702} & \textbf{6,411} & $20{,}402$ & $13{,}582$ & $14{,}737$ & $9{,}737$ \\\midrule
+		\cfg{EW-Universe}    & $0{,}687$ & $13{,}833$ & $0{,}687$ & $0{,}687$  & $12{,}517$ & $41{,}834$ & $0{,}000$  & ---       & --- \\
 		\bottomrule
 	\end{tabular}}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
 	\centering
 	\caption{Kết quả 14 chiến lược danh mục (Rank và Top 10\%) trên mô hình dự đoán $t+5$ (2011--2024, cố định book size).}
 	\label{tab:exp-portfolio-t5}
@@ -162,136 +170,105 @@ Chuyển sang tầng danh mục, toàn bộ 14 chiến lược dùng Rank (\text
 		\toprule
 		\textbf{Chiến lược} &
 		\shortstack{\textbf{Gross}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{GrossRet}\\\textbf{(\%/yr)}} &
-		\shortstack{\textbf{Net2}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{Net5}\\\textbf{Sharpe}} &
-		\shortstack{\textbf{Net5}\\\textbf{CAGR(\%)}} &
-		\shortstack{\textbf{Net5}\\\textbf{MaxDD(\%)}} &
+		\shortstack{\textbf{Gross return}\\\textbf{(\%/năm)}} &
+		\shortstack{\textbf{Net SR}\\\textbf{(2 bps)}} &
+		\shortstack{\textbf{Net SR}\\\textbf{(5 bps)}} &
+		\shortstack{\textbf{Net}\\\textbf{CAGR (\%)}} &
+		\shortstack{\textbf{Max}\\\textbf{DD (\%)}} &
 		\shortstack{\textbf{Turnover}\\\textbf{(\%/d)}} &
-		\shortstack{\textbf{MarGr}\\\textbf{(bps)}} &
-		\shortstack{\textbf{MarN5}\\\textbf{(bps)}} \\\midrule
+		\shortstack{\textbf{Gross margin}\\\textbf{(bps)}} &
+		\shortstack{\textbf{Net margin}\\\textbf{(bps)}} \\\midrule
 		\multicolumn{10}{@{}l}{\textit{Danh mục dùng Rank (trải đều theo hạng trên khoảng 1.000 mã)}} \\
-		\texttt{A1: RAW}                   & $1{,}206$ & $13{,}951$ & $0{,}937$ & $0{,}534$ & $5{,}660$ & $23{,}993$ & $30{,}857$ & $8{,}971$ & $3{,}971$ \\
-		\texttt{A2: InvVol}                & $1{,}270$ & $12{,}462$ & $0{,}936$ & $0{,}435$ & $3{,}865$ & $19{,}766$ & $32{,}496$ & $7{,}609$ & $2{,}609$ \\
-		\texttt{A3: SBVNeu}                & \textbf{1,565} & $10{,}530$ & \textbf{1,106} & $0{,}417$ & $2{,}609$ & $18{,}196$ & $30{,}668$ & $6{,}812$ & $1{,}812$ \\
-		\textbf{\texttt{A4: Buffer NTB15}} & $1{,}120$ & $12{,}622$ & $0{,}945$ & \textbf{0,681} & \textbf{7,295} & $24{,}840$ & $19{,}619$ & $12{,}765$ & $7{,}765$ \\
-		\texttt{A5: Hold5}                 & $0{,}704$ & $7{,}969$  & $0{,}578$ & $0{,}389$ & $3{,}829$ & $25{,}823$ & $14{,}161$ & $11{,}166$ & $6{,}166$ \\
-		\texttt{A6: SBV+InvVol+Hold5}      & $0{,}913$ & $5{,}640$  & $0{,}676$ & $0{,}320$ & $1{,}805$ & $14{,}014$ & $14{,}522$ & $7{,}706$ & $2{,}706$ \\
-		\texttt{A7: EMA5+SBV+IV+NTB15}     & $0{,}826$ & $5{,}181$  & $0{,}721$ & $0{,}563$ & $3{,}393$ & \textbf{9,783} & \textbf{6,535} & $15{,}730$ & $10{,}730$ \\\midrule
-		\multicolumn{10}{@{}l}{\textit{Danh mục Top 10\% Long/Short (tập trung vốn vào top 10\% và bottom 10\%)}} \\
-		\texttt{B1: RAW}                   & $1{,}070$ & \textbf{22,170} & $0{,}849$ & $0{,}517$ & $8{,}942$ & $37{,}173$ & $45{,}445$ & $9{,}680$ & $4{,}680$ \\
-		\texttt{B2: InvVol}                & $1{,}165$ & $21{,}429$ & $0{,}878$ & $0{,}447$ & $6{,}752$ & $30{,}698$ & $52{,}391$ & $8{,}116$ & $3{,}116$ \\
-		\texttt{B3: SBVNeu}                & $1{,}547$ & $18{,}095$ & \textbf{1,159} & $0{,}577$ & $6{,}254$ & $23{,}652$ & $45{,}015$ & $7{,}976$ & $2{,}976$ \\
-		\textbf{\texttt{B4: Buffer 10/20}} & $1{,}089$ & $19{,}390$ & $0{,}941$ & \textbf{0,719} & \textbf{11,859} & $32{,}572$ & $26{,}163$ & $14{,}705$ & $9{,}705$ \\
-		\texttt{B5: Hold5}                 & $0{,}592$ & $12{,}237$ & $0{,}494$ & $0{,}346$ & $5{,}142$ & $41{,}413$ & $20{,}134$ & $12{,}059$ & $7{,}059$ \\
-		\texttt{B6: SBV+InvVol+Hold5}      & $1{,}034$ & $10{,}768$ & $0{,}825$ & $0{,}512$ & $4{,}914$ & $21{,}874$ & $21{,}531$ & $9{,}923$ & $4{,}923$ \\
-		\texttt{B7: EMA5+SBV+IV+Buf}       & $0{,}918$ & $8{,}305$  & $0{,}802$ & $0{,}627$ & $5{,}409$ & $15{,}961$ & $10{,}429$ & \textbf{15,801} & \textbf{10,801} \\\midrule
-		\texttt{Benchmark\_Top1000\_EW}    & $0{,}687$ & $13{,}833$ & $0{,}687$ & $0{,}687$ & $12{,}517$ & $41{,}834$ & $0{,}000$  & ---       & --- \\
+		\cfg{Rank-Raw}                   & $1{,}206$ & $13{,}951$ & $0{,}937$ & $0{,}534$ & $5{,}660$ & $23{,}993$ & $30{,}857$ & $8{,}971$ & $3{,}971$ \\
+		\cfg{Rank-InvVol}                & $1{,}270$ & $12{,}462$ & $0{,}936$ & $0{,}435$ & $3{,}865$ & $19{,}766$ & $32{,}496$ & $7{,}609$ & $2{,}609$ \\
+		\cfg{Rank-Neutral}                & \textbf{1,565} & $10{,}530$ & \textbf{1,106} & $0{,}417$ & $2{,}609$ & $18{,}196$ & $30{,}668$ & $6{,}812$ & $1{,}812$ \\
+		\textbf{\cfg{Rank-NoTrade}} & $1{,}120$ & $12{,}622$ & $0{,}945$ & \textbf{0,681} & \textbf{7,295} & $24{,}840$ & $19{,}619$ & $12{,}765$ & $7{,}765$ \\
+		\cfg{Rank-Hold5}                 & $0{,}704$ & $7{,}969$  & $0{,}578$ & $0{,}389$ & $3{,}829$ & $25{,}823$ & $14{,}161$ & $11{,}166$ & $6{,}166$ \\
+		\cfg{Rank-Neutral-Hold5}      & $0{,}913$ & $5{,}640$  & $0{,}676$ & $0{,}320$ & $1{,}805$ & $14{,}014$ & $14{,}522$ & $7{,}706$ & $2{,}706$ \\
+		\cfg{Rank-Full}     & $0{,}826$ & $5{,}181$  & $0{,}721$ & $0{,}563$ & $3{,}393$ & \textbf{9,783} & \textbf{6,535} & $15{,}730$ & $10{,}730$ \\\midrule
+		\multicolumn{10}{@{}l}{\textit{Danh mục Top 10\% (mua nhóm 10\% đầu, bán khống nhóm 10\% cuối)}} \\
+		\cfg{Top10-Raw}                   & $1{,}070$ & \textbf{22,170} & $0{,}849$ & $0{,}517$ & $8{,}942$ & $37{,}173$ & $45{,}445$ & $9{,}680$ & $4{,}680$ \\
+		\cfg{Top10-InvVol}                & $1{,}165$ & $21{,}429$ & $0{,}878$ & $0{,}447$ & $6{,}752$ & $30{,}698$ & $52{,}391$ & $8{,}116$ & $3{,}116$ \\
+		\cfg{Top10-Neutral}                & $1{,}547$ & $18{,}095$ & \textbf{1,159} & $0{,}577$ & $6{,}254$ & $23{,}652$ & $45{,}015$ & $7{,}976$ & $2{,}976$ \\
+		\textbf{\cfg{Top10-Buffer}} & $1{,}089$ & $19{,}390$ & $0{,}941$ & \textbf{0,719} & \textbf{11,859} & $32{,}572$ & $26{,}163$ & $14{,}705$ & $9{,}705$ \\
+		\cfg{Top10-Hold5}                 & $0{,}592$ & $12{,}237$ & $0{,}494$ & $0{,}346$ & $5{,}142$ & $41{,}413$ & $20{,}134$ & $12{,}059$ & $7{,}059$ \\
+		\cfg{Top10-Neutral-Hold5}      & $1{,}034$ & $10{,}768$ & $0{,}825$ & $0{,}512$ & $4{,}914$ & $21{,}874$ & $21{,}531$ & $9{,}923$ & $4{,}923$ \\
+		\cfg{Top10-Full}       & $0{,}918$ & $8{,}305$  & $0{,}802$ & $0{,}627$ & $5{,}409$ & $15{,}961$ & $10{,}429$ & \textbf{15,801} & \textbf{10,801} \\\midrule
+		\cfg{EW-Universe}    & $0{,}687$ & $13{,}833$ & $0{,}687$ & $0{,}687$ & $12{,}517$ & $41{,}834$ & $0{,}000$  & ---       & --- \\
 		\bottomrule
 	\end{tabular}}
 \end{table}
 
-\paragraph{Phân tích nhóm danh mục dùng Rank (\texttt{A1}--\texttt{A7}).}
-Trước khi tính chi phí giao dịch (Hình~\ref{fig:exp-rank-gross}), tín hiệu Rank gốc đã vượt trội đường cơ sở \texttt{Benchmark EW} (\texttt{Sharpe = 0,687}) trên cả hai horizon. Việc bổ sung nghịch đảo biến động \texttt{InvVol} (\texttt{A2}) tăng \texttt{Gross Sharpe} lên $1{,}262$ (mô hình $t+1$) và $1{,}270$ (mô hình $t+5$), còn trung hòa ba nhân tố \texttt{SBVNeu} (\texttt{A3}) đẩy \texttt{Gross Sharpe} đạt đỉnh của nhóm chiến lược Rank tại \textbf{$1{,}964$} ($t+1$) và \textbf{$1{,}565$} ($t+5$) nhờ loại bỏ phần lớn nhiễu thị trường và ngành. Ngược lại, các cơ chế giữ lệnh 5 ngày (\texttt{A5}, \texttt{A6}) hay làm mượt mạnh \texttt{EMA5} trên nền tín hiệu vốn đã chậm của mô hình $t+5$ (\texttt{A7}) đều làm suy giảm một phần độ sắc của tín hiệu gộp trước phí.
+\subsection{Tác động của từng khối}\label{sec:exp-blocks}
 
-\begin{figure}[H]\centering
-	\includegraphics[width=0.90\linewidth]{exp_rank_gross_t1.png}\\[6pt]
-	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
-	\includegraphics[width=0.90\linewidth]{exp_rank_gross_t5.png}\\[6pt]
-	{\small\textit{(b) Mô hình dự đoán $t+5$}}
-	\caption[Lợi nhuận gộp trước phí của các chiến lược dùng Rank]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược dùng Rank (\texttt{A1}--\texttt{A7}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): \texttt{SBVNeu} (đường tím) tạo đường tăng trưởng mượt nhất trước khi trừ phí.}
-	\label{fig:exp-rank-gross}
-\end{figure}
+14 chiến lược được dựng bằng cách bật thêm từng khối lên cấu hình thô (\cfg{Rank-Raw}, \cfg{Top10-Raw}), nên so mỗi cấu hình với cấu hình thô cho thấy tác động của khối được thêm vào (Bảng~\ref{tab:exp-blocks}). Bảng chỉ ghi chiều thay đổi; giá trị cụ thể nằm ở hai bảng kết quả trên.
 
-Khi áp dụng chi phí giao dịch 5~bps/chiều (Hình~\ref{fig:exp-rank-net5} và Hình~\ref{fig:exp-rank-net5-t5}), bức tranh giữa hai horizon đảo chiều rõ rệt:
-\begin{itemize}
-	\item Trên \textbf{mô hình $t+1$} (Hình~\ref{fig:exp-rank-net5}), do tự tương quan điểm số chỉ đạt $\rho_1 = 0{,}7469$, các bản không làm mượt (\texttt{A1}, \texttt{A2}, \texttt{A3}) chịu turnover tới $63{,}4\%\text{--}66{,}8\%$/ngày trong khi biên gộp chỉ $4{,}05\text{--}4{,}54$~bps ($< 10$~bps hòa vốn), dẫn đến \texttt{Net5 Sharpe} rơi xuống âm ($-0{,}114$ đến $-0{,}460$) và drawdown kéo dài tới $45\%\text{--}50{,}5\%$. Chỉ khi kết hợp làm mượt \texttt{EMA5 + SBVNeu + InvVol + NTB15} (\texttt{A7}), turnover mới giảm xuống còn \textbf{$8{,}977\%$}, biên gộp vọt lên \textbf{$14{,}907$~bps}, giúp \texttt{A7} vươn lên dẫn đầu ở mức \textbf{$\mathrm{Net5\ Sharpe} = 0{,}734$} với mức sụt giảm thấp kỷ lục \textbf{$\mathrm{MaxDD} = 11{,}024\%$}.
-	\item Ngược lại trên \textbf{mô hình $t+5$} (Hình~\ref{fig:exp-rank-net5-t5}), độ bền tự nhiên $\rho_1 = 0{,}9408$ giúp turnover của cả bản thô chỉ khoảng $30{,}7\%\text{--}32{,}5\%$, nên hầu hết cấu hình đều giữ lợi nhuận ròng dương tại 5~bps. Do tín hiệu đã chậm sẵn, thêm \texttt{EMA5} (\texttt{A7}) gây trễ nhẹ còn $\mathrm{Net5\ Sharpe} = 0{,}563$ (nhưng có drawdown thấp nhất toàn thực nghiệm chỉ \textbf{$9{,}783\%$}), trong khi cấu hình đệm nhẹ \textbf{\texttt{A4: Buffer NTB15}} hạ turnover vừa đủ về $19{,}619\%$ để đạt hiệu suất tốt nhất cho nhóm chiến lược Rank trên mô hình $t+5$ (\textbf{$\mathrm{Net5\ Sharpe} = 0{,}681$}, $\mathrm{CAGR} = 7{,}295\%$).
-	\item Đáng chú ý, cơ chế giữ cố định 5 phiên (\texttt{A5 Hold5} và \texttt{A6 SBV+InvVol+Hold5}) dù hạ turnover về vùng $14\%\text{--}19{,}8\%$ nhưng bỏ lỡ tín hiệu mới trong 4 phiên giữa nên cho \texttt{Net5 Sharpe} ($0{,}096\text{--}0{,}389$) luôn kém hơn chiến lược có vùng đệm cập nhật hằng ngày (\texttt{A7} ở mô hình $t+1$ hoặc \texttt{A4} ở mô hình $t+5$).
-\end{itemize}
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t1.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (\texttt{A1}--\texttt{A7}) trên mô hình dự đoán $t+1$: \texttt{A7} (đỏ đậm) cứu toàn bộ hiệu suất ròng và giữ drawdown chỉ $-11{,}0\%$.}
-	\label{fig:exp-rank-net5}
-\end{figure}
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t5.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (\texttt{A1}--\texttt{A7}) trên mô hình dự đoán $t+5$: \texttt{A4 Buffer NTB15} (vàng cam) đạt lợi nhuận ròng cao nhất trong khi \texttt{A7} giữ drawdown chỉ $-9{,}8\%$.}
-	\label{fig:exp-rank-net5-t5}
-\end{figure}
-
-\paragraph{Phân tích nhóm danh mục Top 10\% Long/Short (\texttt{B1}--\texttt{B7}).}
-Nhờ dồn toàn bộ vốn vào nhóm top 10\% mua và bottom 10\% bán khống, lợi suất gộp trước phí của các chiến lược Top 10\% (Hình~\ref{fig:exp-top10-gross}) đạt biên lợi nhuận gần gấp đôi các chiến lược Rank toàn bảng: \texttt{B1: RAW} đạt $\mathrm{GrossRet} = 25{,}502\%$/năm trên mô hình $t+1$ và $22{,}170\%$/năm trên mô hình $t+5$. Tương tự, \texttt{SBVNeu} (\texttt{B3}) tối ưu hóa đường tăng trưởng theo rủi ro với \texttt{Gross Sharpe} đạt \textbf{$1{,}941$} ($t+1$) và \textbf{$1{,}547$} ($t+5$), đồng thời giữ \texttt{Net2 Sharpe} cao nhất bảng ở mức phí 2~bps lần lượt là \textbf{$1{,}154$} và \textbf{$1{,}159$}.
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.90\linewidth]{exp_top10_gross_t1.png}\\[6pt]
-	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
-	\includegraphics[width=0.90\linewidth]{exp_top10_gross_t5.png}\\[6pt]
-	{\small\textit{(b) Mô hình dự đoán $t+5$}}
-	\caption[Lợi nhuận gộp trước phí của các chiến lược Top 10\%]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược Top 10\% (\texttt{B1}--\texttt{B7}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): tập trung vào hai đuôi xếp hạng tạo biên sinh lời cao vượt trội so với trải đều toàn universe.}
-	\label{fig:exp-top10-gross}
-\end{figure}
-
-Dưới tác động của chi phí giao dịch 5~bps (Hình~\ref{fig:exp-top10-net5} và Hình~\ref{fig:exp-top10-net5-t5}), hai horizon thể hiện hai điểm tối ưu đối xứng:
-\begin{itemize}
-	\item Trên \textbf{mô hình $t+1$} (Hình~\ref{fig:exp-top10-net5}), các chiến lược Top 10\% không làm mượt có turnover lên tới $90\%\text{--}98{,}2\%$/ngày nên bị chi phí bào mòn về quanh $0$ (\texttt{Net5 Sharpe} chỉ $-0{,}026$ đến $0{,}129$). Bộ lọc đầy đủ \textbf{\texttt{B7: EMA5+SBV+IV+Buf}} cắt mạnh turnover từ $94{,}6\%$ xuống \textbf{$13{,}582\%$}, giữ được $\mathrm{Net5\ Sharpe} = 0{,}702$, $\mathrm{CAGR} = 6{,}411\%$ và giảm \texttt{MaxDD} từ $59{,}2\%$ xuống $20{,}402\%$.
-	\item Trên \textbf{mô hình $t+5$} (Hình~\ref{fig:exp-top10-net5-t5}), chiến lược đệm ngưỡng vào 10\% / thoát 20\% \textbf{\texttt{B4: Buffer 10/20}} phát huy tối đa sức mạnh của tín hiệu 5 ngày: cắt turnover về $26{,}163\%$ mà không làm trễ tín hiệu như \texttt{EMA5}, đạt \textbf{$\mathrm{Net5\ Sharpe} = 0{,}719$} cùng tỷ suất sinh lời ròng cao nhất toàn thực nghiệm (\textbf{$\mathrm{CAGR} = 11{,}859\%$}, xấp xỉ mốc thị trường Long-only $12{,}517\%$ nhưng với drawdown thấp hơn rõ rệt ở $32{,}572\%$ so với $41{,}834\%$). Các chiến lược \texttt{Hold5} tiếp tục kém hơn hẳn do mất phản ứng ở 4 phiên giữa.
-\end{itemize}
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t1.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (\texttt{B1}--\texttt{B7}) trên mô hình dự đoán $t+1$: chỉ \texttt{B7} giữ tăng trưởng ổn định sau phí.}
-	\label{fig:exp-top10-net5}
-\end{figure}
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t5.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (\texttt{B1}--\texttt{B7}) trên mô hình dự đoán $t+5$: \texttt{B4 Buffer 10/20} (vàng cam) vượt xa các biến thể khác về cả lợi nhuận tích lũy lẫn \texttt{Net5 Sharpe} ($0{,}719$).}
-	\label{fig:exp-top10-net5-t5}
-\end{figure}
-
-\paragraph{So sánh trực diện giữa danh mục dùng Rank, Top 10\% và mốc thị trường.}
-Hình~\ref{fig:exp-pnl-h2h} và Hình~\ref{fig:exp-pnl-h2h-t5} đặt trực tiếp nhóm cấu hình \texttt{Hold5} cạnh nhóm làm mượt kết hợp đệm (\texttt{A7}, \texttt{B7}) ở mức phí 5~bps. Hai cấu hình \texttt{A7} và \texttt{B7} vượt trội đồng đều các bản \texttt{Hold5} tương ứng ở cả hiệu suất ròng lẫn độ sâu drawdown trên mọi giai đoạn thị trường. Đối chiếu hai cách phân bổ tỷ trọng cho thấy sự đánh đổi rõ ràng: danh mục Top 10\% (\texttt{B7} ở mô hình $t+1$, \texttt{B4} ở mô hình $t+5$) mang lại \texttt{CAGR} ròng cao hơn từ $46\%$ đến $63\%$, trong khi danh mục dùng Rank (\texttt{A7}) kiểm soát sụt giảm vốn chặt hơn gần gấp đôi ($\mathrm{MaxDD} \approx 9{,}8\%\text{--}11{,}0\%$ so với $20{,}4\%\text{--}32{,}6\%$ và $41{,}8\%$ của chỉ số thị trường \texttt{Benchmark\_Top1000\_EW}). Đồng thời, cả cấu hình tốt nhất của mô hình $t+1$ (\texttt{A7}, $\mathrm{Net5\ Sharpe} = 0{,}734$) lẫn mô hình $t+5$ (\texttt{B4}, $\mathrm{Net5\ Sharpe} = 0{,}719$) đều vượt Sharpe $0{,}687$ của \texttt{Benchmark\_Top1000\_EW} dù duy trì trạng thái trung hòa thị trường.
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_h2h_t1.png}
-	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+1]{Đối chiếu trực diện (Head-to-Head) giữa nhóm \texttt{Hold5} và nhóm \texttt{EMA5 + Buffer} của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+1$.}
-	\label{fig:exp-pnl-h2h}
-\end{figure}
-
-\begin{figure}[H]\centering
-	\includegraphics[width=0.86\linewidth]{exp_h2h_t5.png}
-	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+5]{Đối chiếu trực diện (Head-to-Head) giữa nhóm \texttt{Hold5} và nhóm \texttt{EMA5 + Buffer} của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+5$.}
-	\label{fig:exp-pnl-h2h-t5}
-\end{figure}
-
-\paragraph{Bối cảnh đối chiếu với các công trình cùng hướng.} Bảng~\ref{tab:exp-literature} đặt kết quả của đề tài cạnh hai nghiên cứu tiêu biểu ở Chương~\ref{ch:related}: Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021} và Epstein và cộng sự~\cite{Epstein2025}. Do khác biệt về kích thước universe (Russell 1000 rộng hơn nhóm khoảng 500 mã lớn nhất) và cấu hình phí (phí tuyến tính 2/5~bps mỗi chiều trong đề tài so với 5~bps mỗi giao dịch cộng 1~bp/ngày phí vay bán khống), phép đối chiếu chỉ mang tính tham khảo bối cảnh.
-
-\begin{table}[H]
+\begin{table}[htbp]
 	\centering
-	\caption{Đối chiếu bối cảnh với 2 công trình tiêu biểu về danh mục long--short chịu phí.}
-	\label{tab:exp-literature}
+	\caption{Chiều thay đổi so với cấu hình thô khi thêm từng khối, cho nhóm Rank / nhóm Top10 ($\uparrow$ tăng, $\downarrow$ giảm, $\approx$ thay đổi dưới 2\% so với giá trị của cấu hình thô). Đọc từ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}.}
+	\label{tab:exp-blocks}
 	\small
 	\setlength{\tabcolsep}{4pt}
-	\renewcommand{\arraystretch}{1.28}
-	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.7cm} c >{\raggedright\arraybackslash}p{3.0cm} @{}}
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccccc@{}}
 		\toprule
-		\textbf{Công trình} & \textbf{Giai đoạn OOS} & \textbf{Universe} & \textbf{Chi phí giao dịch} & \textbf{Sharpe gộp} & \textbf{Sharpe ròng} \\\midrule
-		Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021} & 2002--2016 & Khoảng 550 mã CRSP lớn nhất & 5~bps + 1~bp/ngày bán khống & đến $4{,}16$ & $1{,}11\text{--}1{,}24$ \\
-		Epstein và cộng sự~\cite{Epstein2025} & 1998--2021 & 500 mã CRSP lớn nhất & 5~bps + 1~bp/ngày bán khống & trên $4{,}0$ & $2{,}28$ \\
-		Mô hình $t+1$: \texttt{B3} / \texttt{A7} & 2011--2024 & 1000 mã Russell 1000 & 2~bps / 5~bps mỗi chiều & $1{,}941$ / $1{,}104$ & $1{,}154$ (2~bps) / $0{,}734$ (5~bps) \\
-		Mô hình $t+5$: \texttt{B3} / \texttt{B4} & 2011--2024 & 1000 mã Russell 1000 & 2~bps / 5~bps mỗi chiều & $1{,}547$ / $1{,}089$ & $1{,}159$ (2~bps) / $0{,}719$ (5~bps) \\
+		& \multicolumn{3}{c}{\textbf{Mô hình $t+1$}} & \multicolumn{3}{c}{\textbf{Mô hình $t+5$}} \\
+		\cmidrule(lr){2-4}\cmidrule(l){5-7}
+		\textbf{Khối thêm vào} & \textbf{Gross SR} & \textbf{Turnover} & $\mathbf{SR_5}$ & \textbf{Gross SR} & \textbf{Turnover} & $\mathbf{SR_5}$ \\
+		\midrule
+		Nghịch đảo biến động (\cfg{-InvVol}) & $\uparrow$ / $\uparrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ \\
+		Trung hòa (\cfg{-Neutral}) & $\uparrow$ / $\uparrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\approx$ / $\approx$ & $\downarrow$ / $\uparrow$ \\
+		Vùng không giao dịch / vùng đệm (\cfg{Rank-NoTrade}, \cfg{Top10-Buffer}) & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\approx$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ \\
+		Giữ lệnh 5 phiên (\cfg{-Hold5}) & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ \\
+		Trung hòa + nghịch đảo biến động + giữ lệnh 5 phiên (\cfg{-Neutral-Hold5}) & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\approx$ \\
+		EMA + trung hòa + nghịch đảo biến động + vùng không giao dịch / vùng đệm (\cfg{-Full}) & $\approx$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ & $\downarrow$ / $\downarrow$ & $\downarrow$ / $\downarrow$ & $\uparrow$ / $\uparrow$ \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-% ===========================================================================
-\section{Độ tin cậy và đánh giá hệ thống MLOps}\label{sec:exp-mlops}
+Trước phí, tín hiệu đã có giá trị và hai khối kiểm soát rủi ro làm nó tốt hơn. Ngay cấu hình thô đã có Sharpe gộp cao hơn $0{,}687$ của \cfg{EW-Universe} trên cả hai tầm dự báo ($1{,}120$ và $1{,}162$ với mô hình $t+1$; $1{,}206$ và $1{,}070$ với mô hình $t+5$). Thêm nghịch đảo biến động làm tăng Sharpe gộp ở mọi trường hợp, còn trung hòa ngành--beta--biến động đẩy Sharpe gộp lên cao nhất của mỗi nhóm: $1{,}964$ và $1{,}565$ với \cfg{Rank-Neutral}, $1{,}941$ và $1{,}547$ với \cfg{Top10-Neutral} (mô hình $t+1$ và $t+5$). Ở mức phí 2~bps, \cfg{Top10-Neutral} vẫn giữ Net Sharpe cao nhất bảng, $1{,}154$ và $1{,}159$. Nhóm \cfg{Top10} dồn vốn vào hai đuôi xếp hạng nên có lợi suất gộp cao hơn nhóm \cfg{Rank}: $25{,}502\%$ so với $14{,}497\%$/năm với mô hình $t+1$ và $22{,}170\%$ so với $13{,}951\%$/năm với mô hình $t+5$.
 
-Hệ thống đã vượt qua các kiểm thử toàn vẹn tự động ở bước tạo dữ liệu và huấn luyện, gồm kiểm định Future-Shock 34F không rò rỉ dữ liệu tương lai ($\max|\Delta_{\le t_0}| = 0{,}00$ tại mốc cắt 2022-09-12) và kiểm tra ranh giới chặt cho khoảng \texttt{purge} ($2/6$ phiên) cộng \texttt{embargo} ($5$ phiên) trên toàn bộ 14 fold walk-forward. Phần đánh giá vận hành đầu--cuối cho kiến trúc MLOps đề xuất ở Mục~\ref{ch:system} (đo thời gian thực thi của luồng thu thập dữ liệu đa nguồn, truy vấn kho dữ liệu ba lớp, độ trễ suy luận theo lô qua endpoint, kiểm thử tái lập nhiều seed trên dữ liệu thật, kiểm định đa giả thuyết Ledoit--Wolf/DSR~\cite{LedoitWolf2008,BaileyLopezDePrado2014,Holm1979,Harvey2016} và cảnh báo suy giảm IC/PSI) được hoàn thiện trong giai đoạn triển khai tiếp theo và tổng hợp lộ trình tại Chương~\ref{ch:conclusion}.
+Ở mức phí 5~bps, thứ tự này đảo ngược. Nghịch đảo biến động làm turnover tăng ở cả hai mô hình, còn trung hòa làm turnover tăng với mô hình $t+1$ và gần như không đổi với mô hình $t+5$; vì vậy Net Sharpe (5~bps) của hai khối này thấp hơn cấu hình thô, trừ \cfg{Top10-Neutral} với mô hình $t+5$. Các khối kiểm soát turnover, gồm cơ chế đệm (vùng không giao dịch ở nhóm Rank, vùng đệm ở nhóm Top10), giữ lệnh 5 phiên và EMA trong cấu hình đầy đủ, làm giảm hoặc giữ nguyên Sharpe gộp nhưng cắt mạnh turnover, nên nâng Net Sharpe (5~bps) với mô hình $t+1$. Với mô hình $t+5$, chỉ cơ chế đệm và cấu hình đầy đủ còn nâng được Net Sharpe; giữ lệnh 5 phiên lại làm nó giảm. Khối nào có lợi vì vậy phụ thuộc vào mức phí: ở 0--2~bps là trung hòa, ở 5~bps là kiểm soát turnover.
+
+\subsection{Turnover và chi phí giao dịch}\label{sec:exp-turnover}
+
+Chi phí giao dịch biến turnover thành nút cổ chai của tầng danh mục. Ở mức phí 5~bps mỗi chiều, biên ròng của một chiến lược bằng biên gộp trừ 5~bps, nên chiến lược nào có biên gộp dưới 5~bps sẽ lỗ sau phí bất kể Sharpe gộp cao đến đâu. Hình~\ref{fig:exp-turnover-sr} đặt Net Sharpe (5~bps) của cả 28 cấu hình theo turnover: Net Sharpe giảm khi turnover tăng, và các cấu hình của mô hình $t+5$ nằm ở vùng turnover thấp hơn ($6{,}5\%\text{--}52{,}4\%$/ngày, so với $9{,}0\%\text{--}98{,}2\%$/ngày của mô hình $t+1$).
+
+\begin{figure}[htbp]
+	\centering
+	\input{images/tikz/exp_turnover_sr}
+	\caption[Net Sharpe ở 5 bps theo turnover]{Net Sharpe ở phí 5~bps mỗi chiều theo turnover hằng ngày của 14 chiến lược trên hai mô hình. Ký hiệu đặc là mô hình $t+1$, ký hiệu rỗng là mô hình $t+5$; hình tròn là nhóm \cfg{Rank}, hình vuông là nhóm \cfg{Top10}. Đường đứt là Sharpe của \cfg{EW-Universe}.}
+	\label{fig:exp-turnover-sr}
+\end{figure}
+
+Với mô hình $t+1$, tự tương quan điểm số chỉ đạt $\rho_1 = 0{,}7469$, nên ba cấu hình không kiểm soát turnover của mỗi nhóm (\cfg{-Raw}, \cfg{-InvVol}, \cfg{-Neutral}) chịu turnover rất cao: $63{,}4\%\text{--}66{,}8\%$/ngày ở nhóm \cfg{Rank} và $90{,}0\%\text{--}98{,}2\%$/ngày ở nhóm \cfg{Top10}. Biên gộp của ba cấu hình Rank này chỉ đạt $4{,}05\text{--}4{,}54$~bps, thấp hơn phí 5~bps, nên Net Sharpe (5~bps) của chúng âm và drawdown sâu tới $45{,}0\%\text{--}50{,}5\%$; ba cấu hình Top10 tương ứng có Net Sharpe quanh 0. Chỉ cấu hình đầy đủ, kết hợp làm mượt EMA, trung hòa, nghịch đảo biến động và cơ chế đệm, mới đưa turnover xuống đủ thấp. \cfg{Rank-Full} cắt turnover còn $8{,}977\%$/ngày, nâng biên gộp lên $14{,}907$~bps và đạt $\mathrm{SR}_5 = 0{,}734$ với drawdown $11{,}024\%$. \cfg{Top10-Full} cắt turnover từ $89{,}967\%$/ngày của cấu hình thô xuống $13{,}582\%$/ngày và giảm drawdown từ $58{,}497\%$ xuống $20{,}402\%$, đạt $\mathrm{SR}_5 = 0{,}702$ và CAGR ròng $6{,}411\%$.
+
+Với mô hình $t+5$, điểm số bền hơn ($\rho_1 = 0{,}9408$) nên ba cấu hình không kiểm soát turnover chỉ có turnover khoảng $30{,}7\%\text{--}32{,}5\%$/ngày ở nhóm \cfg{Rank} và $45{,}0\%\text{--}52{,}4\%$/ngày ở nhóm \cfg{Top10}, và tất cả 14 cấu hình đều có Net Sharpe (5~bps) dương. Ở đây chỉ cần một cơ chế đệm nhẹ. \cfg{Top10-Buffer} với ngưỡng vào 10\% và thoát 20\% cắt turnover còn $26{,}163\%$/ngày và đạt $\mathrm{SR}_5 = 0{,}719$ cùng CAGR ròng $11{,}859\%$, cao nhất toàn thực nghiệm; \cfg{Rank-NoTrade} hạ turnover còn $19{,}619\%$/ngày và đạt $\mathrm{SR}_5 = 0{,}681$. Cấu hình đầy đủ, vốn thêm EMA, trung hòa và nghịch đảo biến động lên cơ chế đệm, hạ turnover thêm nhưng làm Net Sharpe giảm còn $0{,}563$ (\cfg{Rank-Full}) và $0{,}627$ (\cfg{Top10-Full}), dù \cfg{Rank-Full} có drawdown thấp nhất toàn thực nghiệm, $9{,}783\%$. Nguyên nhân có thể là độ trễ do làm mượt EMA trên một tín hiệu vốn đã chậm, nhưng không cấu hình nào tách riêng tác động của EMA; với mô hình này, riêng trung hòa hay nghịch đảo biến động cũng hạ Net Sharpe của nhóm Rank, còn $0{,}417$ (\cfg{Rank-Neutral}) và $0{,}435$ (\cfg{Rank-InvVol}) so với $0{,}534$ của \cfg{Rank-Raw}.
+
+Hai trường hợp cho cùng một kết luận: mức kiểm soát turnover cần thiết do độ bền của tín hiệu quyết định. Tín hiệu đổi nhanh như mô hình $t+1$ cần cả làm mượt lẫn cơ chế đệm; tín hiệu đã bền như mô hình $t+5$ chỉ cần cơ chế đệm, còn các khối bổ sung của cấu hình đầy đủ làm Net Sharpe giảm.
+
+\subsection{Cơ chế kiểm soát turnover và cách phân bổ vốn}\label{sec:exp-tradeoffs}
+
+Giữa hai cách kiểm soát turnover, cấu hình đầy đủ tốt hơn các cấu hình giữ lệnh 5 phiên, nhưng cơ chế đệm đơn lẻ thì không luôn tốt hơn. Ở mức phí 5~bps, \cfg{Rank-Full} và \cfg{Top10-Full} có Net Sharpe cao hơn và drawdown nông hơn cả hai cấu hình giữ lệnh 5 phiên tương ứng (\cfg{-Hold5} và \cfg{-Neutral-Hold5}), trên cả hai mô hình (Hình~\ref{fig:exp-pnl-h2h} và Hình~\ref{fig:exp-pnl-h2h-t5}). Giữ lệnh 5 phiên cũng hạ turnover về vùng $14\%\text{--}28\%$/ngày, nhưng bỏ qua tín hiệu mới trong 4 phiên giữa hai lần tái cân bằng, còn cơ chế đệm vẫn phản ứng với tín hiệu mới mỗi ngày và chỉ bỏ qua những thay đổi nhỏ. Tuy vậy, khi đứng riêng, cơ chế đệm không luôn hơn giữ lệnh 5 phiên: với nhóm Rank của mô hình $t+1$, \cfg{Rank-NoTrade} chỉ đạt $\mathrm{SR}_5 = 0{,}102$ với drawdown $38{,}0\%$, so với $0{,}253$ và $26{,}3\%$ của \cfg{Rank-Hold5}.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_h2h_t1.png}
+	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+1]{Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên và nhóm cấu hình đầy đủ (EMA kết hợp cơ chế đệm) của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+1$.}
+	\label{fig:exp-pnl-h2h}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_h2h_t5.png}
+	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+5]{Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên và nhóm cấu hình đầy đủ (EMA kết hợp cơ chế đệm) của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+5$.}
+	\label{fig:exp-pnl-h2h-t5}
+\end{figure}
+
+Giữa hai cách phân bổ, Top10 đổi drawdown lấy lợi suất. Danh mục Top10 tốt nhất có CAGR ròng cao hơn danh mục Rank tốt nhất của cùng mô hình: $6{,}411\%$ (\cfg{Top10-Full}) so với $4{,}389\%$ (\cfg{Rank-Full}) với mô hình $t+1$, và $11{,}859\%$ (\cfg{Top10-Buffer}) so với $7{,}295\%$ (\cfg{Rank-NoTrade}) với mô hình $t+5$. Đổi lại, danh mục Rank rải vốn trên khoảng 1.000 mã nên sụt giảm nông hơn: $11{,}024\%$ so với $20{,}402\%$ với mô hình $t+1$, và $24{,}840\%$ so với $32{,}572\%$ với mô hình $t+5$.
+
+\subsection{So sánh với danh mục mốc}\label{sec:exp-benchmark}
+
+Các chiến lược tốt nhất vượt danh mục mốc về Sharpe, nhưng với biên nhỏ và nhờ rủi ro thấp chứ không nhờ lợi suất cao. Ở mức phí 5~bps, chỉ ba trong 28 cấu hình có Net Sharpe vượt $0{,}687$ của \cfg{EW-Universe}: \cfg{Rank-Full} ($0{,}734$) và \cfg{Top10-Full} ($0{,}702$) với mô hình $t+1$, \cfg{Top10-Buffer} ($0{,}719$) với mô hình $t+5$. Không cấu hình nào có CAGR ròng vượt $12{,}517\%$ của \cfg{EW-Universe}; cao nhất là $11{,}859\%$ của \cfg{Top10-Buffer}. Ưu thế Sharpe đến từ biến động và sụt giảm thấp hơn: drawdown của ba cấu hình này là $11{,}0\%\text{--}32{,}6\%$, so với $41{,}834\%$ của \cfg{EW-Universe}. Điều này phù hợp với bản chất của danh mục: các chiến lược long--short trung tính tiền, trong khi \cfg{EW-Universe} chỉ mua và chịu trọn biến động của thị trường. Vì biên Sharpe nhỏ và mới đo trên một seed, chênh lệch này chưa thể coi là có ý nghĩa thống kê cho tới khi được kiểm định bằng Ledoit--Wolf và \ac{DSR} ở giai đoạn 2 (mục~\ref{sec:concl-phase2}).
 
 \section*{Tóm tắt chương}
 
-Chương này đã phân tích thực nghiệm toàn diện trên giai đoạn out-of-sample 2011--2024 khi áp dụng cùng kiến trúc \texttt{HybridLstmTfm} cho hai horizon $t+1$ và $t+5$. Ở tầng tín hiệu, cả hai mô hình đều đạt Rank IC dương 14/14 fold ($\mathrm{IC}_{1\text{d}} = 0{,}0281$, $\mathrm{IC}_{5\text{d}} = 0{,}0300$), đạt độ ổn định cao sau trung hòa \texttt{SBVNeu} ($\mathrm{ICIR} = 3{,}91\text{--}3{,}97$), thể hiện kỹ năng tập trung ở đuôi bán ($\approx 20{,}4\%$) và cho thấy Market Gate tự điều chỉnh phù hợp từng horizon qua các cú sốc 2020 và 2022. Ở tầng danh mục cố định quy mô vốn qua 14 cấu hình dùng Rank và Top 10\%, kết quả chứng minh sự khác biệt rõ rệt theo horizon: mô hình $t+1$ biến động nhanh nên cần làm mượt \texttt{EMA5} kèm vùng đệm để cắt turnover về $8{,}98\%\text{--}13{,}58\%$ và đạt đỉnh hiệu quả tại 5~bps (\texttt{A7} $\mathrm{Net5Sh} = 0{,}734$, \texttt{B7} $\mathrm{Net5Sh} = 0{,}702$); trong khi mô hình $t+5$ có tự tương quan cao sẵn ($\rho_1 = 0{,}9408$), phát huy tối đa khi chỉ kết hợp vùng đệm nhẹ mà không cần làm mượt thêm (\texttt{B4} $\mathrm{Net5Sh} = 0{,}719$ với $\mathrm{CAGR} = 11{,}859\%$, \texttt{A4} $\mathrm{Net5Sh} = 0{,}681$). Các kiểm định đa seed và triển khai vận hành MLOps là bước kế tiếp trong Chương~\ref{ch:conclusion}.
+Chương này kiểm tra quy trình hai tầng trên giai đoạn out-of-sample 2011--2024 cho hai tầm dự báo $t+1$ và $t+5$ của cùng kiến trúc Gated LSTM--Transformer. Ở tầng tín hiệu, cả hai mô hình đạt Rank \ac{IC} dương ở 14/14 fold ($\mathrm{IC}_{1\text{d}} = 0{,}0281$, $\mathrm{IC}_{5\text{d}} = 0{,}0300$), nhưng cùng yếu ở 2016, 2018 và 2023. Sau trung hòa ngành--beta--biến động, tín hiệu ổn định hơn ($\mathrm{ICIR} = 3{,}91\text{--}3{,}97$). Kỹ năng tập trung ở nhóm bán khống: tỷ lệ trúng nhóm 10\% cuối khoảng $20{,}4\%$, trong khi nhóm 10\% đầu chỉ nhỉnh hơn mốc ngẫu nhiên. Market Gate đổi trọng số giữa các nhóm feature qua các cú sốc 2020 và 2022. Ở tầng danh mục, nút cổ chai là turnover dưới chi phí giao dịch, và mức kiểm soát turnover cần thiết do độ bền của tín hiệu quyết định. Mô hình $t+1$ ($\rho_1 = 0{,}7469$) cần cả làm mượt EMA lẫn cơ chế đệm (\cfg{Rank-Full}, $\mathrm{SR}_5 = 0{,}734$); mô hình $t+5$ ($\rho_1 = 0{,}9408$) chỉ cần cơ chế đệm (\cfg{Top10-Buffer}, $\mathrm{SR}_5 = 0{,}719$, CAGR ròng $11{,}859\%$). Ba cấu hình vượt Sharpe $0{,}687$ của \cfg{EW-Universe} nhờ rủi ro thấp hơn, chưa nhờ lợi suất cao hơn. Ba câu hỏi còn mở chuyển sang giai đoạn 2 ở Chương~\ref{ch:conclusion}: độ ổn định theo seed, ý nghĩa thống kê của các chênh lệch, và nguyên nhân của những năm tín hiệu yếu.

@@ -19,7 +19,6 @@
 	branch_base/.style={draw=rwInk, rounded corners=2.5pt, text width=5.2cm, align=left, minimum height=1.88cm, inner sep=5pt, anchor=north, text=rwInk, font=\sffamily\footnotesize},
 	foundation/.style={branch_base, line width=0.65pt},
 	inherit/.style={branch_base, line width=1.35pt},
-	bench/.style={branch_base, line width=1.35pt, dashed},
 	topic/.style={draw=rwInk, line width=0.95pt, rounded corners=3.5pt, fill=rwCoral, text width=17.8cm, align=center, inner sep=6pt, font=\sffamily\footnotesize, text=rwInk},
 	arr/.style={->, draw=rwInk, line width=0.95pt, rounded corners=2pt}
 ]
@@ -38,7 +37,7 @@
 \node[ctitle] at (-9.05, -0.45) {1. Dự báo \& Alpha};
 
 \draw[container] (-3.00, -10.85) rectangle (3.00, -0.45);
-\node[ctitle] at (-2.75, -0.45) {2. Danh mục \& Rủi ro};
+\node[ctitle] at (-2.75, -0.45) {2. Danh mục \& Chi phí};
 
 \draw[container] (3.30, -10.85) rectangle (9.30, -0.45);
 \node[ctitle] at (3.55, -0.45) {3. MLOps \& Dữ liệu};
@@ -47,7 +46,7 @@
 % PILLAR HEADERS (Centered at x = -6.30, 0.00, 6.30; well clear of left-anchored ctitle)
 % =========================================================================
 \node[pillar, fill=rwBlue]  (p1) at (-6.30, -1.35) {Mô hình dự báo\\và tạo alpha};
-\node[pillar, fill=rwGreen] (p2) at (0.00,  -1.35) {Tối ưu danh mục\\và kiểm soát rủi ro};
+\node[pillar, fill=rwGreen] (p2) at (0.00,  -1.35) {Xây dựng danh mục\\chịu chi phí};
 \node[pillar, fill=rwPeach] (p3) at (6.30,  -1.35) {MLOps tài chính\\và kiến trúc dữ liệu};
 
 % Route horizontal bar above container top edges (-0.45); enter pillars to the right of ctitle
@@ -63,7 +62,7 @@
 	{\scriptsize\color{rwMuted}Fama--MacBeth~\cite{FamaMacBeth1973}; Fama--French~\cite{FamaFrench1993,FamaFrench2015}; Jegadeesh--Titman~\cite{JegadeeshTitman1993}; Carhart~\cite{Carhart1997}}
 };
 
-\node[inherit, fill=rwGreenLt] (b21) at (0.00, -2.40) {
+\node[foundation, fill=rwGreenLt] (b21) at (0.00, -2.40) {
 	\textbf{Trung bình--phương sai \& co rút}\\[2pt]
 	{\scriptsize\color{rwMuted}Markowitz~\cite{Markowitz1952}; Michaud~\cite{Michaud1989}; DeMiguel và cộng sự~\cite{DeMiguel2009}; Ledoit--Wolf~\cite{LedoitWolf2003,LedoitWolf2004,LedoitWolf2017}}
 };
@@ -81,7 +80,7 @@
 	{\scriptsize\color{rwMuted}Gu--Kelly--Xiu~\cite{Gu2020}; Krauss--Do--Huck~\cite{Krauss2017}; Poh và cộng sự~\cite{Poh2021}}
 };
 
-\node[inherit, fill=rwGreenLt] (b22) at (0.00, -5.15) {
+\node[foundation, fill=rwGreenLt] (b22) at (0.00, -5.15) {
 	\textbf{Tối ưu lồi có chi phí}\\[2pt]
 	{\scriptsize\color{rwMuted}Gârleanu--Pedersen~\cite{GarleanuPedersen2013}; Boyd và cộng sự~\cite{Boyd2017}; CVXPY~\cite{DiamondBoyd2016}; OSQP~\cite{Stellato2020}}
 };
@@ -99,7 +98,7 @@
 	{\scriptsize\color{rwMuted}GAN-SDF~\cite{Chen2024}; \mbox{AlphaStock}~\cite{Wang2019}; \mbox{AlphaPortfolio}~\cite{Cong2021}; DTML~\cite{Yoo2021}; \mbox{MASTER}~\cite{Li2024MASTER}}
 };
 
-\node[bench, fill=rwGreenLt] (b23) at (0.00, -8.15) {
+\node[inherit, fill=rwGreenLt] (b23) at (0.00, -8.15) {
 	\textbf{Nối tín hiệu--trọng số \mbox{end-to-end}}\\[2pt]
 	{\scriptsize\color{rwMuted}Zhang--Zohren--Roberts~\cite{Zhang2020}; Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021}; Epstein và cộng sự~\cite{Epstein2025}}
 };
@@ -128,9 +127,9 @@
 % =========================================================================
 % RESEARCH CONTRIBUTION NODE AT BOTTOM
 % =========================================================================
-\node[topic] (qam) at (0.00, -12.05) {
+\node[topic, anchor=north] (qam) at (0.00, -11.42) {
 	\textbf{Đề tài.}
-	Xếp hạng bằng LSTM có gating theo thị trường và Transformer theo cross-section, train bằng hàm loss Spearman dựa trên soft ranking; portfolio long--short dùng SBVNeu, nghịch đảo độ biến động và vùng đệm kiểm soát turnover; pipeline point-in-time có purge, embargo và reproducibility (Chương~\ref{ch:method})
+	Xếp hạng bằng Gated LSTM--Transformer (cổng theo trạng thái thị trường, chú ý giữa các mã theo cross-section), train bằng hàm loss Spearman dựa trên hạng mềm; 14 chiến lược long--short trung tính tiền ghép từ nghịch đảo biến động, trung hòa ngành--beta--biến động, làm mượt EMA, cơ chế đệm và giữ lệnh 5 phiên, đánh giá ở mức ròng với phí 2 và 5~bps; pipeline point-in-time có purge, embargo và khả năng tái lập (Chương~\ref{ch:data}, Chương~\ref{ch:method})
 };
 
 \draw[arr] (-6.30, -10.85) -- (-6.30, -11.42);

@@ -31,6 +31,8 @@
 \graphicspath{{images/}}
 \usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta,fit,backgrounds,patterns}
 \tikzset{every picture/.style={font=\small}}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
 % Chapter semantics on top of the article class: \part acts as a chapter.
 % Sections, figures, tables and equations are numbered per chapter (1.1, 2.3),
@@ -51,3 +53,6 @@
 \makeatletter
 \patchcmd{\l@section}{\setlength\@tempdima{1.5em}}{\setlength\@tempdima{2.3em}}{}{\typeout{WARNING: l@section patch failed}}
 \makeatother
+
+% Tên cấu hình danh mục (Rank-Full, Top10-Buffer, EW-Universe, ...)
+\newcommand{\cfg}[1]{\textsf{#1}}

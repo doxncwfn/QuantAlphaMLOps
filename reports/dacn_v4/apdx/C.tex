@@ -4,116 +4,66 @@
 }
 \part{Kết quả chi tiết}\label{ch:app-results}
 
-Phụ lục này cung cấp bốn bảng kết quả chi tiết bổ sung cho Chương~\ref{ch:experiments}:
-\begin{itemize}
-	\item biến thiên \ac{IC} theo \eng{seed} (Bảng~\ref{tab:app-results-seed});
-	\item \ac{IC} đuôi và tỷ lệ ngày \ac{IC} dương theo \eng{fold} (Bảng~\ref{tab:app-results-tail});
-	\item độ nhạy Sharpe theo chi phí (Bảng~\ref{tab:app-results-cost});
-	\item phân rã lợi suất theo sáu nhân tố (Bảng~\ref{tab:app-results-ff6}).
-\end{itemize}
-Các ô còn trống (\tbd), kể cả số \eng{seed} $S$, được điền ở giai đoạn 2 \todo{Cần bổ sung số liệu: số seed}.
+Phụ lục này bổ sung cho mục~\ref{sec:exp-portfolio} đường lợi nhuận tích lũy của từng nhóm chiến lược trên hai tầm dự báo, trước phí và sau phí 5~bps kèm drawdown. Số liệu tổng hợp tương ứng nằm ở Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}; giá trị tín hiệu theo từng fold nằm ở Bảng~\ref{tab:exp-ic-fold}.
 
-\begin{table}[H]
-	\centering
-	\caption{\ac{IC} hạng theo \eng{fold} và theo \eng{seed} (mô hình dự đoán $t+1$; \eng{seed} 1 là \eng{seed} 42).}
-	\label{tab:app-results-seed}
-	\small
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabular}{@{}lcccccc@{}}
-		\toprule
-		\textbf{Fold}  & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{Seed 3} & \textbf{\ldots} & \textbf{Seed $S$} & \textbf{Trung bình $\pm$ độ lệch chuẩn} \\
-		\midrule
-		1  & 0,0372 & \tbd & \tbd & & \tbd & \tbd \\
-		2  & 0,0266 & \tbd & \tbd & & \tbd & \tbd \\
-		3  & 0,0238 & \tbd & \tbd & & \tbd & \tbd \\
-		4  & 0,0358 & \tbd & \tbd & & \tbd & \tbd \\
-		5  & 0,0417 & \tbd & \tbd & & \tbd & \tbd \\
-		6  & 0,0159 & \tbd & \tbd & & \tbd & \tbd \\
-		7  & 0,0211 & \tbd & \tbd & & \tbd & \tbd \\
-		8  & 0,0135 & \tbd & \tbd & & \tbd & \tbd \\
-		9  & 0,0178 & \tbd & \tbd & & \tbd & \tbd \\
-		10 & 0,0422 & \tbd & \tbd & & \tbd & \tbd \\
-		11 & 0,0266 & \tbd & \tbd & & \tbd & \tbd \\
-		12 & 0,0363 & \tbd & \tbd & & \tbd & \tbd \\
-		13 & 0,0128 & \tbd & \tbd & & \tbd & \tbd \\
-		14 & 0,0415 & \tbd & \tbd & & \tbd & \tbd \\
-		\midrule
-		Trung bình 14 \eng{fold} & 0,0281 & \tbd & \tbd & & \tbd & \tbd \\
-		\bottomrule
-	\end{tabular}
-\end{table}
+\section{Kết quả theo nhóm chiến lược}\label{sec:app-results-curves}
 
-\begin{table}[H]
-	\centering
-	\caption{\ac{IC} đuôi 5\% và Hit Ratio (\texttt{TopInTop10 / BotInBot10}, \%) theo \eng{fold}.}
-	\label{tab:app-results-tail}
-	\small
-	\begin{tabular}{@{}lcccc@{}}
-		\toprule
-		               & \multicolumn{2}{c}{\textbf{Mô hình $t+1$}} & \multicolumn{2}{c}{\textbf{Mô hình $t+5$}} \\
-		\cmidrule(lr){2-3}\cmidrule(l){4-5}
-		\textbf{Fold}  & IC đuôi & Hit Ratio (Top10 / Bot10) & IC đuôi & Hit Ratio (Top10 / Bot10) \\
-		\midrule
-		1  & 0,0604    & 12,8\% / 18,1\% & 0,1089    & 14,8\% / 19,2\% \\
-		2  & 0,0529    & 9,9\% / 20,9\%  & 0,0824    & 10,4\% / 19,9\% \\
-		3  & 0,0590    & 10,4\% / 19,3\% & 0,0735    & 11,9\% / 20,3\% \\
-		4  & 0,0699    & 11,1\% / 20,1\% & 0,0869    & 14,2\% / 17,6\% \\
-		5  & 0,0773    & 10,0\% / 23,1\% & 0,0646    & 11,4\% / 21,4\% \\
-		6  & 0,0303    & 9,4\% / 22,2\%  & $-$0,0140 & 8,5\% / 21,3\%  \\
-		7  & 0,0365    & 9,4\% / 21,3\%  & 0,0251    & 13,7\% / 19,0\% \\
-		8  & 0,0331    & 12,1\% / 17,0\% & $-$0,0003 & 10,2\% / 16,6\% \\
-		9  & 0,0206    & 8,9\% / 21,9\%  & 0,0438    & 9,9\% / 22,4\%  \\
-		10 & 0,0730    & 13,2\% / 19,1\% & 0,0885    & 8,7\% / 22,7\%  \\
-		11 & 0,0542    & 12,2\% / 19,4\% & 0,0380    & 12,8\% / 19,9\% \\
-		12 & 0,0548    & 11,8\% / 20,0\% & 0,1086    & 11,6\% / 21,8\% \\
-		13 & 0,0266    & 10,1\% / 21,3\% & 0,0003    & 8,9\% / 21,2\%  \\
-		14 & 0,0719    & 10,2\% / 22,6\% & 0,0814    & 12,6\% / 22,0\% \\
-		\midrule
-		Trung bình 14 \eng{fold} & 0,0515 & 10,86\% / 20,41\% & 0,0563 & 11,41\% / 20,31\% \\
-		\bottomrule
-	\end{tabular}
-\end{table}
+Mục này trình bày các đường lợi nhuận theo hai nhóm phân bổ, nhóm Rank và nhóm Top10.
 
-\begin{table}[H]
-	\centering
-	\caption{Sharpe ròng theo mức chi phí tuyến tính mỗi chiều (\ac{bps}), giai đoạn \eng{out-of-sample} 2011--2024.}
-	\label{tab:app-results-cost}
-	\small
-	\resizebox{\linewidth}{!}{%
-	\begin{tabular}{@{}lcccccc@{}}
-		\toprule
-		\textbf{Danh mục}                                                & \textbf{0} & \textbf{2} & \textbf{5} & \textbf{7,5} & \textbf{10} & \textbf{15} \\
-		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank + EMA5 + SBV + IV + NTB15)      & 1,104      & 0,956      & 0,734      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\% + EMA5 + SBV + IV + Buf)    & 1,063      & 0,919      & 0,702      & \tbd         & \tbd        & \tbd        \\
-		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank + Buffer NTB15)                 & 1,120      & 0,945      & 0,681      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\% + Buffer 10/20)             & 1,089      & 0,941      & 0,719      & \tbd         & \tbd        & \tbd        \\
-		\midrule
-		\texttt{Benchmark\_Top1000\_EW}                                  & 0,687      & 0,687      & 0,687      & 0,687        & 0,687       & 0,687       \\
-		\bottomrule
-	\end{tabular}}
-	\par\smallskip
-	{\scriptsize\emph{Ghi chú:} Cột 0~\ac{bps} là Sharpe gộp. Các giá trị tại mức phí cao hơn (7,5--15~\ac{bps}) được bổ sung ở giai đoạn 2.}
-\end{table}
+\subsection{Nhóm Rank}
 
-\begin{table}[H]
-	\centering
-	\caption{Phân rã lợi suất ròng theo sáu nhân tố (Newey--West 5 bậc trễ).}
-	\label{tab:app-results-ff6}
-	\scriptsize
-	\setlength{\tabcolsep}{3pt}
-	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccccccccc@{}}
-		\toprule
-		\textbf{Danh mục} & \textbf{$\alpha_2$ năm} & \textbf{$t(\alpha_2)$} & \textbf{$\alpha_5$ năm} & \textbf{$t(\alpha_5)$} & \textbf{MKT} & \textbf{SMB} & \textbf{HML} & \textbf{RMW} & \textbf{CMA} & \textbf{UMD} \\
-		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		\bottomrule
-	\end{tabularx}
-	\par\smallskip
-	{\scriptsize\emph{Ghi chú:} $\alpha_2$, $\alpha_5$: \eng{alpha} năm của lợi suất ròng ở 2 và 5~\ac{bps}; $t(\cdot)$: thống kê $t$ tương ứng. MKT, SMB, HML, RMW, CMA, UMD: hệ số trên các nhân tố thị trường, quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng, tính ở 5~\ac{bps}. Toàn bộ bảng hồi quy sáu nhân tố được điền ở giai đoạn 2.}
-\end{table}
+Trước phí, cấu hình thô \cfg{Rank-Raw} đã có Sharpe gộp cao hơn \cfg{EW-Universe} trên cả hai tầm dự báo (Hình~\ref{fig:exp-rank-gross}). Thêm nghịch đảo biến động (\cfg{Rank-InvVol}) làm tăng Sharpe gộp ở cả hai mô hình. Trung hòa ngành--beta--biến động (\cfg{Rank-Neutral}) đẩy Sharpe gộp lên cao nhất nhóm, $1{,}964$ ($t+1$) và $1{,}565$ ($t+5$), và cho đường tăng trưởng mượt nhất trước phí. Ngược lại, hai cấu hình giữ lệnh 5 phiên (\cfg{Rank-Hold5}, \cfg{Rank-Neutral-Hold5}) có Sharpe gộp thấp hơn cấu hình thô; với mô hình $t+5$, cấu hình đầy đủ \cfg{Rank-Full} cũng hạ Sharpe gộp, còn $0{,}826$ so với $1{,}206$ của cấu hình thô.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.84\linewidth]{exp_rank_gross_t1.png}\\[6pt]
+	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
+	\includegraphics[width=0.84\linewidth]{exp_rank_gross_t5.png}\\[6pt]
+	{\small\textit{(b) Mô hình dự đoán $t+5$}}
+	\caption[Lợi nhuận gộp trước phí của các chiến lược dùng Rank]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): \cfg{Rank-Neutral} (trung hòa ngành--beta--biến động) tạo đường tăng trưởng mượt nhất trước khi trừ phí.}
+	\label{fig:exp-rank-gross}
+\end{figure}
+
+Sau phí 5~bps, ba cấu hình không kiểm soát turnover của mô hình $t+1$ (\cfg{Rank-Raw}, \cfg{Rank-InvVol}, \cfg{Rank-Neutral}) chịu turnover $63{,}4\%\text{--}66{,}8\%$/ngày với biên gộp chỉ $4{,}05\text{--}4{,}54$~bps, thấp hơn phí 5~bps, nên Net Sharpe âm và drawdown sâu tới $45{,}0\%\text{--}50{,}5\%$ (Hình~\ref{fig:exp-rank-net5}). \cfg{Rank-Full}, kết hợp làm mượt EMA, trung hòa, nghịch đảo biến động và vùng không giao dịch, giảm turnover còn $8{,}977\%$/ngày và nâng biên gộp lên $14{,}907$~bps, đạt $\mathrm{SR}_5 = 0{,}734$ với drawdown $11{,}024\%$.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t1.png}
+	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình dự đoán $t+1$: \cfg{Rank-Full} có Net Sharpe cao nhất nhóm và giữ drawdown ở $-11{,}0\%$.}
+	\label{fig:exp-rank-net5}
+\end{figure}
+
+Trên mô hình $t+5$, tự tương quan cao ($\rho_1 = 0{,}9408$) giữ turnover của ba cấu hình không kiểm soát turnover ở $30{,}7\%\text{--}32{,}5\%$/ngày, và cả 7 cấu hình Rank đều có Net Sharpe (5~bps) dương (Hình~\ref{fig:exp-rank-net5-t5}). \cfg{Rank-NoTrade} hạ turnover về $19{,}619\%$/ngày và cho kết quả tốt nhất nhóm, $\mathrm{SR}_5 = 0{,}681$ và CAGR ròng $7{,}295\%$. \cfg{Rank-Full} có drawdown thấp nhất toàn thực nghiệm, $9{,}783\%$, nhưng $\mathrm{SR}_5$ chỉ còn $0{,}563$; vì cấu hình này thêm cả EMA, trung hòa và nghịch đảo biến động, phần giảm chưa tách được riêng cho EMA. Hai cấu hình giữ lệnh 5 phiên hạ turnover về $14{,}161\%$/ngày và $14{,}522\%$/ngày nhưng bỏ qua tín hiệu mới trong 4 phiên giữa, nên Net Sharpe (5~bps) chỉ đạt $0{,}389$ và $0{,}320$.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t5.png}
+	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình dự đoán $t+5$: \cfg{Rank-NoTrade} đạt lợi nhuận ròng cao nhất trong khi \cfg{Rank-Full} giữ drawdown chỉ $-9{,}8\%$.}
+	\label{fig:exp-rank-net5-t5}
+\end{figure}
+
+\subsection{Nhóm Top10}
+
+Nhóm \cfg{Top10} dồn toàn bộ vốn vào nhóm 10\% đầu để mua và nhóm 10\% cuối để bán khống, nên có lợi suất gộp cao hơn nhóm Rank (Hình~\ref{fig:exp-top10-gross}): \cfg{Top10-Raw} đạt $25{,}502\%$/năm với mô hình $t+1$ và $22{,}170\%$/năm với mô hình $t+5$, so với $14{,}497\%$ và $13{,}951\%$ của \cfg{Rank-Raw}. Trong nhóm, \cfg{Top10-Neutral} có Sharpe gộp cao nhất, $1{,}941$ ($t+1$) và $1{,}547$ ($t+5$), và giữ Net Sharpe cao nhất bảng ở mức phí 2~bps, $1{,}154$ và $1{,}159$.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.84\linewidth]{exp_top10_gross_t1.png}\\[6pt]
+	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
+	\includegraphics[width=0.84\linewidth]{exp_top10_gross_t5.png}\\[6pt]
+	{\small\textit{(b) Mô hình dự đoán $t+5$}}
+	\caption[Lợi nhuận gộp trước phí của các chiến lược Top 10\%]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): tập trung vào hai đuôi xếp hạng tạo biên sinh lời cao hơn so với trải đều toàn universe.}
+	\label{fig:exp-top10-gross}
+\end{figure}
+
+Sau phí 5~bps, ba cấu hình Top10 không kiểm soát turnover của mô hình $t+1$ có turnover $90{,}0\%\text{--}98{,}2\%$/ngày, nên chi phí kéo Net Sharpe của chúng về quanh 0 (Hình~\ref{fig:exp-top10-net5}). \cfg{Top10-Full} cắt turnover từ $89{,}967\%$/ngày của cấu hình thô xuống $13{,}582\%$/ngày và giảm drawdown từ $58{,}497\%$ xuống $20{,}402\%$, đạt $\mathrm{SR}_5 = 0{,}702$ và CAGR ròng $6{,}411\%$; đây là cấu hình duy nhất của nhóm giữ được tăng trưởng ổn định sau phí.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t1.png}
+	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình dự đoán $t+1$: chỉ \cfg{Top10-Full} giữ tăng trưởng ổn định sau phí.}
+	\label{fig:exp-top10-net5}
+\end{figure}
+
+Trên mô hình $t+5$, vùng đệm với ngưỡng vào 10\% và thoát 20\% (\cfg{Top10-Buffer}) cắt turnover còn $26{,}163\%$/ngày mà vẫn cập nhật theo tín hiệu mỗi ngày (Hình~\ref{fig:exp-top10-net5-t5}). Cấu hình này đạt $\mathrm{SR}_5 = 0{,}719$ và CAGR ròng $11{,}859\%$, cao nhất toàn thực nghiệm; mức CAGR này vẫn thấp hơn $12{,}517\%$ của \cfg{EW-Universe}, nhưng drawdown nông hơn, $32{,}572\%$ so với $41{,}834\%$. Hai cấu hình giữ lệnh 5 phiên chỉ đạt Net Sharpe (5~bps) $0{,}346$ và $0{,}512$.
+
+\begin{figure}[htbp]\centering
+	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t5.png}
+	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình dự đoán $t+5$: \cfg{Top10-Buffer} có lợi nhuận tích lũy và Net Sharpe (5~bps) cao nhất nhóm ($0{,}719$).}
+	\label{fig:exp-top10-net5-t5}
+\end{figure}
