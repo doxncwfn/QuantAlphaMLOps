@@ -1,0 +1,16 @@
+.git
+.venv
+.DS_Store
+__pycache__
+*.pyc
+.pytest_cache
+data/
+outputs/
+runs/
+legacy/
+oracles/
+notebooks/
+scripts/
+web/frontend/node_modules
+web/frontend/dist
+web/frontend/.vite

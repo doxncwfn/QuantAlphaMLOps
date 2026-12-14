@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+COPY pyproject.toml ./
+COPY src/qam ./src/qam
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir ".[web]" \
+    && pip install --no-cache-dir --no-deps -e .
+
+COPY web/backend ./web/backend
+
+EXPOSE 8000
+
+CMD ["uvicorn", "web.backend.app:app", "--host", "0.0.0.0", "--port", "8000"]
