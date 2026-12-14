@@ -15,13 +15,13 @@ Mọi thực nghiệm dùng chung tập dữ liệu point-in-time của Chương
 	\centering
 	\caption{Thiết lập môi trường và thông số thực nghiệm trên dữ liệu thực tế.}
 	\label{tab:exp-env}
-	\small
-	\renewcommand{\arraystretch}{1.18}
+	\normalsize
+	\renewcommand{\arraystretch}{1.28}
 	\begin{tabularx}{\linewidth}{@{}l X@{}}
 		\toprule
 		\textbf{Thành phần} & \textbf{Thông số thực tế} \\\midrule
-		Phần cứng huấn luyện tín hiệu & Kaggle CUDA GPU (Mixed Precision AMP) \\
-		Xử lý và mô phỏng danh mục & CPU đa luồng trên bảng điểm out-of-sample \\
+		Phần cứng huấn luyện tín hiệu & Kaggle CUDA \ac{GPU} (Mixed Precision AMP) \\
+		Xử lý và mô phỏng danh mục & \ac{CPU} đa luồng trên bảng điểm out-of-sample \\
 		Walk-forward (14 fold) & Test 2011--2024, Validation 1 năm trước Test, Purge $2/6$, Embargo $5$ \\
 		Seed & 42 (một seed cho mỗi tầm dự báo $t+1$ và $t+5$) \\
 		Kiểm định Future-Shock trên 34 feature & \textbf{Đạt} tại ngày cắt 2022-09-12: $\max|\Delta_{\le t_0}| = 0{,}00$, $\max|\Delta_{t_0+1}| = 0{,}0449$ \\
@@ -50,15 +50,24 @@ Cả hai mô hình đều đạt Rank \ac{IC} dương ở toàn bộ 14/14 fold,
 	\centering
 	\caption{Kết quả Rank IC và tỷ lệ trúng nhóm 10\% đầu / 10\% cuối trên tập validation và test theo từng năm (2011--2024) của mô hình dự đoán $t+1$ và mô hình dự đoán $t+5$.}
 	\label{tab:exp-ic-fold}
-	\small
-	\setlength{\tabcolsep}{4pt}
-	\renewcommand{\arraystretch}{1.15}
+	\normalsize
+	\setlength{\tabcolsep}{2.5pt}
+	\renewcommand{\arraystretch}{1.34}
 	\resizebox{\linewidth}{!}{%
 	\begin{tabular}{@{}cccccccccc@{}}
 		\toprule
 		& & \multicolumn{4}{c}{\textbf{Mô hình $t+1$ (label 1 ngày)}} & \multicolumn{4}{c}{\textbf{Mô hình $t+5$ (label 5 ngày)}} \\
 		\cmidrule(lr){3-6}\cmidrule(l){7-10}
-		\textbf{Fold} & \textbf{Năm test (Val)} & \textbf{Val IC} & \textbf{Test IC} & \textbf{IC đuôi 5\%} & \textbf{Trúng 10\% đầu / cuối} & \textbf{Val IC} & \textbf{Test IC} & \textbf{IC đuôi 5\%} & \textbf{Trúng 10\% đầu / cuối} \\
+		\textbf{Fold} &
+		\shortstack{\textbf{Năm test}\\\textbf{(Val)}} &
+		\shortstack{\textbf{Val}\\\textbf{IC}} &
+		\shortstack{\textbf{Test}\\\textbf{IC}} &
+		\shortstack{\textbf{IC}\\\textbf{đuôi 5\%}} &
+		\shortstack{\textbf{Trúng 10\%}\\\textbf{đầu / cuối}} &
+		\shortstack{\textbf{Val}\\\textbf{IC}} &
+		\shortstack{\textbf{Test}\\\textbf{IC}} &
+		\shortstack{\textbf{IC}\\\textbf{đuôi 5\%}} &
+		\shortstack{\textbf{Trúng 10\%}\\\textbf{đầu / cuối}} \\
 		\midrule
 		1  & 2011 (2010) & $+0{,}0305$ & $+0{,}0372$ & $+0{,}0604$ & 12,8\% / 18,1\% & $+0{,}0393$ & $+0{,}0552$ & $+0{,}1089$ & 14,8\% / 19,2\% \\
 		2  & 2012 (2011) & $+0{,}0324$ & $+0{,}0266$ & $+0{,}0529$ & 9,9\% / 20,9\%  & $+0{,}0527$ & $+0{,}0272$ & $+0{,}0824$ & 10,4\% / 19,9\% \\
@@ -76,16 +85,16 @@ Cả hai mô hình đều đạt Rank \ac{IC} dương ở toàn bộ 14/14 fold,
 		14 & 2024 (2023) & $+0{,}0123$ & $+0{,}0415$ & $+0{,}0719$ & 10,2\% / 22,6\% & $+0{,}0079$ & $+0{,}0533$ & $+0{,}0814$ & 12,6\% / 22,0\% \\
 		\midrule
 		\multicolumn{2}{@{}l}{\textbf{Số fold dương}} & 14/14 & 14/14 & 14/14 & --- & 14/14 & 14/14 & 12/14 & --- \\
-		\multicolumn{2}{@{}l}{\textbf{Tổng hợp (1d / 5d)}} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$),\; IC đuôi 5\% $= 0{,}0515$} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$),\; IC đuôi 5\% $= 0{,}0563$} \\
-		\multicolumn{2}{@{}l}{\textbf{IC ở tầm dự báo còn lại}} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0285$ ($\mathrm{ICIR} = 3{,}014$)} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0243$ ($\mathrm{ICIR} = 2{,}759$)} \\
-		\multicolumn{2}{@{}l}{\textbf{IC sau trung hòa / tự tương quan}} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($\mathrm{ICIR}=3{,}909$),\; $\rho_1 = 0{,}7469$} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0206$ ($\mathrm{ICIR}=3{,}966$),\; $\rho_1 = 0{,}9408$} \\
-		\multicolumn{2}{@{}l}{\textbf{Tỷ lệ trúng 10\% đầu / 10\% cuối}} & \multicolumn{4}{c}{$10{,}86\%$ / $20{,}41\%$} & \multicolumn{4}{c}{$11{,}41\%$ / $20{,}31\%$} \\
+		\multicolumn{2}{@{}l}{\textbf{Tổng hợp}} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$),\; đuôi $= 0{,}0515$} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$),\; đuôi $= 0{,}0563$} \\
+		\multicolumn{2}{@{}l}{\textbf{Tầm còn lại}} & \multicolumn{4}{c}{$\mathrm{IC}_{5\text{d}} = 0{,}0285$ ($\mathrm{ICIR} = 3{,}014$)} & \multicolumn{4}{c}{$\mathrm{IC}_{1\text{d}} = 0{,}0243$ ($\mathrm{ICIR} = 2{,}759$)} \\
+		\multicolumn{2}{@{}l}{\textbf{Trung hòa / $\rho_1$}} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($\mathrm{ICIR}=3{,}909$),\; $\rho_1 = 0{,}7469$} & \multicolumn{4}{c}{$\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0206$ ($\mathrm{ICIR}=3{,}966$),\; $\rho_1 = 0{,}9408$} \\
+		\multicolumn{2}{@{}l}{\textbf{Trúng 10\%}} & \multicolumn{4}{c}{$10{,}86\%$ đầu / $20{,}41\%$ cuối} & \multicolumn{4}{c}{$11{,}41\%$ đầu / $20{,}31\%$ cuối} \\
 		\bottomrule
 	\end{tabular}}
 \end{table}
 
 \begin{figure}[htbp]\centering
-	\includegraphics[width=0.92\linewidth]{exp_ic_fold.pdf}
+	\includegraphics[width=\linewidth]{exp_ic_fold.pdf}
 	\caption[Out-of-sample Rank IC theo 14 fold năm]{So sánh Rank IC out-of-sample theo từng năm (2011--2024) của mô hình $t+1$ (trung bình $0{,}0281$) và mô hình $t+5$ (trung bình $0{,}0300$). Cả hai tầm dự báo đều đạt IC dương ở toàn bộ 14/14 fold.}
 	\label{fig:exp-ic-fold}
 \end{figure}
@@ -99,7 +108,7 @@ Kỹ năng của mô hình không đối xứng giữa hai đuôi. Thước đo 
 Market Gate của cả hai mô hình đổi trọng số theo trạng thái thị trường, với mức nhấn mạnh giữa các nhóm feature phù hợp với tầm dự báo. Trên mô hình $t+1$ (Hình~\ref{fig:exp-gate}), nhóm momentum chậm và chất lượng đạt trọng số trung bình $1{,}026$, còn nhóm giá và momentum ngắn hạn đạt $1{,}009$. Khi cú sốc COVID-19 xảy ra đầu năm 2020, cổng kéo nhóm momentum chậm và chất lượng xuống gần $0{,}75$ và nhóm giá và momentum ngắn hạn xuống $0{,}88$; cùng lúc, cổng đẩy nhóm giá và khối lượng (trung bình $0{,}984$) lên đỉnh $1{,}19$ và nhóm rủi ro, đuôi phân phối và vi cấu trúc (trung bình $0{,}994$) lên $1{,}15$.
 
 \begin{figure}[htbp]\centering
-	\includegraphics[width=0.95\linewidth]{exp_gate_raw_t1.png}
+	\includegraphics[width=\linewidth]{exp_gate_raw_t1.png}
 	\caption[Biến động trọng số Market Gate của mô hình t+1]{Trung bình trượt 60 ngày của trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+1$ (2011--2024). Trong các cú sốc, cổng giảm trọng số nhóm momentum chậm và tăng trọng số nhóm giá và khối lượng cùng nhóm rủi ro đuôi.}
 	\label{fig:exp-gate}
 \end{figure}
@@ -107,7 +116,7 @@ Market Gate của cả hai mô hình đổi trọng số theo trạng thái th�
 Trên mô hình $t+5$ (Hình~\ref{fig:exp-gate-t5}), cổng ưu tiên nhóm xu hướng chậm rõ hơn, đúng với tầm nắm giữ 5 ngày. Nhóm momentum chậm và chất lượng có trọng số trung bình $1{,}034$ và thường đạt $1{,}05\text{--}1{,}10$ trong các năm bình ổn 2011--2019 và 2024, trong khi nhóm giá và momentum ngắn hạn (trung bình $1{,}006$) và nhóm rủi ro, đuôi phân phối và vi cấu trúc (trung bình $1{,}000$) giữ quanh $1{,}00$. Trong khủng hoảng 2020 và giai đoạn thắt chặt 2022, cổng hạ nhóm momentum chậm và chất lượng xuống $0{,}78$ (2020) và $0{,}88$ (2022), đồng thời nâng nhóm giá và khối lượng (trung bình $0{,}983$), nhóm biến động (trung bình $0{,}986$) và nhóm rủi ro, đuôi phân phối và vi cấu trúc lên vùng $1{,}03\text{--}1{,}10$.
 
 \begin{figure}[htbp]\centering
-	\includegraphics[width=0.95\linewidth]{exp_gate_raw_t5.png}
+	\includegraphics[width=\linewidth]{exp_gate_raw_t5.png}
 	\caption[Biến động trọng số Market Gate của mô hình t+5]{Trung bình trượt 60 ngày của trọng số Market Gate $\alpha_t$ theo 5 nhóm feature của mô hình dự đoán $t+5$ (2011--2024). Trong điều kiện bình thường, cổng ưu tiên nhóm momentum chậm và chất lượng; khi thị trường biến động mạnh (2020, 2022), cổng chuyển trọng số sang nhóm giá và khối lượng, nhóm biến động và nhóm rủi ro đuôi.}
 	\label{fig:exp-gate-t5}
 \end{figure}
@@ -121,9 +130,9 @@ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} bá
 	\centering
 	\caption{Kết quả 14 chiến lược danh mục (Rank và Top 10\%) trên mô hình dự đoán $t+1$ (2011--2024, cố định book size).}
 	\label{tab:exp-portfolio-summary}
-	\small
-	\setlength{\tabcolsep}{3.2pt}
-	\renewcommand{\arraystretch}{1.24}
+	\normalsize
+	\setlength{\tabcolsep}{2.4pt}
+	\renewcommand{\arraystretch}{1.36}
 	\resizebox{\linewidth}{!}{%
 	\begin{tabular}{@{}l ccccccccc@{}}
 		\toprule
@@ -162,9 +171,9 @@ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} bá
 	\centering
 	\caption{Kết quả 14 chiến lược danh mục (Rank và Top 10\%) trên mô hình dự đoán $t+5$ (2011--2024, cố định book size).}
 	\label{tab:exp-portfolio-t5}
-	\small
-	\setlength{\tabcolsep}{3.2pt}
-	\renewcommand{\arraystretch}{1.24}
+	\normalsize
+	\setlength{\tabcolsep}{2.4pt}
+	\renewcommand{\arraystretch}{1.36}
 	\resizebox{\linewidth}{!}{%
 	\begin{tabular}{@{}l ccccccccc@{}}
 		\toprule
@@ -207,9 +216,9 @@ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} bá
 	\centering
 	\caption{Chiều thay đổi so với cấu hình thô khi thêm từng khối, cho nhóm Rank / nhóm Top10 ($\uparrow$ tăng, $\downarrow$ giảm, $\approx$ thay đổi dưới 2\% so với giá trị của cấu hình thô). Đọc từ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}.}
 	\label{tab:exp-blocks}
-	\small
-	\setlength{\tabcolsep}{4pt}
-	\renewcommand{\arraystretch}{1.2}
+	\normalsize
+	\setlength{\tabcolsep}{3.5pt}
+	\renewcommand{\arraystretch}{1.35}
 	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccccc@{}}
 		\toprule
 		& \multicolumn{3}{c}{\textbf{Mô hình $t+1$}} & \multicolumn{3}{c}{\textbf{Mô hình $t+5$}} \\
@@ -252,13 +261,13 @@ Hai trường hợp cho cùng một kết luận: mức kiểm soát turnover c�
 Giữa hai cách kiểm soát turnover, cấu hình đầy đủ tốt hơn các cấu hình giữ lệnh 5 phiên, nhưng cơ chế đệm đơn lẻ thì không luôn tốt hơn. Ở mức phí 5~bps, \cfg{Rank-Full} và \cfg{Top10-Full} có Net Sharpe cao hơn và drawdown nông hơn cả hai cấu hình giữ lệnh 5 phiên tương ứng (\cfg{-Hold5} và \cfg{-Neutral-Hold5}), trên cả hai mô hình (Hình~\ref{fig:exp-pnl-h2h} và Hình~\ref{fig:exp-pnl-h2h-t5}). Giữ lệnh 5 phiên cũng hạ turnover về vùng $14\%\text{--}28\%$/ngày, nhưng bỏ qua tín hiệu mới trong 4 phiên giữa hai lần tái cân bằng, còn cơ chế đệm vẫn phản ứng với tín hiệu mới mỗi ngày và chỉ bỏ qua những thay đổi nhỏ. Tuy vậy, khi đứng riêng, cơ chế đệm không luôn hơn giữ lệnh 5 phiên: với nhóm Rank của mô hình $t+1$, \cfg{Rank-NoTrade} chỉ đạt $\mathrm{SR}_5 = 0{,}102$ với drawdown $38{,}0\%$, so với $0{,}253$ và $26{,}3\%$ của \cfg{Rank-Hold5}.
 
 \begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_h2h_t1.png}
+	\includegraphics[width=\linewidth]{exp_h2h_t1.png}
 	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+1]{Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên và nhóm cấu hình đầy đủ (EMA kết hợp cơ chế đệm) của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+1$.}
 	\label{fig:exp-pnl-h2h}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_h2h_t5.png}
+	\includegraphics[width=\linewidth]{exp_h2h_t5.png}
 	\caption[Đối chiếu trực diện tại phí 5 bps trên mô hình t+5]{Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên và nhóm cấu hình đầy đủ (EMA kết hợp cơ chế đệm) của chiến lược Rank và Top 10\% tại phí 5~bps/chiều trên mô hình dự đoán $t+5$.}
 	\label{fig:exp-pnl-h2h-t5}
 \end{figure}

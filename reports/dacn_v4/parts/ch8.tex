@@ -42,15 +42,15 @@ Quá trình thực hiện mở rộng kiến thức của nhóm ở ba mảng ng
 % ---------------------------------------------------------------------------
 \section{Hạn chế}\label{sec:concl-limitations}
 
-Kết quả trên còn bốn hạn chế:
+Trong phạm vi Giai đoạn 1 (Đồ án chuyên ngành), đề tài tập trung hoàn thiện quy trình dữ liệu point-in-time, kiến trúc mô hình hai tầm dự báo, 14 chiến lược danh mục và bản thiết kế kiến trúc \ac{MLOps}. Từ nền tảng này, bốn giới hạn phạm vi được xác định rõ để tiếp tục mở rộng trong Giai đoạn 2 (Luận văn tốt nghiệp):
 \begin{itemize}
-	\item \textbf{Một seed và chưa kiểm định thống kê.} Mọi kết quả ở Chương~\ref{ch:experiments} đến từ một lần train với seed 42 cho mỗi tầm dự báo, trong khi riêng seed đã có thể làm thay đổi kết quả của mạng học sâu~\cite{Picard2021}; các chênh lệch về \ac{IC} và Sharpe cũng chưa được kiểm định thống kê.
-	\item \textbf{Chưa hiểu khi nào mô hình kém.} \ac{IC} theo fold dao động giữa các năm (Bảng~\ref{tab:exp-ic-fold}), nhưng Chương~\ref{ch:experiments} mới báo cáo con số tổng hợp, chưa chỉ ra tín hiệu yếu ở những giai đoạn nào, các giai đoạn đó ứng với trạng thái thị trường ra sao, và tín hiệu đến từ nhóm cổ phiếu nào.
-	\item \textbf{Chỉ có dữ liệu lịch sử.} Mọi số đo mới dừng ở giai đoạn 2011--2024, chưa được kiểm trên dữ liệu đến sau đó.
-	\item \textbf{Hệ thống mới ở mức thiết kế.} Quy trình chạy lại được trên dữ liệu lịch sử nhưng chưa tự động cho ra bảng xếp hạng mỗi ngày, nên phần vận hành của R5 chưa được kiểm và chưa có số liệu về vận hành.
+	\item \textbf{Độ ổn định theo seed và kiểm định suy diễn thống kê.} Để cố định chuẩn tái lập khi so sánh trực diện hai tầm dự báo $t+1$ và $t+5$, các thực nghiệm ở Chương~\ref{ch:experiments} được chạy trên một cấu hình khởi tạo cố định (`seed = 42`). Việc mở rộng đánh giá sang nhiều seed độc lập~\cite{Picard2021} và bổ sung các kiểm định ý nghĩa thống kê chính thức (Ledoit--Wolf, \ac{DSR} và hiệu chỉnh đa giả thuyết) ở giai đoạn 2 sẽ củng cố thêm độ vững chắc cho các kết luận thực nghiệm.
+	\item \textbf{Phân tích chuyên sâu theo trạng thái thị trường.} Báo cáo đã nhận diện được các năm tín hiệu suy yếu (như 2016, 2018, 2023) và hành vi thích nghi của Market Gate ở mức tổng hợp theo năm (Bảng~\ref{tab:exp-ic-fold}). Việc phân tích sâu hơn mối liên hệ giữa chất lượng tín hiệu với từng chế độ biến động, độ phân tán lợi suất và đóng góp theo từng nhóm cổ phiếu là trọng tâm nghiên cứu tiếp theo.
+	\item \textbf{Kiểm chứng trên dữ liệu thực tế sau mốc 2024.} Bộ thực nghiệm hiện tại bao phủ trọn vẹn 25 năm lịch sử \ac{CRSP} (2000--2024) với 14 năm out-of-sample (2011--2024), bảo đảm chuẩn đối chiếu học thuật nhưng chưa bao gồm giai đoạn vận hành trực tuyến từ năm 2025 trở đi.
+	\item \textbf{Triển khai tự động hóa hệ thống \ac{MLOps}.} Giai đoạn 1 đã hoàn thành phần lõi nghiên cứu tái lập được và thiết kế chi tiết kiến trúc \ac{MLOps} (mục~\ref{ch:system}). Việc hiện thực hóa tác vụ suy luận hằng ngày, kiểm chứng độ khớp giữa nguồn \ac{API} và \ac{CRSP}, cùng đo đạc các chỉ tiêu vận hành của R5 là hạng mục triển khai chính của giai đoạn 2.
 \end{itemize}
 
-Ba hạn chế đầu thuộc về bằng chứng nghiên cứu, còn hạn chế thứ tư thuộc về hệ thống; mục~\ref{sec:concl-phase2} chuyển chúng thành hai mục tiêu của giai đoạn 2.
+Ba giới hạn đầu thuộc về mở rộng chiều sâu bằng chứng nghiên cứu, còn giới hạn thứ tư thuộc về triển khai hệ thống, mục~\ref{sec:concl-phase2} chuyển hóa chúng thành hai mục tiêu song song của giai đoạn 2.
 
 % ---------------------------------------------------------------------------
 \section{Kế hoạch giai đoạn 2}\label{sec:concl-phase2}

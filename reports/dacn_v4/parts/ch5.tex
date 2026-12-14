@@ -7,7 +7,7 @@
 Chương này trình bày quy trình hai bước giải quyết bài toán xếp hạng cổ phiếu và xây dựng danh mục chịu phí từ dữ liệu point-in-time của Chương~\ref{ch:data}. Chương cũng đề xuất kiến trúc hệ thống vận hành đầu--cuối. Phần mô hình nhằm đánh giá cùng một kiến trúc xếp hạng trên hai tầm dự báo khác nhau: ngắn hạn 1 ngày ($t+1$) và trung hạn 5 ngày ($t+5$). Từ đó, chương phân tích khác biệt giữa hai tầm dự báo về độ bền tín hiệu, mức turnover và hiệu quả danh mục ròng sau chi phí giao dịch. Nội dung đi theo năm phần nối tiếp. Mục~\ref{sec:method-overview} trình bày tổng quan luồng xử lý hai tầng, và Mục~\ref{sec:method-architecture} mô tả kiến trúc mạng Gated LSTM--Transformer. Mục~\ref{sec:method-training} trình bày hàm loss khả vi và quy trình huấn luyện walk-forward 14 fold. Mục~\ref{sec:method-portfolio} trình bày các khối kiểm soát rủi ro, 14 chiến lược danh mục dùng Rank và Top 10\% cùng bộ mô phỏng cố định quy mô vốn. Cuối cùng, Mục~\ref{ch:system} đề xuất kiến trúc hệ thống \ac{MLOps} end-to-end cùng lựa chọn tech stack.
 
 % =====================================================================
-\section{Tổng quan phương pháp hai tầng}\label{sec:method-overview}
+\section{Tổng quan phương pháp}\label{sec:method-overview}
 
 Hệ thống tách bạch tầng dự báo thứ hạng lợi suất với tầng phân bổ danh mục kiểm soát rủi ro và turnover. Nhờ tách hai tầng, khác biệt giữa hai tầm dự báo $t+1$ và $t+5$ chỉ nằm ở mô hình dự báo, còn tầng danh mục áp cùng các quy tắc cho cả hai. Tầng danh mục sau đó khảo sát cách các chiến lược phân bổ vốn chuyển hóa tín hiệu thành lợi nhuận ròng. Toàn bộ quy trình nghiên cứu hai tầng ở các mục~\ref{sec:method-overview}--\ref{sec:method-portfolio} cũng là phần lõi logic được thiết kế để đóng gói và vận hành tự động trên dữ liệu sau năm 2024, qua kiến trúc \ac{MLOps} năm thành phần (A--E) đề xuất tại Mục~\ref{ch:system}.
 
@@ -27,7 +27,7 @@ Hệ thống tách bạch tầng dự báo thứ hạng lợi suất với tần
 \end{table}
 
 % =====================================================================
-\section{Kiến trúc mô hình xếp hạng Gated LSTM--Transformer}\label{sec:method-architecture}
+\section[Kiến trúc mô hình xếp hạng Gated LSTM--Transformer]{Kiến trúc mô hình xếp hạng\\Gated LSTM--Transformer}\label{sec:method-architecture}
 
 Mô hình Gated LSTM--Transformer kế thừa ý tưởng của MASTER~\cite{Li2024MASTER}: điều phối feature theo trạng thái thị trường. Trên nền đó, mô hình kết hợp hai cách trích xuất thông tin. Cách thứ nhất đọc chuỗi thời gian của từng cổ phiếu, còn cách thứ hai dùng self-attention giữa các cổ phiếu trong cùng một cross-section. Kiến trúc gồm năm khối nối tiếp (Hình~\ref{fig:method-arch}), với siêu tham số chi tiết ở Bảng~\ref{tab:method-hparams}.
 
