@@ -137,26 +137,26 @@ Bảng~\ref{tab:intro-challenges} tóm tắt hướng giải quyết và mục x
 		\renewcommand{\arraystretch}{1.25}
 		\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
 			\toprule
-			\textbf{Thách thức}                                                                                                                                                              & \textbf{Hướng giải quyết} & \textbf{Mục xử lý} \\
+			\textbf{Thách thức}                                                                                                                                                                               & \textbf{Hướng giải quyết} & \textbf{Mục xử lý} \\
 			\midrule
-			Survivorship bias và look-ahead                                                                                                                                          &
-			Universe point-in-time dựng từ các danh sách thành viên Russell~1000 hằng năm; lợi suất hủy niêm yết; lợi suất thị trường tính theo thành viên tại từng ngày &
-			\ref{sec:data-timeline}, \ref{sec:data-universe}, \ref{sec:data-features}                                                                                                                                                         \\
-			Tỷ số tín hiệu trên nhiễu thấp, trạng thái thị trường thay đổi                                                                                                                       &
-			Cổng theo trạng thái thị trường (Market Gate); walk-forward 14 fold; lấy trung bình trọng số (SWA) ba checkpoint tốt nhất theo điểm validation \ac{IC}~$+\;0{,}5\cdot$~\ac{IC} đuôi                                       &
-			\ref{sec:method-architecture}, \ref{sec:method-training}                                                                                                                                                                          \\
-			Toán tử xếp hạng không khả vi                                                                                                                                                    &
-			Hàm loss Spearman dựa trên soft ranking với nhiệt độ $\tau$                                                                                                          &
-			\ref{sec:method-training}                                                                                                                                                                                                         \\
-			Vị trí của mã đổi giữa các lần làm mới universe                                                                                                                            &
-			Kiến trúc permutation-equivariant: không positional encoding, không embedding định danh mã                                                                     &
-			\ref{sec:method-architecture}                                                                                                                                                                                                     \\
-			Chi phí giao dịch làm suy giảm alpha                                                                                                                                       &
-			Trung hòa ngành--beta--biến động, gán trọng số nghịch đảo độ biến động, cơ chế đệm kiểm soát turnover (vùng không giao dịch ở nhóm Rank, vùng đệm ở nhóm Top10), giữ lệnh định kỳ và làm mượt EMA                                                                                             &
-			\ref{sec:method-portfolio}                                                                                                                                                                                                        \\
-			Overfitting và lệch công thức vận hành                                                                                                                            &
-			Walk-forward cố định hyperparameter qua 14 fold, dùng ngưỡng cố định và kiến trúc MLOps dùng lại mã nghiên cứu để tính feature và score                                                                         &
-			\ref{ch:system}, \ref{sec:exp-setup}                                                                                                                                                                                    \\
+			Survivorship bias và look-ahead                                                                                                                                                                   &
+			Universe point-in-time dựng từ các danh sách thành viên Russell~1000 hằng năm; lợi suất hủy niêm yết; lợi suất thị trường tính theo thành viên tại từng ngày                                      &
+			\ref{sec:data-timeline}, \ref{sec:data-universe}, \ref{sec:data-features}                                                                                                                                                                          \\
+			Tỷ số tín hiệu trên nhiễu thấp, trạng thái thị trường thay đổi                                                                                                                                    &
+			Cổng theo trạng thái thị trường (Market Gate); walk-forward 14 fold; lấy trung bình trọng số (SWA) ba checkpoint tốt nhất theo điểm validation \ac{IC}~$+\;0{,}5\cdot$~\ac{IC} đuôi               &
+			\ref{sec:method-architecture}, \ref{sec:method-training}                                                                                                                                                                                           \\
+			Toán tử xếp hạng không khả vi                                                                                                                                                                     &
+			Hàm loss Spearman dựa trên soft ranking với nhiệt độ $\tau$                                                                                                                                       &
+			\ref{sec:method-training}                                                                                                                                                                                                                          \\
+			Vị trí của mã đổi giữa các lần làm mới universe                                                                                                                                                   &
+			Kiến trúc permutation-equivariant: không positional encoding, không embedding định danh mã                                                                                                        &
+			\ref{sec:method-architecture}                                                                                                                                                                                                                      \\
+			Chi phí giao dịch làm suy giảm alpha                                                                                                                                                              &
+			Trung hòa ngành--beta--biến động, gán trọng số nghịch đảo độ biến động, cơ chế đệm kiểm soát turnover (vùng không giao dịch ở nhóm Rank, vùng đệm ở nhóm Top10), giữ lệnh định kỳ và làm mượt EMA &
+			\ref{sec:method-portfolio}                                                                                                                                                                                                                         \\
+			Overfitting và lệch công thức vận hành                                                                                                                                                            &
+			Walk-forward cố định hyperparameter qua 14 fold, dùng ngưỡng cố định và kiến trúc MLOps dùng lại mã nghiên cứu để tính feature và score                                                           &
+			\ref{ch:system}, \ref{sec:exp-setup}                                                                                                                                                                                                               \\
 			\bottomrule
 		\end{tabularx}
 	}
