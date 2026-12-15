@@ -75,7 +75,7 @@ Hai khối cuối tạo điểm xếp hạng và đưa điểm về một thang 
 \end{equation}
 Phép chuẩn hóa này đưa điểm dự báo của 14 fold về cùng một thang đo thống nhất trước khi chuyển sang bước xây dựng danh mục.
 
-Kiến trúc trên không phụ thuộc vào thứ tự sắp xếp các mã. Market Gate nhân chung $\alpha_t$ lên mọi mã, còn bộ mã hóa thời gian và MLP đầu ra áp dụng đồng nhất trên từng slot. Transformer không dùng positional encoding, và z-score đối xứng theo hoán vị. Do đó, toàn bộ kiến trúc thỏa tính permutation-equivariant $f(\mathbf{\Pi}X_t, \mathbf{\Pi}m_t, q_t) = \mathbf{\Pi} f(X_t, m_t, q_t)$ (Mệnh đề~\ref{prop:bg-equivariance}). Hệ quả là thứ tự các mã thay đổi giữa các kỳ làm mới universe không làm thay đổi điểm xếp hạng.
+Kiến trúc trên không phụ thuộc vào thứ tự sắp xếp các mã. Market Gate nhân chung $\alpha_t$ lên mọi mã, còn bộ mã hóa thời gian và MLP đầu ra áp dụng đồng nhất trên từng slot. Transformer không dùng positional encoding, và z-score đối xứng theo hoán vị. Do đó, toàn bộ kiến trúc thỏa tính đồng biến hoán vị $f(\mathbf{\Pi}X_t, \mathbf{\Pi}m_t, q_t) = \mathbf{\Pi} f(X_t, m_t, q_t)$ (Mệnh đề~\ref{prop:bg-equivariance}). Hệ quả là thứ tự các mã thay đổi giữa các kỳ làm mới universe không làm thay đổi điểm xếp hạng.
 
 \begin{table}[H]\centering\small
 	\caption{Siêu tham số chi tiết của kiến trúc Gated LSTM--Transformer và quy trình huấn luyện.}

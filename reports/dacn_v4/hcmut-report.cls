@@ -60,6 +60,8 @@
 
 % --- Code listings ---
 \RequirePackage{listings}
+\RequirePackage[newfloat,cache=false]{minted}
+\setminted{breaklines=true}
 
 % --- Headers, page references, links and bibliography ---
 \RequirePackage{fancyhdr,lastpage}

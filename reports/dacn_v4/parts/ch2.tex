@@ -133,7 +133,7 @@ trong đó $a_\ell \ge 0$ và $\sum_\ell a_\ell = 1$, nên $p$ là một tổ h�
 \glossentry{attention pooling}{}
 
 % ---------------------------------------------------------------------
-\subsection{Self-attention và tính permutation-equivariant}\label{sec:bg-self-attention}
+\subsection{Self-attention và tính đồng biến hoán vị}\label{sec:bg-self-attention}
 
 Khối cho dạng tập hợp cần cho biểu diễn của mỗi phần tử phụ thuộc vào các phần tử khác. Self-attention~\cite{Vaswani2017} biểu diễn lại mỗi phần tử thành trung bình có trọng số của mọi phần tử, với trọng số theo mức tương đồng giữa chúng. Trọng số này được tính từ chính dữ liệu, nên cơ chế không cần dữ liệu quan hệ cho trước như ngành hay đồ thị liên kết giữa các mã. Trong dự báo lợi suất, chú ý giữa các cổ phiếu được dùng để nắm bắt tương quan thay đổi theo thời gian giữa các mã~\cite{Li2024MASTER}. Khi mỗi token (input) là embedding của một mã, self-attention đặt từng mã vào bối cảnh của cả cross-section (Hình~\ref{fig:bg-attention}, trái). Về hình thức, với ma trận token $\mathbf{E}\in\mathbb{R}^{K\times d}$, các phép chiếu query, key và value là $\mathbf{Q} = \mathbf{E}W_Q$, $\mathbf{K} = \mathbf{E}W_K$, $\mathbf{V} = \mathbf{E}W_V$. Scaled dot-product attention tính:
 \begin{equation}
@@ -160,7 +160,7 @@ Một phép chú ý gán cho mỗi mã đúng một bộ trọng số trên các
 	\label{fig:bg-mha}
 \end{figure}
 
-Một tính chất của self-attention có vai trò trực tiếp với dữ liệu dạng tập hợp là kết quả không phụ thuộc vào thứ tự các phần tử. Thứ tự liệt kê các mã khi đưa vào mô hình là tùy ý, nên cùng một tập mã có thể xuất hiện theo nhiều thứ tự khác nhau. Nếu điểm phụ thuộc vào vị trí, cùng một mã với cùng dữ liệu sẽ nhận hai điểm khác nhau chỉ vì đổi vị trí. Tính permutation-equivariant loại trừ trường hợp này: hoán vị thứ tự input làm output hoán vị tương ứng, còn biểu diễn của từng phần tử giữ nguyên. Về hình thức, phép tính~\eqref{eq:bg-attention} thỏa mãn mệnh đề sau.
+Một tính chất của self-attention có vai trò trực tiếp với dữ liệu dạng tập hợp là kết quả không phụ thuộc vào thứ tự các phần tử. Thứ tự liệt kê các mã khi đưa vào mô hình là tùy ý, nên cùng một tập mã có thể xuất hiện theo nhiều thứ tự khác nhau. Nếu điểm phụ thuộc vào vị trí, cùng một mã với cùng dữ liệu sẽ nhận hai điểm khác nhau chỉ vì đổi vị trí. Tính đồng biến hoán vị loại trừ trường hợp này: hoán vị thứ tự input làm output hoán vị tương ứng, còn biểu diễn của từng phần tử giữ nguyên. Về hình thức, phép tính~\eqref{eq:bg-attention} thỏa mãn mệnh đề sau.
 
 \begin{proposition}\label{prop:bg-equivariance}
 	Với mọi ma trận hoán vị $\mathbf{\Pi}\in\{0,1\}^{K\times K}$, phép tính \eqref{eq:bg-attention} thỏa mãn
@@ -172,11 +172,11 @@ Một tính chất của self-attention có vai trò trực tiếp với dữ li
 	Thay $\mathbf{E}$ bởi $\mathbf{\Pi}\mathbf{E}$ thì $\mathbf{Q},\mathbf{K},\mathbf{V}$ trở thành $\mathbf{\Pi}\mathbf{Q},\mathbf{\Pi}\mathbf{K},\mathbf{\Pi}\mathbf{V}$, và mask của $\mathbf{\Pi}m$ là $\mathbf{\Pi}\mathbf{M}\mathbf{\Pi}^{\top}$ (mọi hàng của $\mathbf{M}$ giống nhau nên phép hoán vị hàng không đổi giá trị). Ma trận điểm trở thành $\mathbf{\Pi}\mathbf{Q}\mathbf{K}^{\top}\mathbf{\Pi}^{\top}/\sqrt{d_k} + \mathbf{\Pi}\mathbf{M}\mathbf{\Pi}^{\top} = \mathbf{\Pi}A\mathbf{\Pi}^{\top}$ với $A$ là ma trận điểm ban đầu. Phép $\softmax$ theo hàng giao hoán với việc hoán vị đồng thời hàng và cột: $\softmax(\mathbf{\Pi}A\mathbf{\Pi}^{\top}) = \mathbf{\Pi}\softmax(A)\mathbf{\Pi}^{\top}$. Do $\mathbf{\Pi}^{\top}\mathbf{\Pi} = \mathbf{I}$, thu được $\mathbf{\Pi}\softmax(A)\mathbf{\Pi}^{\top}\mathbf{\Pi}\mathbf{V} = \mathbf{\Pi}\,\mathrm{Attn}(\mathbf{E};m)$.
 \end{proof}
 
-Kết quả này mở rộng cho một mạng ghép từ nhiều khối. Các phép tính áp dụng riêng trên từng token với cùng trọng số, như mạng feed-forward, layer normalization, \ac{LSTM} chạy trên chuỗi của từng mã và phép chiếu output, đều giao hoán với $\mathbf{\Pi}$. Mạng ghép từ các phép tính này với self-attention vì thế giữ tính permutation-equivariant theo chiều phần tử. Tính chất này mất đi khi cộng positional encoding $\mathbf{E}_{\text{pos}}$, tức vector mã hóa vị trí, vào token, vì nhìn chung $\mathbf{\Pi}\mathbf{E} + \mathbf{E}_{\text{pos}} \ne \mathbf{\Pi}(\mathbf{E} + \mathbf{E}_{\text{pos}})$. Một mạng cho dữ liệu tập hợp không dùng positional encoding thì đổi thứ tự input chỉ đổi thứ tự của output (Hình~\ref{fig:bg-attention}, phải).
+Kết quả này mở rộng cho một mạng ghép từ nhiều khối. Các phép tính áp dụng riêng trên từng token với cùng trọng số, như mạng feed-forward, layer normalization, \ac{LSTM} chạy trên chuỗi của từng mã và phép chiếu output, đều giao hoán với $\mathbf{\Pi}$. Mạng ghép từ các phép tính này với self-attention vì thế giữ tính đồng biến hoán vị theo chiều phần tử. Tính chất này mất đi khi cộng positional encoding $\mathbf{E}_{\text{pos}}$, tức vector mã hóa vị trí, vào token, vì nhìn chung $\mathbf{\Pi}\mathbf{E} + \mathbf{E}_{\text{pos}} \ne \mathbf{\Pi}(\mathbf{E} + \mathbf{E}_{\text{pos}})$. Một mạng cho dữ liệu tập hợp không dùng positional encoding thì đổi thứ tự input chỉ đổi thứ tự của output (Hình~\ref{fig:bg-attention}, phải).
 
 \begin{figure}[H]\centering
 	\input{images/tikz/bg_attention}
-	\caption[Self-attention theo cross-section và tính permutation-equivariant]{Trái: self-attention theo cross-section. Phải: tính permutation-equivariant khi không dùng positional encoding}
+	\caption[Self-attention theo cross-section và tính đồng biến hoán vị]{Trái: self-attention theo cross-section. Phải: tính đồng biến hoán vị khi không dùng positional encoding}
 	\label{fig:bg-attention}
 \end{figure}
 
@@ -195,7 +195,7 @@ trong đó $W_g, b_g$ là tham số học được. Phép nhân $\odot$ lan truy
 Lựa chọn hàm $\phi$ quyết định cách cổng phân bổ trọng số giữa các feature. Với $\phi$ là hàm sigmoid, mỗi hệ số nằm trong khoảng $(0, 1)$ và được điều chỉnh độc lập, giống các cổng của \ac{LSTM}. Với $\phi(x) = F\cdot\softmax(x/\tau_g)$, dạng dùng trong market-guided gating của MASTER~\cite{Li2024MASTER}, tổng các hệ số luôn bằng $F$. Cổng khi đó chỉ phân bổ lại trọng số giữa các feature, và trạng thái trung tính ứng với $\psi_{t,f} = 1$ với mọi $f$. Temperature $\tau_g$ điều chỉnh độ tập trung: $\tau_g$ lớn kéo $\psi_t$ về vector toàn 1, còn $\tau_g$ nhỏ cho phép dồn trọng số vào ít feature.
 \glossentry{market-guided gating}{}\glossentry{temperature}{nhiệt độ}
 
-Với mọi lựa chọn của $\phi$, vector $\psi_t$ dùng chung cho mọi mã nên giao hoán với mọi hoán vị theo chiều cổ phiếu, và cổng giữ nguyên tính permutation-equivariant của Mệnh đề~\ref{prop:bg-equivariance}. Ngược lại, $q_t$ có thứ tự cố định theo từng chỉ báo, nên mỗi thành phần của $q_t$ giữ một ý nghĩa xác định. Cũng vì dùng chung, cổng chỉ thay đổi tầm quan trọng của feature theo ngày, không theo từng mã. Mục~\ref{sec:method-architecture} ghép cổng feature, \ac{LSTM} với attention pooling và các lớp mã hóa Transformer thành mô hình xếp hạng.
+Với mọi lựa chọn của $\phi$, vector $\psi_t$ dùng chung cho mọi mã nên giao hoán với mọi hoán vị theo chiều cổ phiếu, và cổng giữ nguyên tính đồng biến hoán vị của Mệnh đề~\ref{prop:bg-equivariance}. Ngược lại, $q_t$ có thứ tự cố định theo từng chỉ báo, nên mỗi thành phần của $q_t$ giữ một ý nghĩa xác định. Cũng vì dùng chung, cổng chỉ thay đổi tầm quan trọng của feature theo ngày, không theo từng mã. Mục~\ref{sec:method-architecture} ghép cổng feature, \ac{LSTM} với attention pooling và các lớp mã hóa Transformer thành mô hình xếp hạng.
 
 % =====================================================================
 \section{Học xếp hạng}\label{sec:bg-learning-to-rank}\label{sec:bg-ltr}

@@ -1,0 +1,70 @@
+\begin{tikzpicture}[font=\small]
+	\begin{axis}[
+			ybar=4pt,
+			bar width=14pt,
+			width=13.2cm,
+			height=6.8cm,
+			ymin=0,
+			ymax=58,
+			ylabel={Tỷ lệ (\%)},
+			symbolic x coords={Mã A, Mã B, Mã C, Mã D},
+			xticklabels={
+					{Mã A\\[-2pt]{\scriptsize ($\sigma = 1\%$)}},
+					{Mã B\\[-2pt]{\scriptsize ($\sigma = 2\%$)}},
+					{Mã C\\[-2pt]{\scriptsize ($\sigma = 3\%$)}},
+					{Mã D\\[-2pt]{\scriptsize ($\sigma = 4\%$)}}
+				},
+			xtick=data,
+			xticklabel style={align=center},
+			enlarge x limits=0.18,
+			ymajorgrids=true,
+			grid style={dashed, black!22},
+			axis lines*=left,
+			nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}\%},
+			every node near coord/.append style={font=\scriptsize, yshift=1pt},
+			legend style={
+					at={(0.5, 1.04)},
+					anchor=south,
+					legend columns=3,
+					draw=none,
+					/tikz/every even column/.style={column sep=0.35cm}
+				}
+		]
+		% Chuỗi 1: Tỷ trọng đều 1/N
+		\addplot[
+			fill=black!12,
+			draw=black
+		] coordinates {
+				(Mã A, 25.0)
+				(Mã B, 25.0)
+				(Mã C, 25.0)
+				(Mã D, 25.0)
+			};
+		\addlegendentry{Tỷ trọng đều ($1/N$)}
+
+		% Chuỗi 2: Nghịch đảo biến động 1/sigma_i
+		\addplot[
+			fill=black!65,
+			draw=black
+		] coordinates {
+				(Mã A, 48.0)
+				(Mã B, 24.0)
+				(Mã C, 16.0)
+				(Mã D, 12.0)
+			};
+		\addlegendentry{Nghịch đảo biến động ($1/\sigma_i$)}
+
+		% Chuỗi 3: Đóng góp rủi ro dưới 1/N (w_i * sigma_i chuẩn hóa)
+		\addplot[
+			fill=white,
+			draw=black,
+			postaction={pattern=north east lines, pattern color=black!75}
+		] coordinates {
+				(Mã A, 10.0)
+				(Mã B, 20.0)
+				(Mã C, 30.0)
+				(Mã D, 40.0)
+			};
+		\addlegendentry{Đóng góp rủi ro dưới $1/N$ ($w_i\sigma_i$)}
+	\end{axis}
+\end{tikzpicture}

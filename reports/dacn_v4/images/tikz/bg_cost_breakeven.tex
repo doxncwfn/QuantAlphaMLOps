@@ -1,0 +1,77 @@
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+	\begin{axis}[
+			width=12.8cm,
+			height=6.8cm,
+			xmin=0, xmax=50,
+			ymin=-4, ymax=12,
+			xlabel={\footnotesize Turnover hằng ngày $\mathrm{TO}$ (\%)},
+			ylabel={\footnotesize Lợi suất ròng $r^{\text{net}}$ (\%)},
+			xtick={0, 10, 20, 30, 40, 50},
+			ytick={-4, -2, 0, 2, 4, 6, 8, 10, 12},
+			grid=both,
+			grid style={dashed, black!16},
+			axis lines*=left,
+			axis on top,
+			legend style={
+					at={(0.5, 1.03)},
+					anchor=south,
+					legend columns=3,
+					draw=none,
+					font=\scriptsize,
+					/tikz/every even column/.style={column sep=0.5cm}
+				}
+		]
+		\fill[black!5] (axis cs:0, -4) rectangle (axis cs:50, 0);
+
+		\addplot[
+			domain=0:50,
+			samples=2,
+			black!65,
+			thin,
+			dashdotted,
+			forget plot
+		] {0};
+
+		% c = 0 bps
+		\addplot[
+			domain=0:50,
+			samples=2,
+			black,
+			thick,
+			solid
+		] {10};
+		\addlegendentry{$c = 0$ bps}
+
+		% c = 2 bps
+		\addplot[
+			domain=0:50,
+			samples=2,
+			black,
+			thick,
+			dashed
+		] {10 - 0.1008*x};
+		\addlegendentry{$c = 2$ bps}
+
+		% c = 5 bps
+		\addplot[
+			domain=0:50,
+			samples=2,
+			black,
+			very thick,
+			dotted
+		] {10 - 0.252*x};
+		\addlegendentry{$c = 5$ bps}
+
+		\draw[dashed, black!55] (axis cs:39.68, 0) -- (axis cs:39.68, -4);
+		\fill[black] (axis cs:39.68, 0) circle (2.3pt);
+
+		\node[
+			draw=black,
+			fill=white,
+			rounded corners=2pt,
+			font=\scriptsize,
+			inner sep=3pt
+		] (be) at (axis cs:41.5, 2.8) {Hòa vốn $\approx 39{,}7\%$};
+		\draw[->, thick] (be.south) -- (axis cs:39.68, 0.35);
+	\end{axis}
+\end{tikzpicture}

@@ -1,69 +1,58 @@
-% Phụ lục B. Kết quả chi tiết
+% Phụ lục C. Mã nguồn hệ thống
 \startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
-	Kết quả chi tiết
+	Mã nguồn hệ thống
 }
-\part{Kết quả chi tiết}\label{ch:app-results}
+\part{Mã nguồn hệ thống}\label{ch:app-source}
 
-Phụ lục này bổ sung cho mục~\ref{sec:exp-portfolio} đường lợi nhuận tích lũy của từng nhóm chiến lược trên hai tầm dự báo, trước phí và sau phí 5~bps kèm drawdown. Số liệu tổng hợp tương ứng nằm ở Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}; giá trị tín hiệu theo từng fold nằm ở Bảng~\ref{tab:exp-ic-fold}.
+Phụ lục này trình bày cấu trúc kho mã nguồn, bảng ánh xạ các gói phần mềm chính kèm đầu ra tương ứng, và bốn đoạn mã lõi đại diện cho bốn tầng của hệ thống \texttt{qam}. Toàn bộ mã nguồn được quản lý tại \url{https://github.com/doxncwfn/QuantAlphaMLOps}.
 
-\section{Kết quả theo nhóm chiến lược}\label{sec:app-results-curves}
+Hình~\ref{fig:app-commit-graph} tóm tắt các mốc \eng{commit} cốt lõi đánh dấu quá trình phát triển hệ thống từ giai đoạn~1 đến bản hoàn thiện báo cáo.
 
-Mục này trình bày các đường lợi nhuận theo hai nhóm phân bổ, nhóm Rank và nhóm Top10.
-
-\subsection{Nhóm Rank}
-
-Trước phí, cấu hình thô \cfg{Rank-Raw} đã có Sharpe gộp cao hơn \cfg{EW-Universe} trên cả hai tầm dự báo (Hình~\ref{fig:exp-rank-gross}). Thêm nghịch đảo biến động (\cfg{Rank-InvVol}) làm tăng Sharpe gộp ở cả hai mô hình. Trung hòa ngành--beta--biến động (\cfg{Rank-Neutral}) đẩy Sharpe gộp lên cao nhất nhóm, $1{,}964$ ($t+1$) và $1{,}565$ ($t+5$), và cho đường tăng trưởng mượt nhất trước phí. Ngược lại, hai cấu hình giữ lệnh 5 phiên (\cfg{Rank-Hold5}, \cfg{Rank-Neutral-Hold5}) có Sharpe gộp thấp hơn cấu hình thô; với mô hình $t+5$, cấu hình đầy đủ \cfg{Rank-Full} cũng hạ Sharpe gộp, còn $0{,}826$ so với $1{,}206$ của cấu hình thô.
-
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.84\linewidth]{exp_rank_gross_t1.png}\\[6pt]
-	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
-	\includegraphics[width=0.84\linewidth]{exp_rank_gross_t5.png}\\[6pt]
-	{\small\textit{(b) Mô hình dự đoán $t+5$}}
-	\caption[Lợi nhuận gộp trước phí của các chiến lược dùng Rank]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): \cfg{Rank-Neutral} (trung hòa ngành--beta--biến động) tạo đường tăng trưởng mượt nhất trước khi trừ phí.}
-	\label{fig:exp-rank-gross}
+\begin{figure}[H]
+	\centering
+	\resizebox{0.95\textwidth}{!}{\input{images/tikz/commit_graph}}
+	\caption{Các mốc \eng{commit} cốt lõi trong quá trình phát triển hệ thống và báo cáo}
+	\label{fig:app-commit-graph}
 \end{figure}
 
-Sau phí 5~bps, ba cấu hình không kiểm soát turnover của mô hình $t+1$ (\cfg{Rank-Raw}, \cfg{Rank-InvVol}, \cfg{Rank-Neutral}) chịu turnover $63{,}4\%\text{--}66{,}8\%$/ngày với biên gộp chỉ $4{,}05\text{--}4{,}54$~bps, thấp hơn phí 5~bps, nên Net Sharpe âm và drawdown sâu tới $45{,}0\%\text{--}50{,}5\%$ (Hình~\ref{fig:exp-rank-net5}). \cfg{Rank-Full}, kết hợp làm mượt EMA, trung hòa, nghịch đảo biến động và vùng không giao dịch, giảm turnover còn $8{,}977\%$/ngày và nâng biên gộp lên $14{,}907$~bps, đạt $\mathrm{SR}_5 = 0{,}734$ với drawdown $11{,}024\%$.
+Hệ thống \texttt{qam} được tổ chức theo kiến trúc mô-đun trong thư mục \texttt{src/qam/}, tách biệt rõ hạ tầng dùng chung, xử lý dữ liệu, huấn luyện mô hình và mô phỏng danh mục:
 
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t1.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình dự đoán $t+1$: \cfg{Rank-Full} có Net Sharpe cao nhất nhóm và giữ drawdown ở $-11{,}0\%$.}
-	\label{fig:exp-rank-net5}
-\end{figure}
+\begin{minted}[fontsize=\footnotesize, frame=lines]{text}
+src/qam/
+|-- cli.py                   # Diem vao CLI: qam data|train|portfolio
+|-- common/                  # Cau hinh, bam noi dung (cache.py), nhat ky (runs.py)
+|-- data_processing/         # Doc gia, chon universe, dac trung va nhan
+|   |-- processor.py         # Bo xu ly du lieu point-in-time co kiem tra ma bam
+|   |-- feature_sets/        # 34 dac trung ngay (v27_f34.py, v27_f34_pit.py)
+|   `-- market_states/       # Trang thai thi truong 28 chieu (v27_mkt7.py)
+|-- model/                   # Huan luyen walk-forward, du bao va danh gia
+|   |-- architectures/       # gated_lstm_transformer.py (Market Gate, LSTM, Transformer)
+|   |-- losses/              # soft_rank_spearman.py (ham loss Spearman mem)
+|   |-- selection/           # Chon checkpoint theo IC va IC duoi (ic_plus_tail.py)
+|   `-- trainer.py           # Vong lap huan luyen tai lap tung bit tren CPU
+`-- portfolio/               # Xay dung danh muc chiu phi va mo phong hang ngay
+    |-- construction.py      # Quy tac Rank, Top10, InvVol, Buffer, trung hoa
+    |-- simulator.py         # Mo phong mark-to-market kem phi giao dich va tac dong gia
+    `-- strategies/          # Cac bo chien luoc cost-resilient va toi uu nhan to
+\end{minted}
 
-Trên mô hình $t+5$, tự tương quan cao ($\rho_1 = 0{,}9408$) giữ turnover của ba cấu hình không kiểm soát turnover ở $30{,}7\%\text{--}32{,}5\%$/ngày, và cả 7 cấu hình Rank đều có Net Sharpe (5~bps) dương (Hình~\ref{fig:exp-rank-net5-t5}). \cfg{Rank-NoTrade} hạ turnover về $19{,}619\%$/ngày và cho kết quả tốt nhất nhóm, $\mathrm{SR}_5 = 0{,}681$ và CAGR ròng $7{,}295\%$. \cfg{Rank-Full} có drawdown thấp nhất toàn thực nghiệm, $9{,}783\%$, nhưng $\mathrm{SR}_5$ chỉ còn $0{,}563$; vì cấu hình này thêm cả EMA, trung hòa và nghịch đảo biến động, phần giảm chưa tách được riêng cho EMA. Hai cấu hình giữ lệnh 5 phiên hạ turnover về $14{,}161\%$/ngày và $14{,}522\%$/ngày nhưng bỏ qua tín hiệu mới trong 4 phiên giữa, nên Net Sharpe (5~bps) chỉ đạt $0{,}389$ và $0{,}320$.
+Bảng~\ref{tab:app-source-modules} ánh xạ bốn gói phần mềm chính với lệnh CLI, chức năng và đầu ra tương ứng.
 
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_rank_net5_t5.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Rank trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown tương ứng (dưới) của các chiến lược dùng Rank (nhóm \cfg{Rank}) trên mô hình dự đoán $t+5$: \cfg{Rank-NoTrade} đạt lợi nhuận ròng cao nhất trong khi \cfg{Rank-Full} giữ drawdown chỉ $-9{,}8\%$.}
-	\label{fig:exp-rank-net5-t5}
-\end{figure}
-
-\subsection{Nhóm Top10}
-
-Nhóm \cfg{Top10} dồn toàn bộ vốn vào nhóm 10\% đầu để mua và nhóm 10\% cuối để bán khống, nên có lợi suất gộp cao hơn nhóm Rank (Hình~\ref{fig:exp-top10-gross}): \cfg{Top10-Raw} đạt $25{,}502\%$/năm với mô hình $t+1$ và $22{,}170\%$/năm với mô hình $t+5$, so với $14{,}497\%$ và $13{,}951\%$ của \cfg{Rank-Raw}. Trong nhóm, \cfg{Top10-Neutral} có Sharpe gộp cao nhất, $1{,}941$ ($t+1$) và $1{,}547$ ($t+5$), và giữ Net Sharpe cao nhất bảng ở mức phí 2~bps, $1{,}154$ và $1{,}159$.
-
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.84\linewidth]{exp_top10_gross_t1.png}\\[6pt]
-	{\small\textit{(a) Mô hình dự đoán $t+1$}}\\[10pt]
-	\includegraphics[width=0.84\linewidth]{exp_top10_gross_t5.png}\\[6pt]
-	{\small\textit{(b) Mô hình dự đoán $t+5$}}
-	\caption[Lợi nhuận gộp trước phí của các chiến lược Top 10\%]{Lợi nhuận tích lũy gộp trước phí (0~bps) của 7 chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình $t+1$ (trên) và mô hình $t+5$ (dưới): tập trung vào hai đuôi xếp hạng tạo biên sinh lời cao hơn so với trải đều toàn universe.}
-	\label{fig:exp-top10-gross}
-\end{figure}
-
-Sau phí 5~bps, ba cấu hình Top10 không kiểm soát turnover của mô hình $t+1$ có turnover $90{,}0\%\text{--}98{,}2\%$/ngày, nên chi phí kéo Net Sharpe của chúng về quanh 0 (Hình~\ref{fig:exp-top10-net5}). \cfg{Top10-Full} cắt turnover từ $89{,}967\%$/ngày của cấu hình thô xuống $13{,}582\%$/ngày và giảm drawdown từ $58{,}497\%$ xuống $20{,}402\%$, đạt $\mathrm{SR}_5 = 0{,}702$ và CAGR ròng $6{,}411\%$; đây là cấu hình duy nhất của nhóm giữ được tăng trưởng ổn định sau phí.
-
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t1.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+1]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình dự đoán $t+1$: chỉ \cfg{Top10-Full} giữ tăng trưởng ổn định sau phí.}
-	\label{fig:exp-top10-net5}
-\end{figure}
-
-Trên mô hình $t+5$, vùng đệm với ngưỡng vào 10\% và thoát 20\% (\cfg{Top10-Buffer}) cắt turnover còn $26{,}163\%$/ngày mà vẫn cập nhật theo tín hiệu mỗi ngày (Hình~\ref{fig:exp-top10-net5-t5}). Cấu hình này đạt $\mathrm{SR}_5 = 0{,}719$ và CAGR ròng $11{,}859\%$, cao nhất toàn thực nghiệm; mức CAGR này vẫn thấp hơn $12{,}517\%$ của \cfg{EW-Universe}, nhưng drawdown nông hơn, $32{,}572\%$ so với $41{,}834\%$. Hai cấu hình giữ lệnh 5 phiên chỉ đạt Net Sharpe (5~bps) $0{,}346$ và $0{,}512$.
-
-\begin{figure}[htbp]\centering
-	\includegraphics[width=0.86\linewidth]{exp_top10_net5_t5.png}
-	\caption[Lợi nhuận ròng 5 bps và Drawdown của Top 10\% trên mô hình t+5]{Lợi nhuận ròng tại phí 5~bps/chiều (trên) và Drawdown (dưới) của các chiến lược Top 10\% (nhóm \cfg{Top10}) trên mô hình dự đoán $t+5$: \cfg{Top10-Buffer} có lợi nhuận tích lũy và Net Sharpe (5~bps) cao nhất nhóm ($0{,}719$).}
-	\label{fig:exp-top10-net5-t5}
-\end{figure}
+\begin{table}[H]
+	\centering
+	\caption{Ánh xạ các gói mô-đun chính trong \texttt{src/qam/}}
+	\label{tab:app-source-modules}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Gói / Tệp}         & \textbf{Lệnh CLI}      & \textbf{Chức năng chính}                                                                     & \textbf{Đầu ra chính}               \\
+		\midrule
+		\texttt{common/}           & Dùng chung             & Nạp cấu hình YAML, băm nội dung (\texttt{TableStore}), ghi \texttt{meta.json} nguyên tử      & \texttt{meta.json}                  \\
+		\texttt{data\_processing/} & \texttt{qam data}      & Dựng \eng{universe} \eng{point-in-time}, tính 34 đặc trưng, 28 trạng thái thị trường và nhãn & \texttt{features}, \texttt{targets} \\
+		\texttt{model/}            & \texttt{qam train}     & Huấn luyện \eng{walk-forward}, suy luận và đánh giá \ac{IC}                                  & \texttt{predictions.parquet}        \\
+		\texttt{portfolio/}        & \texttt{qam portfolio} & Dựng danh mục chịu phí, mô phỏng lợi suất ròng và xuất bảng kết quả                          & \texttt{leaderboard.parquet}        \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip
+	{\scriptsize\emph{Ghi chú:} Mỗi lần chạy lưu tại \texttt{runs/<task>/<id>/} kèm mã băm cấu hình và mã nguồn.}
+\end{table}

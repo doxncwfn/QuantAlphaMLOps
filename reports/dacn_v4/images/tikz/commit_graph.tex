@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+  commit/.style={circle, draw, fill=white, inner sep=2.2pt, thick},
+  lbl/.style={font=\scriptsize, anchor=west},
+  br/.style={font=\scriptsize\bfseries, anchor=east},
+  arr/.style={-{Stealth[length=1.6mm]}, thick}
+]
+% Core project timeline
+\node[br] at (-0.3, 0) {\texttt{core}};
+\node[commit] (c1) at (0.4, 0) {};
+\node[commit] (c2) at (2.0, 0) {};
+\node[commit] (c3) at (3.6, 0) {};
+\node[commit] (c4) at (5.2, 0) {};
+\node[commit] (c5) at (6.8, 0) {};
+\node[commit] (c6) at (8.4, 0) {};
+\node[commit] (c7) at (10.0, 0) {};
+\node[commit] (c8) at (11.6, 0) {};
+
+\draw[thick] (c1) -- (c2) -- (c3) -- (c4) -- (c5) -- (c6) -- (c7) -- (c8);
+
+% Key milestone labels
+\node[lbl, rotate=25, anchor=south west] at (c1.north) {\texttt{94f5d74} phase1};
+\node[lbl, rotate=25, anchor=south west] at (c2.north) {\texttt{460135f} refactorv2};
+\node[lbl, rotate=25, anchor=south west] at (c3.north) {\texttt{61de5d3} dacn\_v2};
+\node[lbl, rotate=25, anchor=south west] at (c4.north) {\texttt{1573166} v28\_fixed};
+\node[lbl, rotate=25, anchor=south west] at (c5.north) {\texttt{140e434} dacn\_v3};
+\node[lbl, rotate=25, anchor=south west] at (c6.north) {\texttt{93e7966} dacn\_v4};
+\node[lbl, rotate=25, anchor=south west] at (c7.north) {\texttt{04c3662} v4-sync};
+\node[lbl, rotate=25, anchor=south west] at (c8.north) {\texttt{0f25603} submit};
+\end{tikzpicture}
