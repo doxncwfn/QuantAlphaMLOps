@@ -47,45 +47,45 @@ Nhánh học sâu tiếp tục mở rộng năng lực biểu diễn, từ tươ
 
 Khoảng trống của trụ dự báo nằm ở phần giao chưa được kiểm chứng giữa hai trục phát triển. Trên trục hàm mục tiêu, các mô hình hồi quy hoặc phân loại từng mã tối ưu sai số dự báo thay vì thứ tự, và danh mục của chúng có turnover hoặc drawdown lớn~\cite{Gu2020,Krauss2017}. Hướng learning-to-rank~\cite{Poh2021} khắc phục sự lệch pha này, nhưng mới được đánh giá ở tần suất tháng, không có chi phí và trên feature thủ công. Trên trục kiến trúc, các mô hình Transformer theo cross-section hiếm khi kết hợp hàm loss xếp hạng với điều kiện hóa theo market regime. DTML~\cite{Yoo2021} dùng entropy chéo, còn MASTER~\cite{Li2024MASTER} có cổng theo thị trường nhưng mới được kiểm tra trên thị trường Trung Quốc và không tính chi phí. Trong các công trình đã khảo sát, chưa có công trình nào đánh giá một mô hình xếp hạng có cơ chế gating theo thị trường trên khoảng 1000 cổ phiếu Mỹ qua nhiều năm walk-forward. Chương~\ref{ch:method} trình bày cách phương pháp đề xuất giải quyết khoảng trống này.
 
-{\footnotesize
-	\setstretch{1.0}
-	\setlength{\tabcolsep}{2.5pt}
-	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
-			>{\raggedright\arraybackslash}p{3cm}
-			>{\raggedright\arraybackslash}p{1.6cm}
-			>{\raggedright\arraybackslash}p{2.2cm}
-			>{\raggedright\arraybackslash}p{3.8cm}
-			>{\raggedright\arraybackslash}p{2.7cm}@{}}
-		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình mô hình dự báo và tạo alpha}\label{tab:rw-alpha} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endfirsthead
-		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-alpha} (tiếp theo)}} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endhead
-		\bottomrule
-		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; VW/EW: gia quyền theo vốn hóa/bằng nhau; ``---'': nguồn gốc không báo cáo.} \\
-		\endlastfoot
-		\bottomrule
-		\endfoot
-		Fama--MacBeth~\cite{FamaMacBeth1973} & 01/1926--06/1968; cổ phiếu NYSE (CRSP) & --- & Tệp CRSP NYSE không survivorship bias & Thống kê $t$ của hệ số cross-section, $R^2$ & Xếp hạng phi tuyến theo ngày thay cho hồi quy tuyến tính \\
-		Fama--French~\cite{FamaFrench1993} & 07/1963--12/1991 (342 tháng); NYSE, AMEX, NASDAQ & --- & Gồm mã hủy niêm yết của CRSP; loại mã chưa đủ 2 năm trên Compustat & $R^2$ chuỗi thời gian 0,83--0,97 trên 25 danh mục; kiểm định GRS & Feature học từ chuỗi giá--khối lượng thay cho nhân tố định sẵn \\
-		Jegadeesh--Titman~\cite{JegadeeshTitman1993} & 1962--1989 (đánh giá 1965--1989); NYSE, AMEX & 50~bps một chiều & Dữ liệu CRSP lịch sử, gồm mã hủy niêm yết & Chiến lược 6/6 tháng: 12,01\%/năm gộp; $\approx$9,29\%/năm ròng & Động lượng chỉ là một trong 34 feature input \\
-		Carhart~\cite{Carhart1997} & 01/1962--12/1993; quỹ tương hỗ Mỹ & $\approx$95~bps hai chiều trên 100\% turnover (ước lượng) & Dữ liệu quỹ gồm cả quỹ đã đóng hoặc sáp nhập & Alpha bốn nhân tố, thống kê $t$, $R^2$ & Xếp hạng cổ phiếu thay cho đánh giá quỹ \\
-		Fama--French~\cite{FamaFrench2015} & 07/1963--12/2013 (606 tháng); CRSP/Compustat & --- & Lợi suất hủy niêm yết của CRSP; độ trễ số liệu kế toán & Kiểm định GRS, trung bình $|\alpha|$ & Chỉ dùng giá và khối lượng, không dùng số liệu kế toán \\
-		Gu--Kelly--Xiu~\cite{Gu2020} & 03/1957--12/2016 (out-of-sample 1987--2016); $\approx$30.000 mã CRSP & Báo cáo ở mức gộp & Toàn bộ CRSP, điều chỉnh lợi suất hủy niêm yết & $R^2_{\text{OOS}}$ 0,40\% (NN3); Sharpe long--short 1,35 VW (NN4) / 2,45 EW; MDD 41,1\% VW, 14,7\% EW; turnover 110--146\%/tháng & Tần suất ngày, khoảng 1000 mã; loss xếp hạng; chi phí trong tầng danh mục \\
-		Krauss--Do--Huck~\cite{Krauss2017} & 12/1992--10/2015; thành phần S\&P~500 & 5~bps mỗi nửa vòng & Tái dựng danh sách thành phần lịch sử & Gộp $>$0,45\%/ngày; Sharpe gộp $\approx$5,12; còn lãi sau phí; MDD $\approx$74\%--95\% & Xếp hạng toàn bộ cross-section thay cho phân loại nhị phân \\
-		Poh và cộng sự~\cite{Poh2021} & 1980--2019; NYSE (mã cổ phần 10, 11; giá $>$1 USD) & 0~bps & Lọc động hằng tháng trên CRSP & LambdaMART: Sharpe 2,160, lợi suất 35,9\%, MDD 23,1\%; ListNet 1,970; MLP 0,270 (MDD 64,1\%) & Loss Spearman khả vi; tần suất ngày; có chi phí \\
-		Chen--Pelger--Zhu~\cite{Chen2024} & 01/1967--12/2016 (out-of-sample 1992--2016); CRSP và 178 chuỗi vĩ mô & --- & Toàn bộ CRSP, có xử lý hủy niêm yết & Sharpe tháng 0,75 ($\approx$2,60 năm hóa); phương sai giải thích 8\%; $R^2$ cross-section 23\% & Xếp hạng trực tiếp thay cho ước lượng SDF; trạng thái thị trường từ giá--khối lượng \\
-		Alpha\-Stock~\cite{Wang2019} & Mỹ 1970--2016 (kiểm tra 1990--2016); Trung Quốc 06/2005--12/2018 (kiểm tra 2012--2018) & 10~bps mỗi kỳ & Rổ cổ phiếu lịch sử theo sàn và chỉ số & Mỹ: lợi suất 14,3\%, Sharpe 2,132, MDD 2,7\%; Trung Quốc: 12,5\%, 1,220, 13,5\% & Loss xếp hạng có giám sát thay cho học tăng cường \\
-		Alpha\-Portfolio~\cite{Cong2021} & Đến 2016; CRSP/Compustat, loại cổ phiếu siêu nhỏ & Độ nhạy 1--100~bps & Lọc theo lịch sử niêm yết tối thiểu & Sharpe out-of-sample $>$2,0; alpha $>$13\%/năm & Chi phí là phạt L1 trong tầng tối ưu danh mục \\
-		DTML~\cite{Yoo2021} & KDD17 (2007--2017), ACL18 (2014--2015) và 4 tập khác & --- & Rổ chỉ số cố định & Độ chính xác, hệ số Matthews; lợi suất mô phỏng tới 44,4\%/năm & Loss xếp hạng thay cho entropy chéo; universe point-in-time \\
-		MASTER~\cite{Li2024MASTER} & 2008--2022 (kiểm tra 09/2020--12/2022); CSI300, CSI800 & --- & --- & CSI300: IC 0,064, Rank\,IC 0,074, lợi suất vượt trội 25\%, tỷ số thông tin 2,1; CSI800: 0,052, 0,066, 28\%, 2,3 & Cổ phiếu Mỹ, 14 fold 2010--2024; loss xếp hạng; có chi phí \\
-	\end{longtable}
-}
+	{\footnotesize
+		\setstretch{1.0}
+		\setlength{\tabcolsep}{2.5pt}
+		\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
+				>{\raggedright\arraybackslash}p{3cm}
+				>{\raggedright\arraybackslash}p{1.6cm}
+				>{\raggedright\arraybackslash}p{2.2cm}
+				>{\raggedright\arraybackslash}p{3.8cm}
+				>{\raggedright\arraybackslash}p{2.7cm}@{}}
+			\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình mô hình dự báo và tạo alpha}\label{tab:rw-alpha}                                                                                                                                                                                                                                                                                                                                                                          \\
+			\toprule
+			\textbf{Công trình}                          & \textbf{Thời gian và universe}                                                         & \textbf{Giả định chi phí}                                 & \textbf{Xử lý survivorship bias}                                   & \textbf{Chỉ số chính}                                                                                                            & \textbf{Khác biệt với đề tài}                                                       \\
+			\midrule
+			\endfirsthead
+			\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-alpha} (tiếp theo)}}                                                                                                                                                                                                                                                                                                                                                                                                                             \\
+			\toprule
+			\textbf{Công trình}                          & \textbf{Thời gian và universe}                                                         & \textbf{Giả định chi phí}                                 & \textbf{Xử lý survivorship bias}                                   & \textbf{Chỉ số chính}                                                                                                            & \textbf{Khác biệt với đề tài}                                                       \\
+			\midrule
+			\endhead
+			\bottomrule
+			\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; VW/EW: gia quyền theo vốn hóa/bằng nhau; ``---'': nguồn gốc không báo cáo.}                                                                                                                                                                                                                                                                                                                                                    \\
+			\endlastfoot
+			\bottomrule
+			\endfoot
+			Fama--MacBeth~\cite{FamaMacBeth1973}         & 01/1926--06/1968; cổ phiếu NYSE (CRSP)                                                 & ---                                                       & Tệp CRSP NYSE không survivorship bias                              & Thống kê $t$ của hệ số cross-section, $R^2$                                                                                      & Xếp hạng phi tuyến theo ngày thay cho hồi quy tuyến tính                            \\
+			Fama--French~\cite{FamaFrench1993}           & 07/1963--12/1991 (342 tháng); NYSE, AMEX, NASDAQ                                       & ---                                                       & Gồm mã hủy niêm yết của CRSP; loại mã chưa đủ 2 năm trên Compustat & $R^2$ chuỗi thời gian 0,83--0,97 trên 25 danh mục; kiểm định GRS                                                                 & Feature học từ chuỗi giá--khối lượng thay cho nhân tố định sẵn                      \\
+			Jegadeesh--Titman~\cite{JegadeeshTitman1993} & 1962--1989 (đánh giá 1965--1989); NYSE, AMEX                                           & 50~bps một chiều                                          & Dữ liệu CRSP lịch sử, gồm mã hủy niêm yết                          & Chiến lược 6/6 tháng: 12,01\%/năm gộp; $\approx$9,29\%/năm ròng                                                                  & Động lượng chỉ là một trong 34 feature input                                        \\
+			Carhart~\cite{Carhart1997}                   & 01/1962--12/1993; quỹ tương hỗ Mỹ                                                      & $\approx$95~bps hai chiều trên 100\% turnover (ước lượng) & Dữ liệu quỹ gồm cả quỹ đã đóng hoặc sáp nhập                       & Alpha bốn nhân tố, thống kê $t$, $R^2$                                                                                           & Xếp hạng cổ phiếu thay cho đánh giá quỹ                                             \\
+			Fama--French~\cite{FamaFrench2015}           & 07/1963--12/2013 (606 tháng); CRSP/Compustat                                           & ---                                                       & Lợi suất hủy niêm yết của CRSP; độ trễ số liệu kế toán             & Kiểm định GRS, trung bình $|\alpha|$                                                                                             & Chỉ dùng giá và khối lượng, không dùng số liệu kế toán                              \\
+			Gu--Kelly--Xiu~\cite{Gu2020}                 & 03/1957--12/2016 (out-of-sample 1987--2016); $\approx$30.000 mã CRSP                   & Báo cáo ở mức gộp                                         & Toàn bộ CRSP, điều chỉnh lợi suất hủy niêm yết                     & $R^2_{\text{OOS}}$ 0,40\% (NN3); Sharpe long--short 1,35 VW (NN4) / 2,45 EW; MDD 41,1\% VW, 14,7\% EW; turnover 110--146\%/tháng & Tần suất ngày, khoảng 1000 mã; loss xếp hạng; chi phí trong tầng danh mục           \\
+			Krauss--Do--Huck~\cite{Krauss2017}           & 12/1992--10/2015; thành phần S\&P~500                                                  & 5~bps mỗi nửa vòng                                        & Tái dựng danh sách thành phần lịch sử                              & Gộp $>$0,45\%/ngày; Sharpe gộp $\approx$5,12; còn lãi sau phí; MDD $\approx$74\%--95\%                                           & Xếp hạng toàn bộ cross-section thay cho phân loại nhị phân                          \\
+			Poh và cộng sự~\cite{Poh2021}                & 1980--2019; NYSE (mã cổ phần 10, 11; giá $>$1 USD)                                     & 0~bps                                                     & Lọc động hằng tháng trên CRSP                                      & LambdaMART: Sharpe 2,160, lợi suất 35,9\%, MDD 23,1\%; ListNet 1,970; MLP 0,270 (MDD 64,1\%)                                     & Loss Spearman khả vi; tần suất ngày; có chi phí                                     \\
+			Chen--Pelger--Zhu~\cite{Chen2024}            & 01/1967--12/2016 (out-of-sample 1992--2016); CRSP và 178 chuỗi vĩ mô                   & ---                                                       & Toàn bộ CRSP, có xử lý hủy niêm yết                                & Sharpe tháng 0,75 ($\approx$2,60 năm hóa); phương sai giải thích 8\%; $R^2$ cross-section 23\%                                   & Xếp hạng trực tiếp thay cho ước lượng SDF; trạng thái thị trường từ giá--khối lượng \\
+			Alpha\-Stock~\cite{Wang2019}                 & Mỹ 1970--2016 (kiểm tra 1990--2016); Trung Quốc 06/2005--12/2018 (kiểm tra 2012--2018) & 10~bps mỗi kỳ                                             & Rổ cổ phiếu lịch sử theo sàn và chỉ số                             & Mỹ: lợi suất 14,3\%, Sharpe 2,132, MDD 2,7\%; Trung Quốc: 12,5\%, 1,220, 13,5\%                                                  & Loss xếp hạng có giám sát thay cho học tăng cường                                   \\
+			Alpha\-Portfolio~\cite{Cong2021}             & Đến 2016; CRSP/Compustat, loại cổ phiếu siêu nhỏ                                       & Độ nhạy 1--100~bps                                        & Lọc theo lịch sử niêm yết tối thiểu                                & Sharpe out-of-sample $>$2,0; alpha $>$13\%/năm                                                                                   & Chi phí là phạt L1 trong tầng tối ưu danh mục                                       \\
+			DTML~\cite{Yoo2021}                          & KDD17 (2007--2017), ACL18 (2014--2015) và 4 tập khác                                   & ---                                                       & Rổ chỉ số cố định                                                  & Độ chính xác, hệ số Matthews; lợi suất mô phỏng tới 44,4\%/năm                                                                   & Loss xếp hạng thay cho entropy chéo; universe point-in-time                         \\
+			MASTER~\cite{Li2024MASTER}                   & 2008--2022 (kiểm tra 09/2020--12/2022); CSI300, CSI800                                 & ---                                                       & ---                                                                & CSI300: IC 0,064, Rank\,IC 0,074, lợi suất vượt trội 25\%, tỷ số thông tin 2,1; CSI800: 0,052, 0,066, 28\%, 2,3                  & Cổ phiếu Mỹ, 14 fold 2010--2024; loss xếp hạng; có chi phí                          \\
+		\end{longtable}
+	}
 
 % ======================================================================
 \section{Tối ưu danh mục và kiểm soát rủi ro}\label{sec:rw-portfolio}
@@ -101,40 +101,40 @@ Nhánh mới nhất gỡ trở ngại thứ ba: bỏ bước tối ưu trung gia
 
 Epstein và cộng sự~\cite{Epstein2025} đặt mốc so sánh cao nhất trong tài liệu đã khảo sát cho bài toán kết hợp tạo alpha với thực thi danh mục chịu phí. Mốc này so được trực tiếp với quy trình ba bước vì hai công trình của nhóm Pelger dùng cùng cấu trúc chi phí. Chi phí gồm phí tỷ lệ với giá trị giao dịch và phí vay tính hằng ngày trên vị thế bán khống. Phần thứ nhất là 5~bps trên giá trị giao dịch, $0{,}0005\,\lVert w_{t-1} - w_{t-2} \rVert_1$. Phần thứ hai là 1~bps mỗi ngày trên vị thế bán, $0{,}0001\,\lVert \min(w_{t-1}, 0) \rVert_1$. Trên cấu trúc đó, mô hình end-to-end giữ Sharpe ròng 2,28~\cite{Epstein2025}. Ngược lại, quy trình ba bước giảm từ 4,16 gộp xuống 1,24 ròng, tức mất hơn 70\% tỷ số Sharpe khi tính phí~\cite{GuijarroOrdonez2021}. Khoảng cách giữa hai kết quả cho thấy một tầng danh mục cần được so sánh ở mức ròng, vì mức gộp che khuất phần lớn chênh lệch.
 
-{\footnotesize
-	\setstretch{1.0}
-	\setlength{\tabcolsep}{2.5pt}
-	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2cm}
-			>{\raggedright\arraybackslash}p{2.8cm}
-			>{\raggedright\arraybackslash}p{2.4cm}
-			>{\raggedright\arraybackslash}p{2.4cm}
-			>{\raggedright\arraybackslash}p{3.5cm}
-			>{\raggedright\arraybackslash}p{2.7cm}@{}}
-		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình tối ưu danh mục và kiểm soát rủi ro}\label{tab:rw-portfolio} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endfirsthead
-		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-portfolio} (tiếp theo)}} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endhead
-		\bottomrule
-		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; CEQ: lợi suất tương đương chắc chắn; ``---'': nguồn gốc không báo cáo.} \\
-		\endlastfoot
-		\bottomrule
-		\endfoot
-		DeMiguel và cộng sự~\cite{DeMiguel2009} & 7 tập dữ liệu, kết thúc khoảng 12/2004; cửa sổ cuộn 120 tháng & 50~bps/giao dịch (độ nhạy), bên cạnh mức gộp & --- & Sharpe out-of-sample, CEQ, turnover; không mô hình nào thắng $1/N$ nhất quán & Rủi ro qua mô hình nhân tố PCA; chi phí trong hàm mục tiêu \\
-		Ledoit--Wolf~\cite{LedoitWolf2003,LedoitWolf2004} & Từ 1972; NYSE, AMEX (CRSP) & --- & Cửa sổ cuộn trên các mã có dữ liệu liên tục & Độ lệch chuẩn out-of-sample, sai số bám đuổi, tỷ số thông tin & Hiệp phương sai qua nhân tố PCA ước lượng nhân quả; universe point-in-time \\
-		Ledoit--Wolf~\cite{LedoitWolf2017} & 01/1973--12/2011 (480 kỳ 21 ngày); CRSP ngày & --- & Lọc mã đủ lịch sử trong từng cửa sổ cuộn & Độ lệch chuẩn out-of-sample, Sharpe, turnover; co rút phi tuyến tốt hơn tuyến tính & Danh mục long--short có chi phí và trung hòa ngành \\
-		Gârleanu--Pedersen~\cite{GarleanuPedersen2013} & 01/1996--01/2009; hợp đồng tương lai hàng hóa & Bậc hai, hiệu chỉnh theo thanh khoản & Không áp dụng (hợp đồng tương lai) & Sharpe gộp và ròng; chính sách động vượt Markowitz một kỳ & Cổ phiếu; chi phí tuyến tính (phạt L1) và tác động căn bậc hai \\
-		Boyd và cộng sự~\cite{Boyd2017} & 2012--2016; S\&P~500 (100 triệu và 10 tỷ USD) & Chênh lệch mua--bán, tác động lũy thừa 3/2, phí vị thế bán 1~bps & Có survivorship bias (thành phần S\&P~500 tại 12/2016) & Tối ưu đơn kỳ: lợi suất 16,25\%, biến động 9,08\% (xếp hạng: 16,78\%, 13,91\%) & Universe point-in-time thay cho danh sách cố định \\
-		Zhang--Zohren--Roberts~\cite{Zhang2020} & 2011--04/2020; 4 ETF & 1~bps và 10~bps & --- & Sharpe 1,858 (1~bps); 1,962 (1~bps, biến động 10\%); 1,403, MDD 12,5\% (10~bps, biến động 10\%) & Khoảng 1000 cổ phiếu, danh mục long--short \\
-		Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021} & 1978--2016 (out-of-sample 2002--2016); $\approx$550 mã CRSP lớn nhất & 5~bps giao dịch + 1~bps/ngày vị thế bán & Điều chỉnh chia tách và hủy niêm yết & Sharpe gộp tới 4,16; Sharpe ròng 1,24 (IPCA-3), 1,16 (trung bình--phương sai), 1,11 (IPCA-5) & Chi phí là phạt L1 trong bài toán tối ưu; khoảng 1000 mã \\
-		Epstein và cộng sự~\cite{Epstein2025} & 1990--2021 (out-of-sample 1998--2021); 500 mã CRSP lớn nhất & 5~bps giao dịch + 1~bps/ngày vị thế bán, trong hàm mục tiêu & Universe động 500 mã lớn nhất & Sharpe ròng 2,28; Sharpe gộp $>$4,0 ($\approx$4,5); lợi suất ròng $\approx$16\%/năm & Tối ưu lồi trên tín hiệu xếp hạng; khoảng 1000 mã; chỉ giá--khối lượng \\
-	\end{longtable}
-}
+	{\footnotesize
+		\setstretch{1.0}
+		\setlength{\tabcolsep}{2.5pt}
+		\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2cm}
+				>{\raggedright\arraybackslash}p{2.8cm}
+				>{\raggedright\arraybackslash}p{2.4cm}
+				>{\raggedright\arraybackslash}p{2.4cm}
+				>{\raggedright\arraybackslash}p{3.5cm}
+				>{\raggedright\arraybackslash}p{2.7cm}@{}}
+			\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình tối ưu danh mục và kiểm soát rủi ro}\label{tab:rw-portfolio}                                                                                                                                                                                                                                                                                                       \\
+			\toprule
+			\textbf{Công trình}                                    & \textbf{Thời gian và universe}                                       & \textbf{Giả định chi phí}                                        & \textbf{Xử lý survivorship bias}                       & \textbf{Chỉ số chính}                                                                           & \textbf{Khác biệt với đề tài}                                              \\
+			\midrule
+			\endfirsthead
+			\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-portfolio} (tiếp theo)}}                                                                                                                                                                                                                                                                                                                                                                  \\
+			\toprule
+			\textbf{Công trình}                                    & \textbf{Thời gian và universe}                                       & \textbf{Giả định chi phí}                                        & \textbf{Xử lý survivorship bias}                       & \textbf{Chỉ số chính}                                                                           & \textbf{Khác biệt với đề tài}                                              \\
+			\midrule
+			\endhead
+			\bottomrule
+			\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize MDD: drawdown tối đa; CEQ: lợi suất tương đương chắc chắn; ``---'': nguồn gốc không báo cáo.}                                                                                                                                                                                                                                                                                                 \\
+			\endlastfoot
+			\bottomrule
+			\endfoot
+			DeMiguel và cộng sự~\cite{DeMiguel2009}                & 7 tập dữ liệu, kết thúc khoảng 12/2004; cửa sổ cuộn 120 tháng        & 50~bps/giao dịch (độ nhạy), bên cạnh mức gộp                     & ---                                                    & Sharpe out-of-sample, CEQ, turnover; không mô hình nào thắng $1/N$ nhất quán                    & Rủi ro qua mô hình nhân tố PCA; chi phí trong hàm mục tiêu                 \\
+			Ledoit--Wolf~\cite{LedoitWolf2003,LedoitWolf2004}      & Từ 1972; NYSE, AMEX (CRSP)                                           & ---                                                              & Cửa sổ cuộn trên các mã có dữ liệu liên tục            & Độ lệch chuẩn out-of-sample, sai số bám đuổi, tỷ số thông tin                                   & Hiệp phương sai qua nhân tố PCA ước lượng nhân quả; universe point-in-time \\
+			Ledoit--Wolf~\cite{LedoitWolf2017}                     & 01/1973--12/2011 (480 kỳ 21 ngày); CRSP ngày                         & ---                                                              & Lọc mã đủ lịch sử trong từng cửa sổ cuộn               & Độ lệch chuẩn out-of-sample, Sharpe, turnover; co rút phi tuyến tốt hơn tuyến tính              & Danh mục long--short có chi phí và trung hòa ngành                         \\
+			Gârleanu--Pedersen~\cite{GarleanuPedersen2013}         & 01/1996--01/2009; hợp đồng tương lai hàng hóa                        & Bậc hai, hiệu chỉnh theo thanh khoản                             & Không áp dụng (hợp đồng tương lai)                     & Sharpe gộp và ròng; chính sách động vượt Markowitz một kỳ                                       & Cổ phiếu; chi phí tuyến tính (phạt L1) và tác động căn bậc hai             \\
+			Boyd và cộng sự~\cite{Boyd2017}                        & 2012--2016; S\&P~500 (100 triệu và 10 tỷ USD)                        & Chênh lệch mua--bán, tác động lũy thừa 3/2, phí vị thế bán 1~bps & Có survivorship bias (thành phần S\&P~500 tại 12/2016) & Tối ưu đơn kỳ: lợi suất 16,25\%, biến động 9,08\% (xếp hạng: 16,78\%, 13,91\%)                  & Universe point-in-time thay cho danh sách cố định                          \\
+			Zhang--Zohren--Roberts~\cite{Zhang2020}                & 2011--04/2020; 4 ETF                                                 & 1~bps và 10~bps                                                  & ---                                                    & Sharpe 1,858 (1~bps); 1,962 (1~bps, biến động 10\%); 1,403, MDD 12,5\% (10~bps, biến động 10\%) & Khoảng 1000 cổ phiếu, danh mục long--short                                 \\
+			Guijarro-Ordonez và cộng sự~\cite{GuijarroOrdonez2021} & 1978--2016 (out-of-sample 2002--2016); $\approx$550 mã CRSP lớn nhất & 5~bps giao dịch + 1~bps/ngày vị thế bán                          & Điều chỉnh chia tách và hủy niêm yết                   & Sharpe gộp tới 4,16; Sharpe ròng 1,24 (IPCA-3), 1,16 (trung bình--phương sai), 1,11 (IPCA-5)    & Chi phí là phạt L1 trong bài toán tối ưu; khoảng 1000 mã                   \\
+			Epstein và cộng sự~\cite{Epstein2025}                  & 1990--2021 (out-of-sample 1998--2021); 500 mã CRSP lớn nhất          & 5~bps giao dịch + 1~bps/ngày vị thế bán, trong hàm mục tiêu      & Universe động 500 mã lớn nhất                          & Sharpe ròng 2,28; Sharpe gộp $>$4,0 ($\approx$4,5); lợi suất ròng $\approx$16\%/năm             & Tối ưu lồi trên tín hiệu xếp hạng; khoảng 1000 mã; chỉ giá--khối lượng     \\
+		\end{longtable}
+	}
 
 Khoảng trống của trụ danh mục là trở ngại thứ ba: chưa có cách nối tín hiệu với trọng số nào được kiểm chứng ở quy mô và ràng buộc của bài toán cross-section rộng. Quy trình tách rời mất hơn 70\% tỷ số Sharpe khi tính phí~\cite{GuijarroOrdonez2021}. Các phương án end-to-end thì mới được thử trên 4 ETF~\cite{Zhang2020} hoặc dừng ở 500 mã lớn nhất~\cite{Epstein2025}. Hai trở ngại đầu cũng chưa thể bỏ qua, vì MVO không ràng buộc không vượt $1/N$ một cách nhất quán~\cite{DeMiguel2009}. Tầng danh mục vì thế vẫn cần co rút hiệp phương sai hoặc mô hình rủi ro nhân tố. Trong các công trình đã khảo sát, chưa có công trình nào báo cáo danh mục trung hòa ngành, giới hạn tham gia khối lượng và tính tác động thị trường trên cùng một universe. Cũng chưa có công trình nào đánh giá trên khoảng 1000 cổ phiếu Mỹ với universe point-in-time. Mục~\ref{sec:method-portfolio} trình bày tầng danh mục tối ưu lồi có phạt turnover, rủi ro nhân tố và các ràng buộc này.
 
@@ -153,37 +153,37 @@ Nhánh thứ ba chuyển câu hỏi từ nguyên tắc sang hệ thống, vì m�
 
 Khoảng trống của trụ dữ liệu vì thế nằm ở thực hành reproduce chứ không nằm ở lý thuyết chống rò rỉ. Các nguyên tắc purge, embargo, PBO và giao thức 7 bước~\cite{LopezdePrado2018,Bailey2017,Arnott2019} đều đã có từ năm 2019 trở về trước. Ngược lại, chỉ 4,03\% sổ tay Jupyter reproduce đúng kết quả~\cite{Pimentel2019}, và nhiều công trình học sâu đã khảo sát dùng rổ chỉ số cố định hoặc không mô tả cách xử lý hủy niêm yết. Qlib~\cite{Yang2020} chuẩn hóa hạ tầng dữ liệu nhưng không kèm quy trình đánh giá có thể đối chiếu. Do đó, tài liệu thiếu một hệ thống đặt các nguyên tắc chống rò rỉ, universe point-in-time và khả năng chạy lại vào cùng một pipeline có kiểm thử tự động. Chương~\ref{ch:data} và Mục~\ref{ch:system} trình bày cách đề tài thiết kế và hiện thực các nguyên tắc này.
 
-{\footnotesize
-	\setstretch{1.0}
-	\setlength{\tabcolsep}{2.5pt}
-	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
-			>{\raggedright\arraybackslash}p{2.8cm}
-			>{\raggedright\arraybackslash}p{1.3cm}
-			>{\raggedright\arraybackslash}p{3cm}
-			>{\raggedright\arraybackslash}p{3.6cm}
-			>{\raggedright\arraybackslash}p{2.8cm}@{}}
-		\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình về dữ liệu và backtest}\label{tab:rw-mlops} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endfirsthead
-		\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-mlops} (tiếp theo)}} \\
-		\toprule
-		\textbf{Công trình} & \textbf{Thời gian và universe} & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias} & \textbf{Chỉ số chính} & \textbf{Khác biệt với đề tài} \\
-		\midrule
-		\endhead
-		\bottomrule
-		\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize ``---'': nguồn gốc không báo cáo.} \\
-		\endlastfoot
-		\bottomrule
-		\endfoot
-		Bailey và cộng sự~\cite{Bailey2014,Bailey2017} & Ma trận thử nghiệm mô phỏng; lịch sử chỉ số và hợp đồng tương lai & --- & --- & PBO trên $[0,1]$ ($>0{,}5$ là overfitting); mức suy giảm Sharpe từ trong mẫu sang out-of-sample & Báo cáo tách riêng config chọn trên giai đoạn test \\
-		Brown và cộng sự~\cite{Brown1992} & Mô phỏng các khối 5 năm & --- & Chủ đề chính: tác động của việc loại quỹ thất bại & Tính dai dẳng hiệu quả giả tạo; tương quan giả giữa rủi ro và lợi suất & Áp dụng cho cổ phiếu: universe từ danh sách Russell~1000 lịch sử \\
-		Elton--Gruber--Blake~\cite{Elton1996} & Quỹ tương hỗ Mỹ tồn tại cuối năm 1976 & --- & Chủ đề chính: đo thiên lệch do quỹ giải thể, sáp nhập & Lợi suất và alpha bị thổi phồng $\approx$0,9 điểm \%/năm & Giữ các mã đã hủy niêm yết trong universe \\
-		Shumway~\cite{Shumway1997} & 1962--1993; NYSE, AMEX (CRSP) & --- & Chủ đề chính: đối chiếu lợi suất hủy niêm yết với giá ngoài sàn & Mức điều chỉnh lợi suất hủy niêm yết $-30\%$ & Lợi suất tổng gộp lợi suất hủy niêm yết của CRSP \\
-		Shumway--Warther~\cite{ShumwayWarther1999} & 1972--1995; Nasdaq (CRSP) & --- & Chủ đề chính: như trên, cho Nasdaq & Mức điều chỉnh $-55\%$; hiệu ứng quy mô biến mất sau hiệu chỉnh & Như trên, trên khoảng 1000 mã thanh khoản cao \\
-	\end{longtable}
-}
+	{\footnotesize
+		\setstretch{1.0}
+		\setlength{\tabcolsep}{2.5pt}
+		\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}
+				>{\raggedright\arraybackslash}p{2.8cm}
+				>{\raggedright\arraybackslash}p{1.3cm}
+				>{\raggedright\arraybackslash}p{3cm}
+				>{\raggedright\arraybackslash}p{3.6cm}
+				>{\raggedright\arraybackslash}p{2.8cm}@{}}
+			\caption{So sánh bốn chiều và khác biệt với đề tài của các công trình về dữ liệu và backtest}\label{tab:rw-mlops}                                                                                                                                                                                                                                                                     \\
+			\toprule
+			\textbf{Công trình}                            & \textbf{Thời gian và universe}                                    & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias}                                & \textbf{Chỉ số chính}                                                                           & \textbf{Khác biệt với đề tài}                                    \\
+			\midrule
+			\endfirsthead
+			\multicolumn{6}{@{}l}{\textit{Bảng~\ref{tab:rw-mlops} (tiếp theo)}}                                                                                                                                                                                                                                                                                                                   \\
+			\toprule
+			\textbf{Công trình}                            & \textbf{Thời gian và universe}                                    & \textbf{Giả định chi phí} & \textbf{Xử lý survivorship bias}                                & \textbf{Chỉ số chính}                                                                           & \textbf{Khác biệt với đề tài}                                    \\
+			\midrule
+			\endhead
+			\bottomrule
+			\multicolumn{6}{@{}p{16cm}@{}}{\scriptsize ``---'': nguồn gốc không báo cáo.}                                                                                                                                                                                                                                                                                                         \\
+			\endlastfoot
+			\bottomrule
+			\endfoot
+			Bailey và cộng sự~\cite{Bailey2014,Bailey2017} & Ma trận thử nghiệm mô phỏng; lịch sử chỉ số và hợp đồng tương lai & ---                       & ---                                                             & PBO trên $[0,1]$ ($>0{,}5$ là overfitting); mức suy giảm Sharpe từ trong mẫu sang out-of-sample & Báo cáo tách riêng config chọn trên giai đoạn test               \\
+			Brown và cộng sự~\cite{Brown1992}              & Mô phỏng các khối 5 năm                                           & ---                       & Chủ đề chính: tác động của việc loại quỹ thất bại               & Tính dai dẳng hiệu quả giả tạo; tương quan giả giữa rủi ro và lợi suất                          & Áp dụng cho cổ phiếu: universe từ danh sách Russell~1000 lịch sử \\
+			Elton--Gruber--Blake~\cite{Elton1996}          & Quỹ tương hỗ Mỹ tồn tại cuối năm 1976                             & ---                       & Chủ đề chính: đo thiên lệch do quỹ giải thể, sáp nhập           & Lợi suất và alpha bị thổi phồng $\approx$0,9 điểm \%/năm                                        & Giữ các mã đã hủy niêm yết trong universe                        \\
+			Shumway~\cite{Shumway1997}                     & 1962--1993; NYSE, AMEX (CRSP)                                     & ---                       & Chủ đề chính: đối chiếu lợi suất hủy niêm yết với giá ngoài sàn & Mức điều chỉnh lợi suất hủy niêm yết $-30\%$                                                    & Lợi suất tổng gộp lợi suất hủy niêm yết của CRSP                 \\
+			Shumway--Warther~\cite{ShumwayWarther1999}     & 1972--1995; Nasdaq (CRSP)                                         & ---                       & Chủ đề chính: như trên, cho Nasdaq                              & Mức điều chỉnh $-55\%$; hiệu ứng quy mô biến mất sau hiệu chỉnh                                 & Như trên, trên khoảng 1000 mã thanh khoản cao                    \\
+		\end{longtable}
+	}
 
 % ======================================================================
 \section{Các công trình nền tảng}\label{sec:rw-foundations}

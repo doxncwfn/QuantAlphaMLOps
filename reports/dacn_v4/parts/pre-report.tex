@@ -49,17 +49,31 @@ Nếu phát hiện gian lận, Nhóm chịu hoàn toàn trách nhiệm trước 
 
 \newpage
 \frontchapter{Lời cảm ơn}
-\todo{Lời cảm ơn}
+Trước hết, nhóm xin gửi lời cảm ơn sâu sắc nhất đến TS.~Phạm An Vinh vì sự hướng dẫn chuyên môn xuất sắc và định hướng tầm nhìn xuyên suốt đề tài. Kiến thức chuyên sâu của Thầy về tài chính định lượng cùng những góc nhìn thực tiễn đối với các chiến lược \eng{alpha} là nền tảng cốt lõi cho nghiên cứu này. Kinh nghiệm thực tế của Thầy đã giúp nhóm giải quyết các bài toán phức tạp trong mô hình hóa thị trường tài chính, nhận diện xu hướng thống kê và phân tích động học vi cấu trúc thị trường. Bên cạnh đó, sự giám sát chặt chẽ của Thầy đã nâng cao đáng kể độ chính xác của các phân tích định lượng, từ đánh giá thực nghiệm, thiết kế đặc trưng cho đến kiểm thử hồi cứu (\eng{backtesting}) các \eng{pipeline} xếp hạng cổ phiếu.
+
+\medskip
+
+Nhóm cũng xin bày tỏ lòng biết ơn chân thành đến giảng viên hướng dẫn TS.~Nguyễn An Khương. Sự hỗ trợ quý báu và định hướng học thuật kiên định của Thầy đã giúp nhóm mài giũa tư duy kỹ thuật và rèn luyện phương pháp tiếp cận chặt chẽ, có hệ thống trong cả nghiên cứu lẫn hiện thực kỹ thuật. Nhóm đặc biệt trân trọng việc Thầy đã tận tình cung cấp các tài liệu nền tảng và tài liệu chuyên ngành, đóng vai trò then chốt trong việc hình thành, tổ chức cấu trúc và hoàn thành các mục tiêu nghiên cứu của đề tài.
+
+\medskip
+
+Nhóm cũng xin gửi lời cảm ơn chân thành đến anh Nguyễn Dương Nhật (Học viên Thạc sĩ, \href{https://www.fau.de/}{FAU}) và chị Trương Nguyễn Duyên Anh (Sinh viên Cử nhân, \href{https://www.uni-augsburg.de/en/}{Universität Augsburg}) vì sự hỗ trợ quý báu trong việc tìm kiếm, thu thập và tổng hợp bộ dữ liệu sử dụng trong đề tài. Những nỗ lực chung của anh chị trong khâu thu thập, chuẩn bị dữ liệu và thiết kế kiến trúc đã tạo nên nền tảng kỹ thuật thiết yếu cho quá trình phân tích thực nghiệm và kiểm chứng các mô hình định lượng.
+
+\medskip
+
+Nhóm cũng xin trân trọng cảm ơn quý Thầy Cô trong Hội đồng đánh giá --- TS.~Nguyễn Quang Hùng, ThS.~Nguyễn Hữu Hiếu và ThS.~Trần Trương Tuấn Phát --- cùng tập thể quý Thầy Cô Khoa Khoa học và Kỹ thuật Máy tính, Trường Đại học Bách khoa -- ĐHQG TP.HCM đã trang bị nền tảng kiến thức vững chắc và dành thời gian đọc, nhận xét để nhóm tiếp tục nâng cao chất lượng đề tài cho giai đoạn Luận văn tốt nghiệp.
+
+\medskip
+
+Cuối cùng, nhóm xin cảm ơn gia đình và bạn bè đã luôn động viên, tạo điều kiện thuận lợi trong suốt thời gian học tập và nghiên cứu.
 
 \newpage
 \frontchapter{Tóm tắt}
-Đề tài xây dựng hệ thống xếp hạng cổ phiếu Mỹ theo \eng{cross-section} bằng học sâu và dùng thứ hạng để xây dựng danh mục \eng{long--short}. Hệ thống được thiết kế theo nguyên tắc \eng{point-in-time}, theo đó đại lượng tại ngày quyết định chỉ được phép dùng dữ liệu đã có trước ngày đó. Dữ liệu gồm giá ngày giai đoạn 2000--2024 của các cổ phiếu thuộc chỉ số Russell 1000 từ CRSP qua WRDS, kể cả các mã đã hủy niêm yết. Mỗi ngày, hệ thống chấm điểm tối đa 1000 mã thanh khoản nhất dựa trên cửa sổ 60 phiên của 34 đặc trưng giá--khối lượng và vector trạng thái thị trường 28 chiều.
+Chiến lược long--short theo cross-section xếp hạng cổ phiếu mỗi ngày, mua nhóm dự báo tốt nhất và bán khống nhóm dự báo kém nhất. Hiệu quả đo trong nghiên cứu của loại chiến lược này thường không giữ được khi triển khai, vì hai nguyên nhân chính: dữ liệu vô tình chứa thông tin tương lai, và chi phí giao dịch bào mòn lợi nhuận của một tín hiệu đổi nhanh. Đề tài xây dựng một quy trình xếp hạng và xây dựng danh mục cho cổ phiếu Mỹ vốn hóa lớn, nhằm đo hiệu quả ở mức sát với điều kiện thực tế.
 
-Mô hình xếp hạng gồm cổng đặc trưng theo trạng thái thị trường, LSTM với \eng{attention pooling} trên từng mã và Transformer theo \eng{cross-section} không dùng \eng{positional encoding}. Mô hình được huấn luyện bằng hàm \eng{loss} Spearman dựa trên \eng{soft ranking} cho hai chân trời lợi suất thô Delay-1 Open-to-Open: 1 ngày ($t+1$) và 5 ngày ($t+5$). Các mô hình được kiểm chứng bằng \eng{walk-forward} mở rộng 14 \eng{fold} có \eng{purge} và \eng{embargo}, với giai đoạn kiểm tra 2011--2024. Tầng danh mục chuyển điểm số thành 14 chiến lược xếp hạng và Top-10\% với quy mô vốn cố định (không tái đầu tư), kết hợp trung hòa beta theo ngành, nghịch đảo độ biến động và các cơ chế kiểm soát vòng quay như vùng đệm, giữ lệnh định kỳ và làm mượt tín hiệu.
+Dữ liệu được dựng theo nguyên tắc point-in-time trên các cổ phiếu từng thuộc chỉ số Russell 1000 giai đoạn 2000--2024, kể cả các mã đã hủy niêm yết. Mô hình học sâu kết hợp diễn biến giá của từng cổ phiếu với sự so sánh giữa các cổ phiếu trong cùng ngày, điều chỉnh theo trạng thái thị trường, và được huấn luyện trực tiếp để xếp hạng cho hai tầm dự báo 1 ngày và 5 ngày. Tầng danh mục so sánh các cơ chế kiểm soát turnover dưới chi phí giao dịch. Toàn bộ quy trình được đánh giá out-of-sample theo từng năm trong giai đoạn 2011--2024. Đề tài cũng thiết kế kiến trúc \ac{MLOps} để vận hành quy trình hằng ngày trên dữ liệu mới.
 
-Tín hiệu của cả hai mô hình dương ổn định trên toàn bộ 14/14 \eng{fold} kiểm tra: mô hình dự đoán $t+1$ đạt \ac{IC} 1 ngày trung bình 0{,}0281 (\ac{ICIR} = 2{,}822), còn mô hình dự đoán $t+5$ đạt \ac{IC} 5 ngày trung bình 0{,}0300 (\ac{ICIR} = 3{,}585). Trên giai đoạn \eng{out-of-sample} 2011--2024, các chiến lược danh mục đều đạt Sharpe gộp quanh 1{,}06--1{,}12 và duy trì Sharpe ròng dương ở mức phí 5~\ac{bps}: chiến lược xếp hạng dùng vùng đệm trên mô hình $t+1$ đạt Sharpe ròng 0{,}734 (vòng quay 8{,}977\%, mức sụt giảm tối đa 11{,}024\%) và chiến lược Top-10\% dùng vùng đệm trên mô hình $t+5$ đạt Sharpe ròng 0{,}719 (tăng trưởng kép 11{,}859\%), đều vượt mốc đối chứng đồng tỷ trọng (Sharpe 0{,}687, mức sụt giảm tối đa 41{,}834\%).
-
-Bên cạnh mô hình và danh mục lịch sử, đề tài kiểm định chống rò rỉ tương lai bằng phép thử \eng{Future-Shock} tự động trên 34 đặc trưng và đề xuất kiến trúc \ac{MLOps} \eng{end-to-end} gồm năm phân vùng tách biệt (thu thập đa nguồn, kho dữ liệu ba lớp cùng \eng{Sink DB}, tái huấn luyện hằng năm, phục vụ mô hình theo lô cuối ngày và tầng chiến lược--giám sát) làm nền tảng vận hành thực tế từ năm 2025.
+Tín hiệu của cả hai mô hình dương ở mọi năm kiểm tra. Ở tầng danh mục, chi phí giao dịch là yếu tố quyết định, và mức kiểm soát turnover cần thiết phụ thuộc vào độ bền của tín hiệu: tín hiệu 1 ngày đổi nhanh cần cả làm mượt lẫn lọc lệnh nhỏ, còn tín hiệu 5 ngày bền hơn chỉ cần một vùng đệm. Ở mức phí 5~\ac{bps}, danh mục tốt nhất đạt Sharpe ròng 0{,}734, cao hơn 0{,}687 của danh mục đồng tỷ trọng, với mức sụt giảm tối đa thấp hơn rõ rệt.
 
 \vspace{0.5em}
 \noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.

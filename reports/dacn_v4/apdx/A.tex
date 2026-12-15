@@ -1,0 +1,112 @@
+% Phụ lục B. Độ đo và giao thức kiểm chứng
+\startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
+	Độ đo và giao thức kiểm chứng
+}
+\part{Độ đo và giao thức kiểm chứng}\label{ch:app-metrics}
+
+Phụ lục này đặc tả giao thức kiểm chứng \eng{walk-forward} và cách chia \eng{fold} của đề tài, rồi định nghĩa các độ đo tín hiệu, độ đo danh mục và kiểm định thống kê dùng ở Chương~\ref{ch:experiments}.
+
+\section{Kiểm chứng walk-forward}\label{sec:app-wf}
+
+\paragraph{Vì sao không dùng kiểm chứng chéo ngẫu nhiên.} Kiểm chứng chéo ngẫu nhiên không phù hợp với dữ liệu của đề tài, vì dữ liệu có cấu trúc bảng: nhiều cổ phiếu theo chiều \eng{cross-section}, quan sát qua nhiều phiên theo thời gian. Trên dữ liệu như vậy, hai loại rò rỉ dễ phát sinh. Rò rỉ theo thời gian dùng thông tin tương lai để dự báo hiện tại, còn rò rỉ theo \eng{cross-section} chuẩn hóa bằng thống kê gộp chứa cả giai đoạn kiểm tra. Kiểm chứng chéo $k$ phần (\ac{CV}) chia ngẫu nhiên làm vỡ thứ tự thời gian. Cách chia theo nhóm mã giữ được \eng{cross-section} nhưng vẫn vi phạm thứ tự thời gian (Bảng~\ref{tab:app-validation}). Trong tài chính, nhãn kỳ hạn dài chồng lấn nhau và tỷ số tín hiệu trên nhiễu thấp, nên các vi phạm này cho kết quả kiểm chứng tốt một cách giả tạo~\cite{LopezdePrado2018}.
+
+\begin{table}[H]
+	\centering
+	\caption{So sánh các lược đồ kiểm chứng cho dữ liệu bảng.}
+	\label{tab:app-validation}
+	\small
+	\begin{tabularx}{\linewidth}{@{}l *{4}{>{\centering\arraybackslash}X}@{}}
+		\toprule
+		\textbf{Lược đồ}             & \textbf{Tôn trọng thời gian} & \textbf{Chọn tham số không thiên lệch} & \textbf{Giữ \eng{cross-section}} & \textbf{Chi phí tính toán} \\
+		\midrule
+		$k$ phần ngẫu nhiên          & Không                        & Không                                  & Không                            & Thấp                       \\
+		$k$ phần theo nhóm mã        & Không                        & Không                                  & Có                               & Thấp                       \\
+		\eng{Walk-forward} đơn       & Có                           & Không                                  & Có                               & Trung bình                 \\
+		\eng{Walk-forward} lồng nhau & Có                           & Có                                     & Có                               & Cao                        \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\paragraph{\eng{Walk-forward} và \eng{walk-forward} lồng nhau.} Kiểm chứng \eng{walk-forward} (đánh giá với gốc trượt) bảo đảm tập huấn luyện luôn đứng trước tập kiểm tra theo thời gian~\cite{pardo2008evaluation, Tashman2000}. Với cửa sổ mở rộng, mô hình tại $t$ chỉ huấn luyện trên dữ liệu từ đầu đến $t-1$, phản ánh đúng quy trình huấn luyện lại định kỳ khi triển khai~\cite{hyndman2021forecasting}. Tuy nhiên, nếu dùng chung một tập kiểm định cho cả chọn tham số và báo cáo, kết quả sẽ thiên lạc quan do \eng{overfitting}~\cite{cawley2010overfitting}. Lược đồ lồng nhau tách hai vai trò này. Vòng trong chọn cấu hình chỉ trên cửa sổ huấn luyện của vòng ngoài, còn vòng ngoài huấn luyện lại với cấu hình đã chọn và đánh giá trên khối tương lai. Gọi $\mathcal{C}$ là tập cấu hình ứng viên và $T^{(k)}_{\mathrm{test}}$ là điểm bắt đầu khối kiểm tra thứ $k$; vòng trong chọn
+\begin{equation}
+	\vartheta^{(k)}_{\mathrm{opt}} = \arg\max_{\vartheta \in \mathcal{C}} \frac{1}{J} \sum_{j=1}^{J} S\big(f_{\vartheta}(\mathcal{D}^{(j)}_{\mathrm{train}}),\ \mathcal{D}^{(j)}_{\mathrm{val}}\big),
+	\qquad \mathcal{D}^{(j)}_{\mathrm{val}} \subset \{ t < T^{(k)}_{\mathrm{test}} \},
+	\label{eq:app-nested}
+\end{equation}
+trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm kiểm định tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Ở giai đoạn này, tham số mô hình cố định trong cấu hình thí nghiệm, nên vòng trong chỉ chọn \eng{epoch} và quyết định dừng sớm trên khối kiểm định của từng \eng{fold}. Việc chọn giữa nhiều cấu hình bằng vòng trong đầy đủ theo~\eqref{eq:app-nested} là một hạng mục của giai đoạn 2 (mục~\ref{sec:concl-thesis-outline}).
+
+\paragraph{Cách chia \eng{fold} của đề tài.} Mọi khoảng được đếm theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu và $t \ge L$ với $L = 60$. Các ngày quyết định giai đoạn kiểm tra 2011--2024 được chia thành 14 khối theo năm lịch liên tiếp. Tập huấn luyện của mỗi \eng{fold} mở rộng từ ngày quyết định đầu tiên (năm 2000), và tập kiểm định của mỗi năm kiểm tra $Y$ là đúng 1 năm lịch liền trước ($Y-1$). Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian. Ba tập của mỗi \eng{fold} xác định theo~\eqref{eq:bg-wf-split} với hai khoảng đệm có cơ sở ở mục~\ref{sec:bg-walk-forward}. Số phiên \eng{purge} là $P = h + 1$ theo~\eqref{eq:bg-purge}, tức 2 phiên với nhãn 1 ngày ($t+1$) và 6 phiên với nhãn 5 ngày ($t+5$), còn \eng{embargo} là $E = 5$ phiên. Khi đó $P$ phiên ngăn cách huấn luyện với kiểm định, và $P + E$ phiên ngăn cách kiểm định với kiểm tra (Hình~\ref{fig:bg-purge-embargo}).
+
+\section{Độ đo tín hiệu}\label{sec:app-signal-metrics}
+
+Mọi độ đo tín hiệu được tính trong từng ngày rồi lấy trung bình theo ngày; cổ phiếu không bao giờ được gộp qua các ngày. Tại ngày $t$, gọi $\mathcal{V}_t$ là tập mã có điểm số và có nhãn, $n_t = \lvert \mathcal{V}_t \rvert$; ngày $t$ chỉ được tính khi $n_t \ge 20$.
+
+\ac{IC} tại ngày $t$ là tương quan hạng~\eqref{eq:bg-rank-ic} giữa điểm số và nhãn trên $\mathcal{V}_t$. Trên một tập $\mathcal{T}$ gồm $n$ ngày (một \eng{fold} hoặc toàn giai đoạn), các độ đo tổng hợp là
+\begin{equation}
+	\overline{\mathrm{IC}} = \frac{1}{n} \sum_{t \in \mathcal{T}} \mathrm{IC}_t, \qquad
+	\mathrm{ICIR} = \frac{\overline{\mathrm{IC}}}{\mathrm{std}(\mathrm{IC})}, \qquad
+	t_{\mathrm{IC}} = \mathrm{ICIR} \cdot \sqrt{n}, \qquad
+	\mathrm{Hit} = \frac{1}{n} \sum_{t \in \mathcal{T}} \mathbf{1}[\mathrm{IC}_t > 0],
+	\label{eq:app-icir}
+\end{equation}
+với độ lệch chuẩn mẫu và \ac{ICIR} không quy về năm. Thống kê $t_{\mathrm{IC}}$ giả định các $\mathrm{IC}_t$ độc lập. Với nhãn 5 ngày, giả định này không đúng: nhãn của các ngày liền nhau chồng lấn, nên các $\mathrm{IC}_t$ liền nhau tương quan.
+
+\begin{definition}[\ac{IC} đuôi]
+	Với ngưỡng $q_{\text{tail}} = 0{,}05$, \ac{IC} đuôi tại ngày $t$ là \ac{IC} hạng tính riêng trên các mã có phân vị dự báo $(\rk(s_{i,t}) + 0{,}5)/n_t$ không nhỏ hơn $1 - q_{\text{tail}}$ hoặc không lớn hơn $q_{\text{tail}}$. Ngày $t$ chỉ được tính khi có ít nhất 6 mã ở đuôi.
+\end{definition}
+
+\ac{IC} đuôi đo chất lượng xếp hạng ở hai đầu phân phối dự báo, nơi danh mục \eng{long--short} đặt vị thế. Vì vậy, điểm chọn \eng{epoch} trên tập kiểm định cộng thêm \ac{IC} đuôi: điểm này là $\overline{\mathrm{IC}} + 0{,}5 \cdot \overline{\mathrm{IC}}_{\text{đuôi}}$ (mục~\ref{sec:method-training}). Cả \ac{IC} và \ac{IC} đuôi dùng hạng tính bằng phép sắp xếp không ổn định, nên các giá trị trùng nhau (ví dụ lợi suất bằng 0) nhận các hạng khác nhau tùy ý thay vì hạng trung bình.
+
+\section{Độ đo danh mục}\label{sec:app-portfolio-metrics}
+
+Gọi $w_t$ là vector tỷ trọng tại ngày $t$, $R_t$ là vector lợi suất ngày của các mã, và $w^{\text{d}}_t$ là danh mục của ngày trước sau khi trôi theo giá~\eqref{eq:bg-drift}. Lợi suất gộp là $g_t = w_t^\top R_t$. Giá trị giao dịch hai chiều là $\mathrm{traded}_t = \lVert w_t - w^{\text{d}}_t \rVert_1$, và lợi suất ròng ở chi phí $c$~\ac{bps} mỗi chiều là
+\begin{equation}
+	r^{(c)}_t = g_t - c \cdot 10^{-4} \cdot \mathrm{traded}_t,
+	\label{eq:app-net}
+\end{equation}
+trên quy mô vốn cố định (không tái đầu tư) với chi phí tuyến tính $c \in \{2, 5\}$~\ac{bps} mỗi chiều. Mọi độ đo dưới đây tính trên các ngày của giai đoạn \eng{out-of-sample}, với $T$ ngày và lợi suất ngày $r_t$.
+
+\begin{table}[H]
+	\centering
+	\caption{Định nghĩa các độ đo danh mục.}
+	\label{tab:app-portfolio-metrics}
+	\small
+	\renewcommand{\arraystretch}{1.35}
+	\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{0.71\linewidth} @{}}
+		\toprule
+		\textbf{Độ đo}                & \textbf{Định nghĩa}                                                                                                                                                                 \\
+		\midrule
+		Tỷ số Sharpe                  & $\mathrm{SR} = \sqrt{252}\; \bar{r} / \mathrm{std}(r)$; Sharpe gộp dùng $g_t$, Sharpe ròng dùng $r^{(c)}_t$ với $c = 2$ hoặc $5$                                                    \\
+		Sharpe \ac{HAC}~\cite{Lo2002} & $\mathrm{SR}_{\mathrm{HAC}} = \mathrm{SR} \big/ \sqrt{\max\big(1 + 2 \sum_{k=1}^{5} (1 - k/6)\, \hat{\rho}_k,\ 0{,}25\big)}$, với $\hat{\rho}_k$ là tự tương quan bậc $k$ của $r_t$ \\
+		Giá trị tài sản ròng          & $\mathrm{NAV}_t = \prod_{s \le t} (1 + r_s)$                                                                                                                                        \\
+		\acs{CAGR}                    & $\mathrm{NAV}_T^{\,252/T} - 1$                                                                                                                                                      \\
+		\eng{Drawdown} tối đa         & $\max_t \big(1 - \mathrm{NAV}_t / \max_{s \le t} \mathrm{NAV}_s\big)$                                                                                                               \\
+		\eng{Turnover} một chiều      & theo ngày $\tfrac{1}{2}\, \overline{\mathrm{traded}}$; theo năm $\tfrac{1}{2}\, \overline{\mathrm{traded}} \cdot 252$                                                               \\
+		Chi phí hòa vốn               & $c^{*} = 5\,\mathrm{SR}_g / (\mathrm{SR}_g - \mathrm{SR}_5)$ (\ac{bps}), ngoại suy tuyến tính từ Sharpe gộp và Sharpe ròng ở 5~\ac{bps}; bằng $0$ nếu $\mathrm{SR}_g \le 0$         \\
+		Tỷ số thông tin               & $\mathrm{IR} = \sqrt{252}\; \overline{(r - r^{b})} / \mathrm{std}(r - r^{b})$, với $r^{b}$ là lợi suất danh mục đồng tỷ trọng trên \eng{universe}                                   \\
+		Số mã hiệu dụng               & trung bình theo ngày của $\big(\sum_i \lvert w_{i,t} \rvert\big)^2 / \sum_i w_{i,t}^2$                                                                                              \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Chi phí hòa vốn dựa trên tính tuyến tính xấp xỉ của Sharpe ròng theo $c$, suy ra từ~\eqref{eq:app-net}. Với \eng{turnover} một chiều $\mathrm{TO}$ và biến động năm $\sigma_{\mathrm{ann}}$, mỗi \ac{bps} chi phí làm Sharpe năm giảm khoảng $\kappa = 252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO} / \sigma_{\mathrm{ann}}$.
+
+\section{Kiểm định thống kê}\label{sec:app-tests}
+
+\paragraph{Kiểm định chênh lệch Sharpe của Ledoit--Wolf.} Kiểm định này so sánh Sharpe của hai chuỗi lợi suất cùng ngày, với giả thuyết $H_0: \mathrm{SR}_A = \mathrm{SR}_B$. Thống kê $\Delta\widehat{\mathrm{SR}}$ là hàm của bốn mô-men $(\bar r_A, \bar r_B, \overline{r_A^2}, \overline{r_B^2})$. Sai số chuẩn tính bằng phương pháp delta với ma trận hiệp phương sai \ac{HAC} của bốn mô-men (nhân Bartlett, 5 bậc trễ), cho thống kê $z$ và giá trị $p$~\cite{LedoitWolf2008}.
+
+\paragraph{\eng{Bootstrap} khối vòng.} Khoảng tin cậy 95\% của Sharpe, \ac{CAGR}, \eng{drawdown} tối đa và xác suất $\mathrm{SR} > 0$ được ước lượng bằng 1000 lần lấy mẫu lại theo khối 21 ngày nối vòng, giữ cấu trúc tự tương quan trong mỗi khối~\cite{PolitisRomano1992,PolitisRomano1994}.
+\glossentry{bootstrap}{lấy mẫu lại có hoàn lại để ước lượng phân phối của một thống kê}
+
+\paragraph{Tỷ số Sharpe đã hiệu chỉnh.} \ac{DSR} là xác suất Sharpe thật lớn hơn mức Sharpe cao nhất kỳ vọng khi thử $N$ cấu hình không có kỹ năng~\cite{BaileyLopezDePrado2014}:
+\begin{equation}
+	\mathrm{DSR} = \Phi\!\left( \frac{(\widehat{\mathrm{SR}} - \mathrm{SR}_0)\sqrt{T - 1}}{\sqrt{1 - \hat\gamma_3\, \widehat{\mathrm{SR}} + \frac{\hat\gamma_4 - 1}{4}\, \widehat{\mathrm{SR}}^2}} \right),
+	\label{eq:app-dsr}
+\end{equation}
+\begin{equation}
+	\mathrm{SR}_0 = \sqrt{\Var[\widehat{\mathrm{SR}}_n]}\left( (1 - \gamma)\, \Phi^{-1}\!\Big(1 - \frac{1}{N}\Big) + \gamma\, \Phi^{-1}\!\Big(1 - \frac{1}{N e}\Big) \right),
+	\label{eq:app-dsr0}
+\end{equation}
+trong đó $\widehat{\mathrm{SR}}$ tính theo ngày (không quy về năm), $\hat\gamma_3$ và $\hat\gamma_4$ là độ lệch và độ nhọn của lợi suất. Đại lượng $\Var[\widehat{\mathrm{SR}}_n]$ là phương sai của Sharpe qua $N$ cấu hình đã thử, $\gamma \approx 0{,}5772$ là hằng số Euler--Mascheroni và $\Phi$ là hàm phân phối chuẩn tắc. Đề tài lấy $N$ bằng tổng số cấu hình được báo cáo ở Chương~\ref{ch:experiments}.
+
+\paragraph{Phân rã theo nhân tố.} Lợi suất vượt lãi suất phi rủi ro của danh mục được hồi quy trên sáu nhân tố: thị trường, quy mô, giá trị, khả năng sinh lời, đầu tư~\cite{FamaFrench2015} và động lượng~\cite{Carhart1997}. Hệ số chặn là \eng{alpha} theo ngày; sai số chuẩn tính theo Newey và West~\cite{NeweyWest1987} với 5 bậc trễ.

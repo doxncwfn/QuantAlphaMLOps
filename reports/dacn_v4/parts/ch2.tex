@@ -9,7 +9,7 @@ Chương này trình bày các khái niệm và công thức nền tảng cho ph
 % =====================================================================
 \section{Xếp hạng theo cross-section và hệ số thông tin}\label{sec:bg-signal-oos}
 
-Mục~\ref{sec:intro-problem} đã đặt bài toán của đề tài dưới dạng xếp hạng cổ phiếu theo cross-section. Mục này giải thích vì sao cách đặt bài toán đó hợp lý về mặt lý thuyết, rồi giới thiệu thước đo dùng để đánh giá một tín hiệu xếp hạng. Hai nội dung này là nền cho hàm mục tiêu train ở mục~\ref{sec:method-training} và cách đánh giá tín hiệu ở mục~\ref{sec:exp-signal}.
+Mục~\ref{sec:intro-problem} đã đặt bài toán của đề tài dưới dạng xếp hạng cổ phiếu theo cross-section. Mục này giải thích vì sao cách đặt bài toán đó hợp lý về mặt lý thuyết, rồi giới thiệu thước đo dùng để đánh giá một tín hiệu xếp hạng. Hai nội dung này là nền tảng cho hàm mục tiêu huấn luyện ở mục~\ref{sec:method-training} và cách đánh giá tín hiệu ở mục~\ref{sec:exp-signal}.
 
 Lợi suất của một cổ phiếu gồm hai phần: phần do cả thị trường cùng tăng hoặc cùng giảm, và phần riêng của cổ phiếu đó. Lợi thế của nhà đầu tư chỉ nằm ở phần thứ hai, gọi là alpha~\cite{FamaFrench1992,FamaFrench1993}. Về hình thức, theo mô hình một nhân tố, lợi suất của cổ phiếu $i$ tại ngày $t$ phân rã thành
 \begin{equation}
@@ -55,19 +55,19 @@ Mục này trình bày các dạng data leakage phát sinh từ ba đặc điể
 
 \subsection{Data leakage}\label{sec:bg-leakage}
 
-Data leakage (data leakage) xảy ra khi thông tin không có sẵn tại thời điểm ra quyết định lọt vào quá trình training, chọn mô hình hoặc đánh giá~\cite{LopezdePrado2018}. Rò rỉ nguy hiểm vì nó không gây lỗi thực thi: mô hình vẫn chạy, các độ đo vẫn được tính, chỉ có kết quả là tốt hơn thực tế một cách âm thầm. Mỗi đặc điểm nêu trên mở ra một dạng rò rỉ riêng. Đặc điểm thứ nhất, phụ thuộc theo thời gian, dẫn tới rò rỉ look-ahead, tức một đại lượng tại ngày $t$ dùng thông tin chỉ có sau $t$. Dạng rò rỉ này có thể xuất hiện ở khâu chia tập, khi kiểm chứng chéo ngẫu nhiên cho mô hình học từ những ngày nằm sau tập test. Nó cũng có thể xuất hiện ở khâu xây dựng feature, chẳng hạn khi lợi suất thị trường được tính cả trên các mã chỉ gia nhập universe về sau. Ở khâu chuẩn hóa, rò rỉ xảy ra khi thống kê chuẩn hóa được tính trên toàn bộ lịch sử. Survivorship bias (mục~\ref{sec:intro-motivation}) cũng là một dạng rò rỉ look-ahead, vì việc biết mã nào còn tồn tại đến cuối giai đoạn nghiên cứu là thông tin của tương lai~\cite{Brown1992,Elton1996}. Ngoài lợi suất thấp trước khi rời sàn, lợi suất của chính ngày hủy niêm yết thường bị thiếu, ở mức khoảng $-30\%$ theo ước lượng của Shumway~\cite{Shumway1997,ShumwayWarther1999}.
+Rò rỉ thông tin (data leakage) xảy ra khi thông tin không có sẵn tại thời điểm ra quyết định lọt vào quá trình huấn luyện, chọn mô hình hoặc đánh giá~\cite{LopezdePrado2018}. Rò rỉ nguy hiểm vì nó không gây lỗi thực thi: mô hình vẫn chạy, các độ đo vẫn được tính, chỉ có kết quả là tốt hơn thực tế một cách âm thầm. Mỗi đặc điểm nêu trên mở ra một dạng rò rỉ riêng. Đặc điểm thứ nhất, phụ thuộc theo thời gian, dẫn tới rò rỉ look-ahead, tức một đại lượng tại ngày $t$ dùng thông tin chỉ có sau $t$. Dạng rò rỉ này có thể xuất hiện ở khâu chia tập, khi kiểm chứng chéo ngẫu nhiên cho mô hình học từ những ngày nằm sau tập test. Nó cũng có thể xuất hiện ở khâu xây dựng feature, chẳng hạn khi lợi suất thị trường được tính cả trên các mã chỉ gia nhập universe về sau. Ở khâu chuẩn hóa, rò rỉ xảy ra khi thống kê chuẩn hóa được tính trên toàn bộ lịch sử. Survivorship bias (mục~\ref{sec:intro-motivation}) cũng là một dạng rò rỉ look-ahead, vì việc biết mã nào còn tồn tại đến cuối giai đoạn nghiên cứu là thông tin của tương lai~\cite{Brown1992,Elton1996}. Ngoài lợi suất thấp trước khi rời sàn, lợi suất của chính ngày hủy niêm yết thường bị thiếu, ở mức khoảng $-30\%$ theo ước lượng của Shumway~\cite{Shumway1997,ShumwayWarther1999}.
 \glossentry{data leakage}{data leakage}\glossentry{look-ahead}{}
 
-Đặc điểm thứ hai, label trải trên nhiều phiên, dẫn tới rò rỉ label. Ngay cả khi tập train nằm hoàn toàn trước tập validation, label của những mẫu cuối tập train vẫn dùng lợi suất của các phiên thuộc tập kế tiếp. Mô hình vì thế được train trên một phần kết quả mà nó sẽ được đánh giá. Đặc điểm thứ ba, tín hiệu yếu, không tạo ra một dạng rò rỉ mới nhưng làm rò rỉ do lựa chọn trở nên đặc biệt nguy hiểm. Rò rỉ do lựa chọn xảy ra khi config được chọn dựa trên kết quả của chính giai đoạn test~\cite{Bailey2014,Arnott2019}. Khi tín hiệu thật chỉ rất nhỏ, chênh lệch giữa các config chủ yếu do nhiễu, nên config tốt nhất trên giai đoạn test dễ là config gặp may. Khác với hai dạng trước, dạng rò rỉ này không nằm trong dữ liệu mà nằm trong cách dùng kết quả.
+Đặc điểm thứ hai, label trải trên nhiều phiên, dẫn tới rò rỉ label. Ngay cả khi tập train nằm hoàn toàn trước tập validation, label của những mẫu cuối tập train vẫn dùng lợi suất của các phiên thuộc tập kế tiếp. Mô hình vì thế được huấn luyện trên một phần kết quả mà nó sẽ được đánh giá. Đặc điểm thứ ba, tín hiệu yếu, không tạo ra một dạng rò rỉ mới nhưng làm rò rỉ do lựa chọn trở nên đặc biệt nguy hiểm. Rò rỉ do lựa chọn xảy ra khi config được chọn dựa trên kết quả của chính giai đoạn test~\cite{Bailey2014,Arnott2019}. Khi tín hiệu thật chỉ rất nhỏ, chênh lệch giữa các config chủ yếu do nhiễu, nên config tốt nhất trên giai đoạn test dễ là config gặp may. Khác với hai dạng trước, dạng rò rỉ này không nằm trong dữ liệu mà nằm trong cách dùng kết quả.
 
 \subsection{Giao thức kiểm chứng}\label{sec:bg-walk-forward}
 
-Giao thức kiểm chứng gồm ba thành phần, mỗi thành phần chặn một dạng rò rỉ nêu trên. Thành phần thứ nhất là lược đồ walk-forward mở rộng, chặn rò rỉ look-ahead ở khâu chia tập. Kiểm chứng chéo $k$-fold ngẫu nhiên không phù hợp với dữ liệu tài chính vì tập train của một fold chứa cả những ngày nằm sau tập test. Lược đồ walk-forward mô phỏng đúng cách mô hình được dùng trong thực tế. Ở fold thứ $k$, mô hình chỉ học từ quá khứ, chọn epoch trên tập validation liền sau tập train và được đánh giá trên tập test kế tiếp (Hình~\ref{fig:bg-walk-forward}). Ghép các tập test liên tiếp tạo thành một chuỗi out-of-sample liên tục, trên đó mọi điểm đều do một mô hình chưa từng thấy giai đoạn đó tạo ra. Lược đồ mở rộng dùng toàn bộ lịch sử có sẵn ở mỗi fold, phù hợp khi quan hệ giữa feature và lợi suất tương đối ổn định. Ngược lại, lược đồ cửa sổ trượt chỉ dùng một khoảng gần nhất, thích nghi nhanh hơn với thay đổi market regime nhưng có ít dữ liệu train hơn. Rò rỉ look-ahead ở khâu xây dựng feature, chuẩn hóa và universe không thể chặn bằng cách chia tập, mà được chặn bằng thiết kế dữ liệu point-in-time ở mục~\ref{sec:data-timeline} và mục~\ref{sec:data-universe}.
+Giao thức kiểm chứng gồm ba thành phần, mỗi thành phần chặn một dạng rò rỉ nêu trên. Thành phần thứ nhất là lược đồ walk-forward mở rộng, chặn rò rỉ look-ahead ở khâu chia tập. Kiểm chứng chéo $k$-fold ngẫu nhiên không phù hợp với dữ liệu tài chính vì tập train của một fold chứa cả những ngày nằm sau tập test. Lược đồ walk-forward mô phỏng đúng cách mô hình được dùng trong thực tế. Ở fold thứ $k$, mô hình chỉ học từ quá khứ, chọn epoch trên tập validation liền sau tập train và được đánh giá trên tập test kế tiếp (Hình~\ref{fig:bg-walk-forward}). Ghép các tập test liên tiếp tạo thành một chuỗi out-of-sample liên tục, trên đó mọi điểm đều do một mô hình chưa từng thấy giai đoạn đó tạo ra. Lược đồ mở rộng dùng toàn bộ lịch sử có sẵn ở mỗi fold, phù hợp khi quan hệ giữa feature và lợi suất tương đối ổn định. Ngược lại, lược đồ cửa sổ trượt chỉ dùng một khoảng gần nhất, thích nghi nhanh hơn với thay đổi market regime nhưng có ít dữ liệu train hơn. Rò rỉ look-ahead ở khâu xây dựng feature, chuẩn hóa và universe không thể chặn bằng cách chia tập, mà bằng thiết kế dữ liệu point-in-time ở mục~\ref{sec:data-timeline} và mục~\ref{sec:data-universe}.
 
 \begin{figure}[H]
 	\centering
 	\resizebox{0.92\textwidth}{!}{\input{images/tikz/bg_walk_forward}}
-	\caption[Lược đồ walk-forward]{Lược đồ walk-forward mở rộng: tập train dài dần, nối tiếp bởi tập validation và tập test, tạo giai đoạn out-of-sample liên tục (phỏng theo Chalkidis và Savani) \todo{cần trích dẫn: Chalkidis và Savani (2021)}}
+	\caption[Lược đồ walk-forward]{Lược đồ walk-forward mở rộng: tập train dài dần, nối tiếp bởi tập validation và tập test, tạo giai đoạn out-of-sample liên tục~\cite{chalkidis2021trading}}
 	\label{fig:bg-walk-forward}
 \end{figure}
 
@@ -79,7 +79,7 @@ Thành phần thứ hai là khoảng purge, chặn rò rỉ label~\cite{LopezdeP
 với $h_{\max}$ là tầm dự báo dài nhất. Khi đó, tập train kết thúc ở hàng $v - P - 1$ và label của hàng này kết thúc chậm nhất ở hàng $v - 3$, tức trước tập kế tiếp hai phiên. Purge chỉ xử lý chồng lấn của label, còn lợi suất của các ngày sát nhau vẫn tương quan với nhau do đặc điểm thứ nhất. Khoảng embargo vì thế chừa thêm $E$ hàng trước tập test để giảm phụ thuộc giữa phần cuối tập validation và phần đầu tập test. Với tập test của fold $k$ bắt đầu ở hàng $p_k$ và tập validation dài $N_{\text{val}}$ hàng, ba tập được xác định bởi
 \begin{equation}
 	\begin{aligned}
-		e_k                          & = p_k - P - E,                        \\
+		e_k                          & = p_k - P - E,                                     \\
 		\mathcal{I}^{\text{val}}_k   & = \big[\max(0, e_k - N_{\text{val}}),\ e_k\big),   \\
 		\mathcal{I}^{\text{train}}_k & = \big[0,\ \max(0, e_k - N_{\text{val}}) - P\big),
 	\end{aligned}
@@ -90,7 +90,7 @@ còn $\mathcal{I}^{\text{test}}_k$ là khối hàng liên tiếp bắt đầu t�
 \begin{figure}[H]
 	\centering
 	\resizebox{0.92\textwidth}{!}{\input{images/tikz/bg_purge_embargo}}
-	\caption{Vị trí của purge ($P$ hàng) và embargo ($E$ hàng) trong một fold walk-forward}
+	\caption{Minh hoạ vị trí của purge ($P$ hàng) và embargo ($E$ hàng) trong một fold walk-forward}
 	\label{fig:bg-purge-embargo}
 \end{figure}
 
@@ -107,16 +107,16 @@ Dữ liệu input của mô hình tại mỗi ngày trải theo ba trục, và m
 Ba khối ghép thành một mạng qua hai mối nối. Cổng tác động lên feature trước khi chúng vào khối thời gian, còn vector output của khối thời gian là input của khối cross-section. Không khối nào dùng vị trí của mã trong universe, nên đổi thứ tự các mã chỉ đổi thứ tự của vector điểm output. Tính chất này được chứng minh ở mục~\ref{sec:bg-self-attention}. Ba khối cùng tính chất này là nền cho kiến trúc mô hình ở mục~\ref{sec:method-architecture}.
 
 % ---------------------------------------------------------------------
-\subsection{LSTM và attention pooling}\label{sec:bg-lstm-attnpool}
+\subsection{\acs{LSTM} và attention pooling}\label{sec:bg-lstm-attnpool}
 
 Khối thời gian cần nén cửa sổ $L$ phiên của một mã thành một vector có kích thước cố định mà vẫn giữ thứ tự của các phiên. Mạng hồi quy (recurrent neural network) đáp ứng yêu cầu này bằng cách đọc lần lượt từng phiên và cập nhật một hidden state sau mỗi phiên. Với mạng hồi quy thuần, gradient truyền ngược qua nhiều bước thời gian có xu hướng tiêu biến, nên mô hình khó học quan hệ giữa các phiên cách xa nhau~\cite{HochreiterSchmidhuber1997}. \ac{LSTM} khắc phục hiện tượng này bằng một cell state cập nhật cộng tính, kèm các cổng điều khiển thông tin ghi vào và đọc ra~\cite{HochreiterSchmidhuber1997}. Fischer và Krauss~\cite{FischerKrauss2018} đã áp dụng \ac{LSTM} cho bài toán dự báo trên thị trường cổ phiếu. Về hình thức, tại bước $\ell$ với input $u_\ell$ và hidden state $\mathbf{h}_{\ell-1}$, ô \ac{LSTM} tính:
 \begin{equation}
 	\begin{aligned}
-		f_\ell         & = \sigma(W_f[\mathbf{h}_{\ell-1};u_\ell]+b_f),               &
-		i_\ell         & = \sigma(W_i[\mathbf{h}_{\ell-1};u_\ell]+b_i),                 \\
-		o_\ell         & = \sigma(W_o[\mathbf{h}_{\ell-1};u_\ell]+b_o),               &
-		\tilde{c}_\ell & = \tanh(W_c[\mathbf{h}_{\ell-1};u_\ell]+b_c),                  \\
-		c_\ell         & = f_\ell\odot c_{\ell-1}+i_\ell\odot\tilde{c}_\ell, &
+		f_\ell          & = \sigma(W_f[\mathbf{h}_{\ell-1};u_\ell]+b_f),      &
+		i_\ell          & = \sigma(W_i[\mathbf{h}_{\ell-1};u_\ell]+b_i),        \\
+		o_\ell          & = \sigma(W_o[\mathbf{h}_{\ell-1};u_\ell]+b_o),      &
+		\tilde{c}_\ell  & = \tanh(W_c[\mathbf{h}_{\ell-1};u_\ell]+b_c),         \\
+		c_\ell          & = f_\ell\odot c_{\ell-1}+i_\ell\odot\tilde{c}_\ell, &
 		\mathbf{h}_\ell & = o_\ell\odot\tanh(c_\ell),
 	\end{aligned}
 	\label{eq:bg-lstm}
@@ -133,15 +133,15 @@ trong đó $\sigma$ là hàm sigmoid và $\odot$ là phép nhân từng phần t
 
 Trạng thái cuối $\mathbf{h}_L$ là bản tóm tắt tự nhiên của cửa sổ, nhưng nó chỉ là một trong $L$ hidden state mà \ac{LSTM} tạo ra. Attention pooling tận dụng cả các trạng thái còn lại bằng một tổng có trọng số, trong đó trạng thái nào càng giống $\mathbf{h}_L$ càng nhận trọng số lớn. Về hình thức, trọng số và vector output là
 \begin{equation}
-	a_\ell = \softmax_\ell\!\Big(\frac{\mathbf{h}_\ell^{\top}\mathbf{h}_L}{\sqrt{H}}\Big), \qquad
-	e = \LN\Big(W_p\big[\mathbf{h}_L;\ \textstyle\sum_{\ell=1}^{L} a_\ell \mathbf{h}_\ell\big]\Big) \in \mathbb{R}^{H},
+	a_\ell = \softmax_\ell\!\Big(\dfrac{\mathbf{h}_\ell^{\top}\mathbf{h}_L}{\sqrt{H}}\Big), \qquad
+	e = \LN\Big(W_p\big[\mathbf{h}_L;\ \displaystyle\sum_{\ell=1}^{L} a_\ell \mathbf{h}_\ell\big]\Big) \in \mathbb{R}^{H},
 	\label{eq:bg-attn-pool}
 \end{equation}
 với $H$ là số chiều ẩn, $W_p$ là ma trận chiếu và $\LN$ là layer normalization. Vector $e$ là embedding của mã, ghép trạng thái cuối với bản tóm tắt có trọng số trên toàn cửa sổ. Trọng số $a_\ell$ được tính từ chính các hidden state của mã, nên cách tóm tắt thay đổi theo nội dung cửa sổ của từng mã và từng ngày. Khối này là encoder thời gian của mô hình ở mục~\ref{sec:method-architecture}. Giới hạn của nó là mỗi mã được xử lý riêng rẽ với cùng bộ trọng số, nên embedding của một mã không chứa thông tin về các mã khác trong ngày. Khối cross-section ở mục tiếp theo bổ sung phần thông tin này.
 \glossentry{attention pooling}{}\glossentry{layer normalization}{layer normalization}
 
 % ---------------------------------------------------------------------
-\subsection{Self-attention và tính permutation-equivariant}\label{sec:bg-self-attention}
+\subsection{Cơ chế self-attention và tính permutation-equivariant}\label{sec:bg-self-attention}
 
 Khối cross-section cho biểu diễn của mỗi mã phụ thuộc vào các mã khác trong cùng ngày. MASTER~\cite{Li2024MASTER} đưa chú ý giữa các cổ phiếu vào mô hình dự báo, xuất phát từ quan sát rằng tương quan giữa các cổ phiếu thay đổi theo thời gian. Self-attention~\cite{Vaswani2017} biểu diễn lại mỗi phần tử thành trung bình có trọng số của mọi phần tử, với trọng số theo mức tương đồng giữa chúng. Trọng số này được tính từ chính dữ liệu của ngày, nên cơ chế không cần dữ liệu quan hệ cho trước như ngành hay đồ thị liên kết giữa các mã. Khi mỗi token (input) là embedding của một mã, self-attention đặt từng mã vào bối cảnh của cả cross-section (Hình~\ref{fig:bg-attention}, trái). Về hình thức, với ma trận token $\mathbf{E}\in\mathbb{R}^{K\times d}$, các phép chiếu query, key và value là $\mathbf{Q} = \mathbf{E}W_Q$, $\mathbf{K} = \mathbf{E}W_K$, $\mathbf{V} = \mathbf{E}W_V$. Scaled dot-product attention tính:
 \begin{equation}
@@ -208,7 +208,7 @@ Cấu trúc $\softmax$ trong~\eqref{eq:bg-gate} cho cổng ba tính chất. Th�
 
 Mô hình ở mục~\ref{sec:bg-deep-ranking} cho ra một vector điểm mỗi ngày, còn hàm loss quyết định điểm đó được train để tốt theo nghĩa nào. Mục này trước hết chỉ ra vì sao hàm loss hồi quy không khớp với bài toán xếp hạng, rồi giới thiệu các họ phương pháp learning-to-rank. Phần cuối trình bày soft ranking, kỹ thuật làm cho tương quan Spearman khả vi để dùng trực tiếp làm hàm loss. Đây là nền cho hàm mục tiêu train ở mục~\ref{sec:method-training}.
 
-Cách trực tiếp nhất để train mô hình là hồi quy lợi suất của từng mã, chẳng hạn tối thiểu hóa sai số bình phương trung bình (\ac{MSE}) giữa điểm và label. Cách này không khớp với cách điểm được sử dụng. Danh mục long--short chỉ phụ thuộc vào thứ tự các mã trong ngày, và tiêu chí~\eqref{eq:intro-signal-goal} của tầng tín hiệu là tương quan hạng (mục~\ref{sec:bg-signal-oos}). Trong khi đó, \ac{MSE} phạt cả sai số về độ lớn khi thứ tự đã đúng. Chẳng hạn, một mô hình dự báo đúng thứ tự nhưng sai thang đo vẫn có \ac{MSE} lớn, dù danh mục dựng từ điểm của nó không đổi. Poh và cộng sự~\cite{Poh2021} chỉ ra sự lệch pha này giữa cách train và cách sử dụng dự báo. Trên bài toán xếp hạng cổ phiếu cho danh mục long--short, các tác giả thay hồi quy bằng các thuật toán learning-to-rank.
+Cách trực tiếp nhất để train mô hình là hồi quy lợi suất của từng mã, chẳng hạn tối thiểu hóa \ac{MSE} giữa điểm và label. Cách này không khớp với cách điểm được sử dụng. Danh mục long--short chỉ phụ thuộc vào thứ tự các mã trong ngày, và tiêu chí~\eqref{eq:intro-signal-goal} của tầng tín hiệu là tương quan hạng (mục~\ref{sec:bg-signal-oos}). Trong khi đó, \ac{MSE} phạt cả sai số về độ lớn khi thứ tự đã đúng. Chẳng hạn, một mô hình dự báo đúng thứ tự nhưng sai thang đo vẫn có \ac{MSE} lớn, dù danh mục dựng từ điểm của nó không đổi. Poh và cộng sự~\cite{Poh2021} chỉ ra sự lệch pha này giữa cách train và cách sử dụng dự báo. Trên bài toán xếp hạng cổ phiếu cho danh mục long--short, các tác giả thay hồi quy bằng các thuật toán learning-to-rank.
 
 Learning-to-rank chia thành ba họ theo đơn vị mà hàm loss xét~\cite{Poh2021}. Họ theo điểm (pointwise) xét từng mã riêng lẻ, nên về bản chất vẫn là hồi quy hoặc phân loại label của từng mã. Họ theo cặp (pairwise) xét từng cặp mã và phạt các cặp xếp sai thứ tự, như RankNet và LambdaMART. Họ theo danh sách (listwise) xét cả danh sách của ngày và tối ưu một đại lượng định nghĩa trên toàn bộ thứ tự, như ListNet và ListMLE. Đi từ họ thứ nhất tới họ thứ ba, hàm loss tiến dần tới đại lượng mà danh mục thực sự dùng. Vì tiêu chí~\eqref{eq:intro-signal-goal} là tương quan hạng của cả danh sách, một hàm loss theo danh sách có thể lấy chính đại lượng đánh giá làm mục tiêu.
 \glossentry{pointwise}{theo điểm}\glossentry{pairwise}{theo cặp}\glossentry{listwise}{theo danh sách}
@@ -260,7 +260,7 @@ Lợi suất gộp của danh mục khi đó là chênh lệch giữa lợi su�
 \end{equation}
 Với $q = 0{,}1$, đây là danh mục thập phân vị (Top-10\%), một trong các quy tắc cơ sở của đề tài (mục~\ref{sec:method-portfolio}). Vì $w_t$ chỉ phụ thuộc vào phân vị hạng, mọi phép biến đổi đồng biến của điểm đều cho cùng một danh mục, nên mô hình chỉ cần xếp đúng thứ tự các mã. Danh mục được dựng lại mỗi ngày, và chênh lệch giữa $w_t$ với danh mục của ngày trước tạo ra turnover, nguồn của chi phí giao dịch.
 
-Danh mục~\eqref{eq:bg-ls-weights} là một danh mục trung tính tiền (dollar-neutral). Ở danh mục loại này, tổng giá trị tiền của các vị thế mua bằng tổng giá trị tiền của các vị thế bán khống. Về hình thức, gọi $w_t \in \mathbb{R}^{N}$ là vector tỷ trọng tại ngày $t$ theo tỷ lệ vốn, với lợi suất gộp $g_t = w_t^{\top}R_t$. Danh mục trung tính tiền thỏa
+Danh mục~\eqref{eq:bg-ls-weights} là một danh mục trung tính tiền (dollar-neutral). Ở loại danh mục này, tổng giá trị tiền của các vị thế mua bằng tổng giá trị tiền của các vị thế bán khống. Về hình thức, gọi $w_t \in \mathbb{R}^{N}$ là vector tỷ trọng tại ngày $t$ theo tỷ lệ vốn, với lợi suất gộp $g_t = w_t^{\top}R_t$. Danh mục trung tính tiền thỏa
 \begin{equation}
 	\mathbf{1}^{\top}w_t = 0, \qquad \|w_t\|_1 = \sum_i |w_{i,t}| = 2,
 	\label{eq:bg-dollar-neutral}
@@ -273,8 +273,15 @@ Một cách tiếp cận khác ở tầng tín hiệu là loại phần điểm 
 	\tilde s_{i,t} = s_{i,t} - \frac{\widehat{\Cov}_t(s,\beta)}{\widehat{\Var}_t(\beta)}\,\big(\beta_{i,t} - \bar\beta_t\big),
 	\label{eq:bg-beta-neutral-score}
 \end{equation}
-trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành và beta (\eng{Sector-Beta-Volatility Neutralization -- SBVNeu}), tức hồi quy hoặc chuẩn hóa tín hiệu bên trong từng nhóm ngành trước khi loại phần tương quan với beta và chuẩn hóa độ biến động, giúp danh mục không đặt cược ròng vào một ngành hoặc nhân tố thị trường đơn lẻ (mục~\ref{sec:method-portfolio}).
+trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành và beta (\eng{Sector-Beta-Volatility Neutralization -- SBVNeu}), tức hồi quy hoặc chuẩn hóa tín hiệu bên trong từng nhóm ngành trước khi loại phần tương quan với beta và chuẩn hóa độ biến động, giúp danh mục không đặt cược ròng vào một ngành hoặc nhân tố thị trường đơn lẻ (Hình~\ref{fig:bg-ls-neutral}, chi tiết triển khai ở mục~\ref{sec:method-portfolio}).
 \glossentry{sector neutrality}{trung hòa ngành}
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.92\textwidth}{!}{\input{images/tikz/bg_ls_neutral}}
+	\caption[Danh mục long--short và ràng buộc trung tính]{Phân chia phân vị hạng thành hai nhóm mua--bán khống và ràng buộc trung tính}
+	\label{fig:bg-ls-neutral}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Phân bổ tỷ trọng theo nghịch đảo độ biến động}
@@ -285,8 +292,15 @@ Danh mục thập phân vị chia đều tỷ trọng mà không xét mức bi�
 	w_{i,t} \propto \frac{u_{i,t}}{\max(\sigma_{i,t},\, \sigma_{\min})},
 	\label{eq:bg-invvol}
 \end{equation}
-trong đó $u_{i,t}$ là tín hiệu đã chọn lọc (thứ hạng tuyến tính hoặc tín hiệu Top-10\% đã trung hòa). Sau đó, tỷ trọng được tách riêng phần mua và phần bán khống để chuẩn hóa tổng giá trị tuyệt đối về $1{,}0$ (hoặc $2{,}0$ hai chiều), bảo đảm quy mô danh mục ổn định qua từng ngày mà không cần giải bài toán tối ưu phức tạp.
+trong đó $u_{i,t}$ là tín hiệu đã chọn lọc (thứ hạng tuyến tính hoặc tín hiệu Top-10\% đã trung hòa). Sau đó, tỷ trọng được tách riêng phần mua và phần bán khống để chuẩn hóa tổng giá trị tuyệt đối về $1{,}0$ (hoặc $2{,}0$ hai chiều), bảo đảm quy mô danh mục ổn định qua từng ngày mà không cần giải bài toán tối ưu phức tạp. Hình~\ref{fig:bg-invvol-alloc} minh họa cách quy tắc $1/\sigma_i$ tái phân bổ tỷ trọng từ các mã biến động cao sang các mã ổn định hơn để cân bằng đóng góp rủi ro.
 \glossentry{covariance}{hiệp phương sai}
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.88\textwidth}{!}{\input{images/tikz/bg_invvol_alloc}}
+	\caption[Phân bổ đồng tỷ trọng và nghịch đảo độ biến động]{So sánh tỷ trọng và mức đóng góp rủi ro giữa quy tắc chia đều ($1/N$) và nghịch đảo độ biến động ($1/\sigma_i$)}
+	\label{fig:bg-invvol-alloc}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Các cơ chế kiểm soát turnover}
@@ -295,9 +309,16 @@ Các quy tắc trên xác định danh mục mục tiêu mà không xét danh m�
 \begin{enumerate}
 	\item \textbf{Làm mượt tín hiệu theo hàm mũ (EMA):} Thay thế điểm thô $s_t$ bằng trung bình trượt hàm mũ $\tilde{s}_{i,t} = \alpha_{\text{ema}}\, s_{i,t} + (1 - \alpha_{\text{ema}})\,\tilde{s}_{i,t-1}$ với $\alpha_{\text{ema}} \in (0, 1]$, giúp lọc nhiễu biến động từng phiên trước khi xếp hạng.
 	\item \textbf{Vùng đệm giao dịch (Buffer / Hysteresis):} Với chiến lược Top-$q$, mã chỉ được mở vị thế mới khi lọt vào ngưỡng chọn chặt (ví dụ Top-$8\%$), nhưng vẫn được giữ nguyên vị thế nếu còn nằm trong ngưỡng nới lỏng (ví dụ Top-$15\%$). Tương tự trên chiến lược xếp hạng liên tục, tỷ trọng chỉ cập nhật khi thay đổi vượt một dải chết $\delta$. Cơ chế này tạo ra vùng không giao dịch tự nhiên, triệt tiêu các lệnh đảo chiều nhỏ quanh ranh giới xếp hạng.
-	\item \textbf{Giữ lệnh định kỳ và tái cân bằng gối đầu (Staggered Holding):} Thay vì đảo toàn bộ danh mục mỗi ngày, tổng vốn được chia thành $H$ danh mục con có độ lệch pha $1$ phiên (hoặc tái cân bằng thưa theo chu kỳ $H$ phiên), qua đó giảm turnover lý thuyết xấp xỉ $H$ lần và khớp với chân trời dự báo nhiều phiên của tín hiệu.
 \end{enumerate}
+Hình~\ref{fig:bg-turnover-controls} tóm tắt ba cơ chế này cùng dải vùng đệm giao dịch giúp triệt tiêu các lệnh đảo chiều nhỏ quanh biên xếp hạng.
 \glossentry{no-trade region}{vùng không giao dịch}
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.85\textwidth}{!}{\input{images/tikz/bg_turnover_controls}}
+	\caption[Hai cơ chế kiểm soát turnover]{Ba cơ chế kiểm soát \eng{turnover}: làm mượt EMA và vùng đệm giao dịch.}
+	\label{fig:bg-turnover-controls}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Mô hình chi phí giao dịch trên quy mô vốn cố định}
@@ -315,7 +336,14 @@ trong đó $\mathrm{TO}_t$ là turnover một chiều trong phiên $t$ trên quy
 	r^{\text{net}}_t = g_t - \mathrm{tc}_t .
 	\label{eq:bg-net-return}
 \end{equation}
-Do đó, với cùng lợi suất gộp và cùng biến động, danh mục có turnover thấp hơn sẽ giữ lại tỷ lệ Sharpe ròng cao hơn đáng kể. Mục~\ref{sec:method-simulation} áp dụng mô hình này đồng nhất cho mọi chiến lược của đề tài.
+Do đó, với cùng lợi suất gộp và cùng biến động, danh mục có turnover thấp hơn sẽ giữ lại tỷ lệ Sharpe ròng cao hơn đáng kể (Hình~\ref{fig:bg-cost-breakeven}). Mục~\ref{sec:method-simulation} áp dụng mô hình này đồng nhất cho mọi chiến lược của đề tài.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.85\textwidth}{!}{\input{images/tikz/bg_cost_breakeven}}
+	\caption[Suy giảm lợi suất ròng theo turnover]{Ảnh hưởng của chi phí tuyến tính ($c \in \{0, 2, 5\}$~\ac{bps}) lên lợi suất ròng năm theo \eng{turnover} một chiều (minh họa với lợi suất gộp $g = 10\%$)}
+	\label{fig:bg-cost-breakeven}
+\end{figure}
 
 % =====================================================================
 \section{Đánh giá hiệu quả danh mục}\label{sec:bg-portfolio-eval}

@@ -1,0 +1,51 @@
+\resizebox{\linewidth}{!}{%
+	\begin{tikzpicture}
+		\begin{axis}[
+				width=\linewidth, height=8.8cm,
+				xlabel={Turnover (\%/ngày)}, ylabel={Net Sharpe (5~bps)},
+				xmin=0, xmax=103, ymin=-0.55, ymax=0.92,
+				xtick={0,20,40,60,80,100}, ytick={-0.4,-0.2,0,0.2,0.4,0.6,0.8},
+				yticklabel style={/pgf/number format/.cd, fixed, precision=1, use comma},
+				grid=major, grid style={gray!22},
+				legend style={
+						at={(0.98,0.97)}, anchor=north east, font=\footnotesize,
+						cells={anchor=west}, fill=white, fill opacity=0.92,
+						draw=gray!45, rounded corners=2pt
+					},
+				clip=false,
+			]
+			\addplot[forget plot, mark=none, dotted, gray!65, domain=0:103] {0};
+
+			\addplot[only marks, mark=*, mark size=2.8pt, color=blue!72!black]
+			coordinates {(63.377,-0.114) (65.977,-0.283) (66.849,-0.460) (48.248,0.102) (18.472,0.253) (19.779,0.096) (8.977,0.734)};
+			\addlegendentry{Rank, mô hình $t+1$}
+
+			\addplot[only marks, mark=square*, mark size=2.6pt, color=blue!72!black]
+			coordinates {(89.967,0.129) (98.195,0.017) (94.628,-0.026) (60.586,0.308) (25.715,0.248) (28.280,0.303) (13.582,0.702)};
+			\addlegendentry{Top10, mô hình $t+1$}
+
+			\addplot[only marks, mark=o, mark size=2.8pt, line width=1.05pt, color=red!72!black]
+			coordinates {(30.857,0.534) (32.496,0.435) (30.668,0.417) (19.619,0.681) (14.161,0.389) (14.522,0.320) (6.535,0.563)};
+			\addlegendentry{Rank, mô hình $t+5$}
+
+			\addplot[only marks, mark=square, mark size=2.6pt, line width=1.05pt, color=red!72!black]
+			coordinates {(45.445,0.517) (52.391,0.447) (45.015,0.577) (26.163,0.719) (20.134,0.346) (21.531,0.512) (10.429,0.627)};
+			\addlegendentry{Top10, mô hình $t+5$}
+
+			\addplot[mark=none, dashed, very thick, color=teal!75!black, domain=0:103] {0.687};
+			\addlegendentry{\cfg{EW-Universe} (0,687)}
+
+			\draw[thin, gray!75] (axis cs:8.977,0.734) -- (axis cs:2.0,0.845);
+			\node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (axis cs:2.0,0.845) {\cfg{Rank-Full} $t+1$ (0,734)};
+
+			\draw[thin, gray!75] (axis cs:13.582,0.702) -- (axis cs:25.5,0.845);
+			\node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (axis cs:25.5,0.845) {\cfg{Top10-Full} $t+1$ (0,702)};
+
+			\draw[thin, gray!75] (axis cs:26.163,0.719) -- (axis cs:33.5,0.750);
+			\node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (axis cs:33.5,0.750) {\cfg{Top10-Buffer} $t+5$ (0,719)};
+
+			\draw[thin, gray!75] (axis cs:19.619,0.681) -- (axis cs:17.5,0.615);
+			\node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (axis cs:17.5,0.615) {\cfg{Rank-NoTrade} $t+5$ (0,681)};
+		\end{axis}
+	\end{tikzpicture}%
+}

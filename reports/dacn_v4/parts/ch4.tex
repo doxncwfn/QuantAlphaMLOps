@@ -35,7 +35,7 @@ Từ các nguồn dữ liệu đã xác định ở Mục~\ref{sec:data-sources}
 
 \begin{figure}[H]\centering
 	\input{images/tikz/data_ingestion}
-	\caption[Quy trình thu thập dữ liệu]{Quy trình thu thập dữ liệu: từ 27 tệp danh sách Russell 1000 hằng năm và dữ liệu CRSP/WRDS tới tập dữ liệu sạch khóa theo \acs{PERMNO}.}
+	\caption[Quy trình thu thập dữ liệu]{Quy trình thu thập dữ liệu: từ 27 tệp danh sách Russell 1000 hằng năm và dữ liệu \acs{CRSP}/\acs{WRDS} tới tập dữ liệu sạch khóa theo \acs{PERMNO}.}
 	\label{fig:data-ingestion}
 \end{figure}
 
@@ -60,11 +60,11 @@ Từ các nguồn dữ liệu đã xác định ở Mục~\ref{sec:data-sources}
 Tại mỗi lần refresh $t_j$, tập ứng viên $\mathcal{E}_j$ gồm các mã có giá đóng cửa hữu hạn tại $t_j - 1$ và ít nhất 20 giá đóng cửa hữu hạn trong 30 phiên gần nhất. Với $b = \lfloor 0{,}1 K \rfloor = 100$:
 \begin{align}
 	\mathrm{DV}_{i,j} & = \textstyle\sum_{d = t_j - 20}^{t_j - 1} C_{i,d}\, V_{i,d}
-	                  &                                                                                                                             & \text{(giá trị giao dịch 20 phiên)}, \label{eq:data-dv}      \\
+	                  &                                                                                                                             & \text{(giá trị giao dịch 20 phiên)}, \label{eq:data-dv}           \\
 	\mathcal{T}_j     & = \topk_{K + b}\big(\mathcal{E}_j;\ \mathrm{DV}_{\cdot,j}\big)
-	                  &                                                                                                                             & \text{(1.100 mã có $\mathrm{DV}$ cao nhất)},                 \\
+	                  &                                                                                                                             & \text{(1.100 mã có $\mathrm{DV}$ cao nhất)},                      \\
 	\mathcal{R}_j     & = \mathcal{S}_{j-1} \cap \mathcal{T}_j
-	                  &                                                                                                                             & \text{(mã đang giữ còn trong top 1.100)},                    \\
+	                  &                                                                                                                             & \text{(mã đang giữ còn trong top 1.100)},                         \\
 	\mathcal{S}_j     & = \mathcal{R}_j \,\cup\, \topk_{K - |\mathcal{R}_j|}\big(\mathcal{T}_j \setminus \mathcal{R}_j;\ \mathrm{DV}_{\cdot,j}\big)
 	                  &                                                                                                                             & \text{(bổ sung mã mới cho đủ $K$ slot)}. \label{eq:data-universe}
 \end{align}
@@ -98,71 +98,71 @@ Cửa sổ trượt đếm theo hàng của bảng giá và yêu cầu đủ $n$
 
 \paragraph{34 feature của cổ phiếu.} Bảng~\ref{tab:data-features} liệt kê công thức của 34 feature chia theo 5 nhóm tín hiệu chuẩn trong tài liệu cross-section lợi suất: đảo chiều ngắn hạn và momentum trung hạn~\cite{JegadeeshTitman1993,Carhart1997}, biến động và rủi ro hệ thống (Parkinson~\cite{Parkinson1980}), thanh khoản (Amihud~\cite{Amihud2002}), và cấu trúc giá trong phiên~\cite{Gu2020}. Chỉ 2 feature lợi suất log ngày và skewness dùng $\ell^c$; các feature biến động (trừ Parkinson), Amihud illiquidity, Sharpe ratio trượt, beta, idiosyncratic volatility và max return dùng $\ell$ nhằm giữ nguyên tín hiệu từ các phiên biến động mạnh. Feature momentum 252 phiên cần 252 hàng lịch sử nên mã mới niêm yết bị che bởi mask trong khoảng 1 năm đầu.
 
-{
-\footnotesize
-\renewcommand{\arraystretch}{1.18}
-\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.29\linewidth} >{\raggedright\arraybackslash}p{0.49\linewidth} c@{}}
-	\caption{Danh mục đầy đủ 34 feature của mỗi cổ phiếu.}
-	\label{tab:data-features} \\
-	\toprule
-	\textbf{STT} & \textbf{Feature} & \textbf{Công thức} & \textbf{Cửa sổ} \\
-	\midrule
-	\endfirsthead
-	\toprule
-	\textbf{STT} & \textbf{Feature} & \textbf{Công thức} & \textbf{Cửa sổ} \\
-	\midrule
-	\endhead
-	\bottomrule
-	\endfoot
-	\multicolumn{4}{@{}l}{\textit{Giá và momentum ngắn hạn (12)}} \\*
-	1 & Lợi suất log ngày, cắt $\pm 20\%$ & $\ell^{c}_s$ & 1 \\
-	2 & Momentum 5 phiên & $P_s / P_{s-5} - 1$ & 5 \\
-	3 & Momentum 10 phiên & $P_s / P_{s-10} - 1$ & 10 \\
-	4 & Momentum 20 phiên & $P_s / P_{s-20} - 1$ & 20 \\
-	5 & Momentum 60 phiên & $P_s / P_{s-60} - 1$ & 60 \\
-	6 & Distance to MA 5 phiên & $P_s / \mathrm{mean}_5(P) - 1$ & 5 \\
-	7 & Distance to MA 10 phiên & $P_s / \mathrm{mean}_{10}(P) - 1$ & 10 \\
-	8 & Distance to MA 20 phiên & $P_s / \mathrm{mean}_{20}(P) - 1$ & 20 \\
-	9 & Distance to MA 60 phiên & $P_s / \mathrm{mean}_{60}(P) - 1$ & 60 \\
-	10 & Distance to high 20 phiên & $P_s / \max_{20}(P) - 1$ & 20 \\
-	11 & Distance to low 20 phiên & $P_s / \min_{20}(P) - 1$ & 20 \\
-	12 & RSI & $100\, a / (a + b + 10^{-12})$, $a = \mathrm{mean}_{14}(\Delta P^{+})$, $b = \mathrm{mean}_{14}(\Delta P^{-})$ & 14 \\
-	\midrule
-	\multicolumn{4}{@{}l}{\textit{Biến động (5)}} \\*
-	13 & Volatility 5 phiên & $\mathrm{std}_5(\ell)$ & 5 \\
-	14 & Volatility 20 phiên & $\mathrm{std}_{20}(\ell)$ & 20 \\
-	15 & Volatility 60 phiên & $\mathrm{std}_{60}(\ell)$ & 60 \\
-	16 & Volatility ratio & $\mathrm{std}_5(\ell) \,/\, \big(\mathrm{std}_{60}(\ell) + 10^{-8}\big)$ & 5, 60 \\
-	17 & Parkinson volatility & $\sqrt{\mathrm{mean}_{20}(u^2) / (4 \ln 2)}$, $u = \ln \max\big(H / \max(\mathrm{Lo}, 10^{-6}),\, 1\big)$ & 20 \\
-	\midrule
-	\multicolumn{4}{@{}l}{\textit{Giá và khối lượng (6)}} \\*
-	18 & Volume ratio & $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$ & 20 \\
-	19 & Dollar volume (log) & $\ln\big(1 + \mathrm{mean}_{20}(C V)^{+}\big)$ & 20 \\
-	20 & Amihud illiquidity & $\ln\big(1 + \mathrm{mean}_{20}(a)^{+}\big)$, $a = \lvert\ell\rvert \,/\, (\max(CV, 1) / 10^{6})$ & 20 \\
-	21 & Price--volume correlation & $\Corr_{20}\big(P,\ \ln(1 + V^{+})\big)$ & 20 \\
-	22 & Close location value & $\mathrm{CLV}_s = \dfrac{(C_s - \mathrm{Lo}_s) - (H_s - C_s)}{H_s - \mathrm{Lo}_s + 10^{-8}}$ & 1 \\
-	23 & Chaikin money flow & $\clip\!\left(\dfrac{\mathrm{mean}_{20}(\mathrm{CLV} \cdot V)}{\mathrm{mean}_{20}(V) + 10^{-8}},\ -1,\ 1\right)$ & 20 \\
-	\midrule
-	\multicolumn{4}{@{}l}{\textit{Momentum chậm và chất lượng (3)}} \\*
-	24 & Momentum 120--20 phiên & $P_{s-20} / P_{s-120} - 1$ & 120 \\
-	25 & Momentum 252--20 phiên & $P_{s-20} / P_{s-252} - 1$ & 252 \\
-	26 & Sharpe ratio trượt & $\mathrm{mean}_{60}(\ell) / (\mathrm{std}_{60}(\ell) + 10^{-8})$ & 60 \\
-	\midrule
-	\multicolumn{4}{@{}l}{\textit{Rủi ro, đuôi phân phối và vi cấu trúc (8)}} \\*
-	27 & Beta & $\beta_{i,s}$, xem~\eqref{eq:data-beta} & 60 \\
-	28 & Idiosyncratic volatility & $\sigma^{\text{idio}}_{i,s}$, xem~\eqref{eq:data-idio} & 20 \\
-	29 & Max return & $\max_{20}(\ell)$ & 20 \\
-	30 & Skewness & $\clip\!\left(\dfrac{m_{3,20}(\ell^{c})}{\Var_{20}(\ell^{c})^{3/2} + 10^{-12}},\ -10,\ 10\right)$ & 20 \\
-	31 & High--low range & $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$ & 1 \\
-	32 & Intraday return & $r^{\text{intra}}_s = C_s / (O_s + 10^{-8}) - 1$ & 1 \\
-	33 & Overnight return & $r^{\text{ov}}_s = \clip\big(O_s / (C_{s-1} + 10^{-8}) - 1,\ -0{,}5,\ 0{,}5\big)$ & 1 \\
-	34 & Overnight--intraday spread & $\mathrm{mean}_{20}(r^{\text{ov}}) - \mathrm{mean}_{20}(r^{\text{intra}})$ & 20 \\
-\end{longtable}
-}
+	{
+		\footnotesize
+		\renewcommand{\arraystretch}{1.18}
+		\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.29\linewidth} >{\raggedright\arraybackslash}p{0.49\linewidth} c@{}}
+			\caption{Danh mục đầy đủ 34 feature của mỗi cổ phiếu.}
+			\label{tab:data-features}                                                                                                                                                             \\
+			\toprule
+			\textbf{STT} & \textbf{Feature}                  & \textbf{Công thức}                                                                                               & \textbf{Cửa sổ} \\
+			\midrule
+			\endfirsthead
+			\toprule
+			\textbf{STT} & \textbf{Feature}                  & \textbf{Công thức}                                                                                               & \textbf{Cửa sổ} \\
+			\midrule
+			\endhead
+			\bottomrule
+			\endfoot
+			\multicolumn{4}{@{}l}{\textit{Giá và momentum ngắn hạn (12)}}                                                                                                                         \\*
+			1            & Lợi suất log ngày, cắt $\pm 20\%$ & $\ell^{c}_s$                                                                                                     & 1               \\
+			2            & Momentum 5 phiên                  & $P_s / P_{s-5} - 1$                                                                                              & 5               \\
+			3            & Momentum 10 phiên                 & $P_s / P_{s-10} - 1$                                                                                             & 10              \\
+			4            & Momentum 20 phiên                 & $P_s / P_{s-20} - 1$                                                                                             & 20              \\
+			5            & Momentum 60 phiên                 & $P_s / P_{s-60} - 1$                                                                                             & 60              \\
+			6            & Distance to MA 5 phiên            & $P_s / \mathrm{mean}_5(P) - 1$                                                                                   & 5               \\
+			7            & Distance to MA 10 phiên           & $P_s / \mathrm{mean}_{10}(P) - 1$                                                                                & 10              \\
+			8            & Distance to MA 20 phiên           & $P_s / \mathrm{mean}_{20}(P) - 1$                                                                                & 20              \\
+			9            & Distance to MA 60 phiên           & $P_s / \mathrm{mean}_{60}(P) - 1$                                                                                & 60              \\
+			10           & Distance to high 20 phiên         & $P_s / \max_{20}(P) - 1$                                                                                         & 20              \\
+			11           & Distance to low 20 phiên          & $P_s / \min_{20}(P) - 1$                                                                                         & 20              \\
+			12           & RSI                               & $100\, a / (a + b + 10^{-12})$, $a = \mathrm{mean}_{14}(\Delta P^{+})$, $b = \mathrm{mean}_{14}(\Delta P^{-})$   & 14              \\
+			\midrule
+			\multicolumn{4}{@{}l}{\textit{Biến động (5)}}                                                                                                                                         \\*
+			13           & Volatility 5 phiên                & $\mathrm{std}_5(\ell)$                                                                                           & 5               \\
+			14           & Volatility 20 phiên               & $\mathrm{std}_{20}(\ell)$                                                                                        & 20              \\
+			15           & Volatility 60 phiên               & $\mathrm{std}_{60}(\ell)$                                                                                        & 60              \\
+			16           & Volatility ratio                  & $\mathrm{std}_5(\ell) \,/\, \big(\mathrm{std}_{60}(\ell) + 10^{-8}\big)$                                         & 5, 60           \\
+			17           & Parkinson volatility              & $\sqrt{\mathrm{mean}_{20}(u^2) / (4 \ln 2)}$, $u = \ln \max\big(H / \max(\mathrm{Lo}, 10^{-6}),\, 1\big)$        & 20              \\
+			\midrule
+			\multicolumn{4}{@{}l}{\textit{Giá và khối lượng (6)}}                                                                                                                                 \\*
+			18           & Volume ratio                      & $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$                                                                        & 20              \\
+			19           & Dollar volume (log)               & $\ln\big(1 + \mathrm{mean}_{20}(C V)^{+}\big)$                                                                   & 20              \\
+			20           & Amihud illiquidity                & $\ln\big(1 + \mathrm{mean}_{20}(a)^{+}\big)$, $a = \lvert\ell\rvert \,/\, (\max(CV, 1) / 10^{6})$                & 20              \\
+			21           & Price--volume correlation         & $\Corr_{20}\big(P,\ \ln(1 + V^{+})\big)$                                                                         & 20              \\
+			22           & Close location value              & $\mathrm{CLV}_s = \dfrac{(C_s - \mathrm{Lo}_s) - (H_s - C_s)}{H_s - \mathrm{Lo}_s + 10^{-8}}$                    & 1               \\
+			23           & Chaikin money flow                & $\clip\!\left(\dfrac{\mathrm{mean}_{20}(\mathrm{CLV} \cdot V)}{\mathrm{mean}_{20}(V) + 10^{-8}},\ -1,\ 1\right)$ & 20              \\
+			\midrule
+			\multicolumn{4}{@{}l}{\textit{Momentum chậm và chất lượng (3)}}                                                                                                                       \\*
+			24           & Momentum 120--20 phiên            & $P_{s-20} / P_{s-120} - 1$                                                                                       & 120             \\
+			25           & Momentum 252--20 phiên            & $P_{s-20} / P_{s-252} - 1$                                                                                       & 252             \\
+			26           & Sharpe ratio trượt                & $\mathrm{mean}_{60}(\ell) / (\mathrm{std}_{60}(\ell) + 10^{-8})$                                                 & 60              \\
+			\midrule
+			\multicolumn{4}{@{}l}{\textit{Rủi ro, đuôi phân phối và vi cấu trúc (8)}}                                                                                                             \\*
+			27           & Beta                              & $\beta_{i,s}$, xem~\eqref{eq:data-beta}                                                                          & 60              \\
+			28           & Idiosyncratic volatility          & $\sigma^{\text{idio}}_{i,s}$, xem~\eqref{eq:data-idio}                                                           & 20              \\
+			29           & Max return                        & $\max_{20}(\ell)$                                                                                                & 20              \\
+			30           & Skewness                          & $\clip\!\left(\dfrac{m_{3,20}(\ell^{c})}{\Var_{20}(\ell^{c})^{3/2} + 10^{-12}},\ -10,\ 10\right)$                & 20              \\
+			31           & High--low range                   & $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$                                                                        & 1               \\
+			32           & Intraday return                   & $r^{\text{intra}}_s = C_s / (O_s + 10^{-8}) - 1$                                                                 & 1               \\
+			33           & Overnight return                  & $r^{\text{ov}}_s = \clip\big(O_s / (C_{s-1} + 10^{-8}) - 1,\ -0{,}5,\ 0{,}5\big)$                                & 1               \\
+			34           & Overnight--intraday spread        & $\mathrm{mean}_{20}(r^{\text{ov}}) - \mathrm{mean}_{20}(r^{\text{intra}})$                                       & 20              \\
+		\end{longtable}
+	}
 
 \paragraph{Lợi suất thị trường point-in-time.} Trong 34 feature, 32 feature tính độc lập trên từng mã; riêng beta và idiosyncratic volatility cần chuỗi lợi suất thị trường $r^{\text{mkt}}$. Để bảo đảm point-in-time khi thành viên universe thay đổi theo thời gian, $r^{\text{mkt}}_s$ chỉ lấy trung bình đồng trọng số trên tập mã $\mathcal{P}_s$ đang giữ slot tại đúng phiên $s$ (gồm cả các kỳ burn-in):
 \begin{align}
-	r^{\text{mkt}}_s           & = \frac{1}{|\mathcal{P}_s|} \sum_{i \in \mathcal{P}_s} \ell_{i,s}, \label{eq:data-rmkt} \\
+	r^{\text{mkt}}_s           & = \frac{1}{|\mathcal{P}_s|} \sum_{i \in \mathcal{P}_s} \ell_{i,s}, \label{eq:data-rmkt}                                             \\
 	\beta_{i,s}                & = \clip\!\left(\frac{\Cov_{60}(\ell_i, r^{\text{mkt}})}{\Var_{60}(r^{\text{mkt}}) + 10^{-12}},\ -5,\ 5\right), \label{eq:data-beta} \\
 	\sigma^{\text{idio}}_{i,s} & = \mathrm{std}_{20}\big(\ell_{i,u} - \beta_{i,u}\, r^{\text{mkt}}_u\big), \label{eq:data-idio}
 \end{align}
@@ -171,7 +171,7 @@ với mỗi phần dư trong~\eqref{eq:data-idio} dùng đúng $\beta_{i,u}$ c�
 \paragraph{Chuẩn hóa RankGauss theo midrank.} Từng feature mỗi ngày được chuẩn hóa cross-section bằng RankGauss\glossentry{RankGauss}{phép chuẩn hóa đổi giá trị thành hạng phân vị trong ngày rồi ánh xạ qua hàm phân vị (hàm phân phối tích lũy ngược $\Phi^{-1}$) của phân phối chuẩn tắc} dựa trên tập tham chiếu $\mathcal{M}_s$ gồm các giá trị hợp lệ của thành viên universe tại phiên $s$ ($n_{\text{ref}} = \max(|\mathcal{M}_s|, 2)$). Mọi ô không thiếu $x$ được xếp hạng so với $\mathcal{M}_s$:
 \begin{align}
 	\mathrm{lo}(x) & = \#\{\, v \in \mathcal{M}_s : v < x \,\}, \qquad
-	\mathrm{hi}(x) = \#\{\, v \in \mathcal{M}_s : v \le x \,\}, \label{eq:data-midrank}                                                                                                        \\
+	\mathrm{hi}(x) = \#\{\, v \in \mathcal{M}_s : v \le x \,\}, \label{eq:data-midrank}                                                                                            \\
 	u(x)           & = \clip\!\left(\frac{\mathrm{lo}(x) + \mathrm{hi}(x)}{2\, n_{\text{ref}}},\ \frac{0{,}5}{n_{\text{ref}}},\ 1 - \frac{0{,}5}{n_{\text{ref}}}\right), \nonumber \\
 	z(x)           & = \Phi^{-1}\big(u(x)\big) = \sqrt{2}\,\erfinv\big(2u(x) - 1\big), \label{eq:data-rankgauss}
 \end{align}
@@ -185,7 +185,7 @@ còn giá trị thiếu nhận $z = 0$ (trung vị). RankGauss kháng outlier t�
 
 \paragraph{Trạng thái thị trường 28 chiều.} Vì RankGauss xóa mặt bằng chung của thị trường theo ngày, vector trạng thái thị trường $q_t \in \mathbb{R}^{28}$ bổ sung lại ngữ cảnh vĩ mô từ 7 chuỗi cross-section tính trên giá trị thô của thành viên (Bảng~\ref{tab:app-market-state}, không tính kỳ burn-in). Mỗi chuỗi $S^{(k)}$ ($k = 1, \dots, 7$) được lấy trung bình trượt qua 4 cửa sổ $w \in \{1, 5, 20, 60\}$, dịch trễ 1 phiên và chuẩn hóa z-score\glossentry{z-score}{giá trị đã trừ trung bình và chia độ lệch chuẩn} mở rộng (tối thiểu 60 quan sát, trước đó gán 0):
 \begin{align}
-	\bar{S}^{(k,w)}_t & = \frac{1}{w} \sum_{d = t-w}^{t-1} S^{(k)}_d, \label{eq:data-mkt-roll}                                                     \\
+	\bar{S}^{(k,w)}_t & = \frac{1}{w} \sum_{d = t-w}^{t-1} S^{(k)}_d, \label{eq:data-mkt-roll}                                                           \\
 	q^{(k,w)}_t       & = \clip\!\left(\frac{\bar{S}^{(k,w)}_t - \mu^{(k,w)}_{<t}}{\sigma^{(k,w)}_{<t} + 10^{-8}},\ -5,\ 5\right), \label{eq:data-mkt-z}
 \end{align}
 với $\mu^{(k,w)}_{<t}, \sigma^{(k,w)}_{<t}$ là trung bình và độ lệch chuẩn mẫu trên toàn bộ các phiên trước $t$.
@@ -198,15 +198,15 @@ với $\mu^{(k,w)}_{<t}, \sigma^{(k,w)}_{<t}$ là trung bình và độ lệch c
 	\renewcommand{\arraystretch}{1.2}
 	\begin{tabular}{@{}ll@{}}
 		\toprule
-		\textbf{Chuỗi} & \textbf{Định nghĩa trên các thành viên trong ngày (giá trị thô)} \\
+		\textbf{Chuỗi}             & \textbf{Định nghĩa trên các thành viên trong ngày (giá trị thô)}         \\
 		\midrule
-		Market return & trung bình của lợi suất log ngày $\ell^c_s$ \\
-		Cross-sectional dispersion & độ lệch chuẩn tổng thể của lợi suất log ngày $\ell^c_s$ \\
-		Market breadth & tỷ lệ thành viên có lợi suất log ngày $\ell^c_s > 0$ \\
-		Market volatility & trung bình của volatility 20 phiên $\mathrm{std}_{20}(\ell)$ \\
-		Market volume ratio & trung bình của volume ratio $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$ \\
-		Market momentum & trung bình của momentum 20 phiên $P_s / P_{s-20} - 1$ \\
-		Market high--low range & trung bình của high--low range $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$ \\
+		Market return              & trung bình của lợi suất log ngày $\ell^c_s$                              \\
+		Cross-sectional dispersion & độ lệch chuẩn tổng thể của lợi suất log ngày $\ell^c_s$                  \\
+		Market breadth             & tỷ lệ thành viên có lợi suất log ngày $\ell^c_s > 0$                     \\
+		Market volatility          & trung bình của volatility 20 phiên $\mathrm{std}_{20}(\ell)$             \\
+		Market volume ratio        & trung bình của volume ratio $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$    \\
+		Market momentum            & trung bình của momentum 20 phiên $P_s / P_{s-20} - 1$                    \\
+		Market high--low range     & trung bình của high--low range $(H_s - \mathrm{Lo}_s) / (C_s + 10^{-8})$ \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -214,7 +214,7 @@ với $\mu^{(k,w)}_{<t}, \sigma^{(k,w)}_{<t}$ là trung bình và độ lệch c
 % =====================================================================
 \section{Dòng thời gian thông tin}\label{sec:data-timeline}
 
-Để ngăn look-ahead và tránh kết quả backtest lạc quan giả tạo~\cite{LopezdePrado2018}, toàn bộ pipeline từ lọc universe, tính feature tới xây dựng label và danh mục đều căn theo một mốc duy nhất tại ngày quyết định $t$: \emph{giá đóng cửa phiên $t-1$}. Mọi thông tin đầu vào phải kết thúc không muộn hơn đóng cửa phiên $t-1$, còn label là lợi suất bắt đầu tính từ sau mốc đóng cửa $t-1$.
+Để ngăn look-ahead và tránh kết quả backtest lạc quan một cách giả tạo~\cite{LopezdePrado2018}, toàn bộ pipeline từ lọc universe, tính feature tới xây dựng label và danh mục đều căn theo một mốc duy nhất tại ngày quyết định $t$: \emph{giá đóng cửa phiên $t-1$}. Mọi thông tin đầu vào phải kết thúc không muộn hơn đóng cửa phiên $t-1$, còn label là lợi suất bắt đầu tính từ sau mốc đóng cửa $t-1$.
 
 Theo quy ước này, input và label hoàn toàn tách biệt về thời gian (Hình~\ref{fig:data-timeline}). Hàng feature của phiên $s$ chỉ dùng dữ liệu tới đóng cửa phiên $s$, nên cửa sổ input $X_t$ của ngày $t$ gồm đúng 60 hàng $t-60, \dots, t-1$. Ở phía sau mốc $t-1$, label 1 ngày là lợi suất phiên $t$ (từ đóng cửa $t-1$ tới đóng cửa $t$), còn label 5 ngày gộp qua 5 phiên $t, \dots, t+4$. Bảng~\ref{tab:data-timeline} tổng hợp mốc dữ liệu hợp lệ của từng đại lượng (với các label và mẫu train chi tiết ở Mục~\ref{sec:data-labels}).
 
@@ -230,18 +230,18 @@ Theo quy ước này, input và label hoàn toàn tách biệt về thời gian 
 	\renewcommand{\arraystretch}{1.26}
 	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.4cm}@{}}
 		\toprule
-		\textbf{Đại lượng}                               & \textbf{Dữ liệu dùng đến thời điểm}                       & \textbf{Mục}                \\\midrule
-		Universe $\mathcal{S}_j$, lần refresh tại $t_j$  & các phiên trước $t_j$; giữ nguyên trong $[t_j, t_{j+1})$  & \ref{sec:data-universe}     \\
-		Feature thô của hàng $s$                         & giá đóng cửa phiên $s$                                    & \ref{sec:data-features}     \\
-		Lợi suất thị trường $r^{\text{mkt}}_s$           & lợi suất phiên $s$ của các mã là thành viên tại phiên $s$ & \ref{sec:data-features}     \\
-		Chuẩn hóa RankGauss của hàng $s$                 & giá trị phiên $s$ của các mã là thành viên tại phiên $s$  & \ref{sec:data-features}     \\
-		Trạng thái thị trường $q_t$                      & phiên $t-1$ (mọi chuỗi dịch trễ 1 phiên)                  & \ref{sec:data-features}     \\
-		Cửa sổ input $X_t$ và mask $m_t$                 & các hàng $t-60, \dots, t-1$                               & \ref{sec:data-labels}       \\
-		Label 1 ngày $y^{(1)}_{i,t}$                     & phiên $t$ (đóng cửa $t-1$ tới đóng cửa $t$)               & \ref{sec:data-labels}       \\
-		Label 5 ngày $R^{(5)}_{i,t}$                     & các phiên $t, \dots, t+4$                                 & \ref{sec:data-labels}       \\
-		Phân ngành SIC                                   & bản ghi có ngày hiệu lực $\le t$                          & \ref{sec:method-simulation} \\
-		Trọng số danh mục $w_t$                          & điểm tại $t$, lợi suất đến phiên $t-1$                    & \ref{sec:method-portfolio}  \\
-		Lợi suất danh mục ngày $t$                       & $\sum_i w_{i,t} R_{i,t}$                                  & \ref{sec:method-simulation} \\
+		\textbf{Đại lượng}                              & \textbf{Dữ liệu dùng đến thời điểm}                       & \textbf{Mục}                \\\midrule
+		Universe $\mathcal{S}_j$, lần refresh tại $t_j$ & các phiên trước $t_j$; giữ nguyên trong $[t_j, t_{j+1})$  & \ref{sec:data-universe}     \\
+		Feature thô của hàng $s$                        & giá đóng cửa phiên $s$                                    & \ref{sec:data-features}     \\
+		Lợi suất thị trường $r^{\text{mkt}}_s$          & lợi suất phiên $s$ của các mã là thành viên tại phiên $s$ & \ref{sec:data-features}     \\
+		Chuẩn hóa RankGauss của hàng $s$                & giá trị phiên $s$ của các mã là thành viên tại phiên $s$  & \ref{sec:data-features}     \\
+		Trạng thái thị trường $q_t$                     & phiên $t-1$ (mọi chuỗi dịch trễ 1 phiên)                  & \ref{sec:data-features}     \\
+		Cửa sổ input $X_t$ và mask $m_t$                & các hàng $t-60, \dots, t-1$                               & \ref{sec:data-labels}       \\
+		Label 1 ngày $y^{(1)}_{i,t}$                    & phiên $t$ (đóng cửa $t-1$ tới đóng cửa $t$)               & \ref{sec:data-labels}       \\
+		Label 5 ngày $R^{(5)}_{i,t}$                    & các phiên $t, \dots, t+4$                                 & \ref{sec:data-labels}       \\
+		Phân ngành SIC                                  & bản ghi có ngày hiệu lực $\le t$                          & \ref{sec:method-simulation} \\
+		Trọng số danh mục $w_t$                         & điểm tại $t$, lợi suất đến phiên $t-1$                    & \ref{sec:method-portfolio}  \\
+		Lợi suất danh mục ngày $t$                      & $\sum_i w_{i,t} R_{i,t}$                                  & \ref{sec:method-simulation} \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -259,7 +259,7 @@ Dựa trên mốc thời gian tại đóng cửa $t-1$ ở Mục~\ref{sec:data-t
 	\begin{cases}
 		R_{i,t},      & \text{nếu giá đóng cửa } t-1 \text{ tồn tại}, \\
 		\text{thiếu}, & \text{ngược lại},
-	\end{cases} \label{eq:data-y1} \\
+	\end{cases} \label{eq:data-y1}                          \\
 	R^{(5)}_{i,t} & = \prod_{k=0}^{4} \big(1 + y^{(1)}_{i,t+k}\big) - 1. \label{eq:data-y5}
 \end{align}
 Cả hai label đều bị đánh dấu thiếu nếu bất kỳ phiên thành phần nào bị thiếu (một phiên thiếu ở $d$ làm $R^{(5)}_{i,t}$ thiếu trên đoạn $t \in [d-4, d+1]$). Do lợi suất hủy niêm yết $R^{\text{dl}}$ đã gộp sẵn vào phiên cuối~\eqref{eq:data-dlret}, cả hai label chỉ phản ánh $R^{\text{dl}}$ ở các cửa sổ kết thúc đúng tại phiên cuối của cổ phiếu; mọi cửa sổ vượt quá ngày hủy niêm yết đều mang giá trị thiếu.

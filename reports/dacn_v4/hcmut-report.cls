@@ -51,6 +51,8 @@
 
 % --- Graphics and figures ---
 \RequirePackage{graphicx,tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \RequirePackage[center]{caption}
 \RequirePackage{float}
 
@@ -60,6 +62,8 @@
 
 % --- Code listings ---
 \RequirePackage{listings}
+\RequirePackage[newfloat,cache=false]{minted}
+\setminted{breaklines=true}
 
 % --- Headers, page references, links and bibliography ---
 \RequirePackage{fancyhdr,lastpage}

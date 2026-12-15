@@ -1,119 +1,58 @@
-% Phụ lục B. Kết quả chi tiết
+% Phụ lục C. Mã nguồn hệ thống
 \startfooter{Đồ án chuyên ngành: HK261-DAGD1-041\\
-	Kết quả chi tiết
+	Mã nguồn hệ thống
 }
-\part{Kết quả chi tiết}\label{ch:app-results}
+\part{Mã nguồn hệ thống}\label{ch:app-source}
 
-Phụ lục này cung cấp bốn bảng kết quả chi tiết bổ sung cho Chương~\ref{ch:experiments}:
-\begin{itemize}
-	\item biến thiên \ac{IC} theo \eng{seed} (Bảng~\ref{tab:app-results-seed});
-	\item \ac{IC} đuôi và tỷ lệ ngày \ac{IC} dương theo \eng{fold} (Bảng~\ref{tab:app-results-tail});
-	\item độ nhạy Sharpe theo chi phí (Bảng~\ref{tab:app-results-cost});
-	\item phân rã lợi suất theo sáu nhân tố (Bảng~\ref{tab:app-results-ff6}).
-\end{itemize}
-Các ô còn trống (\tbd), kể cả số \eng{seed} $S$, được điền ở giai đoạn 2 \todo{Cần bổ sung số liệu: số seed}.
+Phụ lục này trình bày cấu trúc kho mã nguồn, bảng ánh xạ các gói phần mềm chính kèm đầu ra tương ứng, và bốn đoạn mã lõi đại diện cho bốn tầng của hệ thống \texttt{qam}. Toàn bộ mã nguồn được quản lý tại \url{https://github.com/doxncwfn/QuantAlphaMLOps}.
+
+Hình~\ref{fig:app-commit-graph} tóm tắt các mốc \eng{commit} cốt lõi đánh dấu quá trình phát triển hệ thống từ giai đoạn~1 đến bản hoàn thiện báo cáo.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.95\textwidth}{!}{\input{images/tikz/commit_graph}}
+	\caption{Các mốc \eng{commit} cốt lõi trong quá trình phát triển hệ thống và báo cáo}
+	\label{fig:app-commit-graph}
+\end{figure}
+
+Hệ thống \texttt{qam} được tổ chức theo kiến trúc mô-đun trong thư mục \texttt{src/qam/}, tách biệt rõ hạ tầng dùng chung, xử lý dữ liệu, huấn luyện mô hình và mô phỏng danh mục:
+
+\begin{minted}[fontsize=\footnotesize, frame=lines]{text}
+src/qam/
+|-- cli.py                   # Diem vao CLI: qam data|train|portfolio
+|-- common/                  # Cau hinh, bam noi dung (cache.py), nhat ky (runs.py)
+|-- data_processing/         # Doc gia, chon universe, dac trung va nhan
+|   |-- processor.py         # Bo xu ly du lieu point-in-time co kiem tra ma bam
+|   |-- feature_sets/        # 34 dac trung ngay (v27_f34.py, v27_f34_pit.py)
+|   `-- market_states/       # Trang thai thi truong 28 chieu (v27_mkt7.py)
+|-- model/                   # Huan luyen walk-forward, du bao va danh gia
+|   |-- architectures/       # gated_lstm_transformer.py (Market Gate, LSTM, Transformer)
+|   |-- losses/              # soft_rank_spearman.py (ham loss Spearman mem)
+|   |-- selection/           # Chon checkpoint theo IC va IC duoi (ic_plus_tail.py)
+|   `-- trainer.py           # Vong lap huan luyen tai lap tung bit tren CPU
+`-- portfolio/               # Xay dung danh muc chiu phi va mo phong hang ngay
+    |-- construction.py      # Quy tac Rank, Top10, InvVol, Buffer, trung hoa
+    |-- simulator.py         # Mo phong mark-to-market kem phi giao dich va tac dong gia
+    `-- strategies/          # Cac bo chien luoc cost-resilient va toi uu nhan to
+\end{minted}
+
+Bảng~\ref{tab:app-source-modules} ánh xạ bốn gói phần mềm chính với lệnh CLI, chức năng và đầu ra tương ứng.
 
 \begin{table}[H]
 	\centering
-	\caption{\ac{IC} hạng theo \eng{fold} và theo \eng{seed} (mô hình dự đoán $t+1$; \eng{seed} 1 là \eng{seed} 42).}
-	\label{tab:app-results-seed}
+	\caption{Ánh xạ các gói mô-đun chính trong \texttt{src/qam/}}
+	\label{tab:app-source-modules}
 	\small
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabular}{@{}lcccccc@{}}
+	\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 		\toprule
-		\textbf{Fold}  & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{Seed 3} & \textbf{\ldots} & \textbf{Seed $S$} & \textbf{Trung bình $\pm$ độ lệch chuẩn} \\
+		\textbf{Gói / Tệp}         & \textbf{Lệnh CLI}      & \textbf{Chức năng chính}                                                                     & \textbf{Đầu ra chính}               \\
 		\midrule
-		1  & 0,0372 & \tbd & \tbd & & \tbd & \tbd \\
-		2  & 0,0266 & \tbd & \tbd & & \tbd & \tbd \\
-		3  & 0,0238 & \tbd & \tbd & & \tbd & \tbd \\
-		4  & 0,0358 & \tbd & \tbd & & \tbd & \tbd \\
-		5  & 0,0417 & \tbd & \tbd & & \tbd & \tbd \\
-		6  & 0,0159 & \tbd & \tbd & & \tbd & \tbd \\
-		7  & 0,0211 & \tbd & \tbd & & \tbd & \tbd \\
-		8  & 0,0135 & \tbd & \tbd & & \tbd & \tbd \\
-		9  & 0,0178 & \tbd & \tbd & & \tbd & \tbd \\
-		10 & 0,0422 & \tbd & \tbd & & \tbd & \tbd \\
-		11 & 0,0266 & \tbd & \tbd & & \tbd & \tbd \\
-		12 & 0,0363 & \tbd & \tbd & & \tbd & \tbd \\
-		13 & 0,0128 & \tbd & \tbd & & \tbd & \tbd \\
-		14 & 0,0415 & \tbd & \tbd & & \tbd & \tbd \\
-		\midrule
-		Trung bình 14 \eng{fold} & 0,0281 & \tbd & \tbd & & \tbd & \tbd \\
-		\bottomrule
-	\end{tabular}
-\end{table}
-
-\begin{table}[H]
-	\centering
-	\caption{\ac{IC} đuôi 5\% và Hit Ratio (\texttt{TopInTop10 / BotInBot10}, \%) theo \eng{fold}.}
-	\label{tab:app-results-tail}
-	\small
-	\begin{tabular}{@{}lcccc@{}}
-		\toprule
-		               & \multicolumn{2}{c}{\textbf{Mô hình $t+1$}} & \multicolumn{2}{c}{\textbf{Mô hình $t+5$}} \\
-		\cmidrule(lr){2-3}\cmidrule(l){4-5}
-		\textbf{Fold}  & IC đuôi & Hit Ratio (Top10 / Bot10) & IC đuôi & Hit Ratio (Top10 / Bot10) \\
-		\midrule
-		1  & 0,0604    & 12,8\% / 18,1\% & 0,1089    & 14,8\% / 19,2\% \\
-		2  & 0,0529    & 9,9\% / 20,9\%  & 0,0824    & 10,4\% / 19,9\% \\
-		3  & 0,0590    & 10,4\% / 19,3\% & 0,0735    & 11,9\% / 20,3\% \\
-		4  & 0,0699    & 11,1\% / 20,1\% & 0,0869    & 14,2\% / 17,6\% \\
-		5  & 0,0773    & 10,0\% / 23,1\% & 0,0646    & 11,4\% / 21,4\% \\
-		6  & 0,0303    & 9,4\% / 22,2\%  & $-$0,0140 & 8,5\% / 21,3\%  \\
-		7  & 0,0365    & 9,4\% / 21,3\%  & 0,0251    & 13,7\% / 19,0\% \\
-		8  & 0,0331    & 12,1\% / 17,0\% & $-$0,0003 & 10,2\% / 16,6\% \\
-		9  & 0,0206    & 8,9\% / 21,9\%  & 0,0438    & 9,9\% / 22,4\%  \\
-		10 & 0,0730    & 13,2\% / 19,1\% & 0,0885    & 8,7\% / 22,7\%  \\
-		11 & 0,0542    & 12,2\% / 19,4\% & 0,0380    & 12,8\% / 19,9\% \\
-		12 & 0,0548    & 11,8\% / 20,0\% & 0,1086    & 11,6\% / 21,8\% \\
-		13 & 0,0266    & 10,1\% / 21,3\% & 0,0003    & 8,9\% / 21,2\%  \\
-		14 & 0,0719    & 10,2\% / 22,6\% & 0,0814    & 12,6\% / 22,0\% \\
-		\midrule
-		Trung bình 14 \eng{fold} & 0,0515 & 10,86\% / 20,41\% & 0,0563 & 11,41\% / 20,31\% \\
-		\bottomrule
-	\end{tabular}
-\end{table}
-
-\begin{table}[H]
-	\centering
-	\caption{Sharpe ròng theo mức chi phí tuyến tính mỗi chiều (\ac{bps}), giai đoạn \eng{out-of-sample} 2011--2024.}
-	\label{tab:app-results-cost}
-	\small
-	\resizebox{\linewidth}{!}{%
-	\begin{tabular}{@{}lcccccc@{}}
-		\toprule
-		\textbf{Danh mục}                                                & \textbf{0} & \textbf{2} & \textbf{5} & \textbf{7,5} & \textbf{10} & \textbf{15} \\
-		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank + EMA5 + SBV + IV + NTB15)      & 1,104      & 0,956      & 0,734      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\% + EMA5 + SBV + IV + Buf)    & 1,063      & 0,919      & 0,702      & \tbd         & \tbd        & \tbd        \\
-		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank + Buffer NTB15)                 & 1,120      & 0,945      & 0,681      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\% + Buffer 10/20)             & 1,089      & 0,941      & 0,719      & \tbd         & \tbd        & \tbd        \\
-		\midrule
-		\texttt{Benchmark\_Top1000\_EW}                                  & 0,687      & 0,687      & 0,687      & 0,687        & 0,687       & 0,687       \\
-		\bottomrule
-	\end{tabular}}
-	\par\smallskip
-	{\scriptsize\emph{Ghi chú:} Cột 0~\ac{bps} là Sharpe gộp. Các giá trị tại mức phí cao hơn (7,5--15~\ac{bps}) được bổ sung ở giai đoạn 2.}
-\end{table}
-
-\begin{table}[H]
-	\centering
-	\caption{Phân rã lợi suất ròng theo sáu nhân tố (Newey--West 5 bậc trễ).}
-	\label{tab:app-results-ff6}
-	\scriptsize
-	\setlength{\tabcolsep}{3pt}
-	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccccccccc@{}}
-		\toprule
-		\textbf{Danh mục} & \textbf{$\alpha_2$ năm} & \textbf{$t(\alpha_2)$} & \textbf{$\alpha_5$ năm} & \textbf{$t(\alpha_5)$} & \textbf{MKT} & \textbf{SMB} & \textbf{HML} & \textbf{RMW} & \textbf{CMA} & \textbf{UMD} \\
-		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+		\texttt{common/}           & Dùng chung             & Nạp cấu hình YAML, băm nội dung (\texttt{TableStore}), ghi \texttt{meta.json} nguyên tử      & \texttt{meta.json}                  \\
+		\texttt{data\_processing/} & \texttt{qam data}      & Dựng \eng{universe} \eng{point-in-time}, tính 34 đặc trưng, 28 trạng thái thị trường và nhãn & \texttt{features}, \texttt{targets} \\
+		\texttt{model/}            & \texttt{qam train}     & Huấn luyện \eng{walk-forward}, suy luận và đánh giá \ac{IC}                                  & \texttt{predictions.parquet}        \\
+		\texttt{portfolio/}        & \texttt{qam portfolio} & Dựng danh mục chịu phí, mô phỏng lợi suất ròng và xuất bảng kết quả                          & \texttt{leaderboard.parquet}        \\
 		\bottomrule
 	\end{tabularx}
 	\par\smallskip
-	{\scriptsize\emph{Ghi chú:} $\alpha_2$, $\alpha_5$: \eng{alpha} năm của lợi suất ròng ở 2 và 5~\ac{bps}; $t(\cdot)$: thống kê $t$ tương ứng. MKT, SMB, HML, RMW, CMA, UMD: hệ số trên các nhân tố thị trường, quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng, tính ở 5~\ac{bps}. Toàn bộ bảng hồi quy sáu nhân tố được điền ở giai đoạn 2.}
+	{\scriptsize\emph{Ghi chú:} Mỗi lần chạy lưu tại \texttt{runs/<task>/<id>/} kèm mã băm cấu hình và mã nguồn.}
 \end{table}
