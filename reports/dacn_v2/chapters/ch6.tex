@@ -1,19 +1,418 @@
-% Chương 6. Hiện thực hệ thống
-% Nội dung để trống, sẽ viết sau khi đánh giá phần MLOps.
-% Bản nháp trước đó: drafts/ch6_he_thong_ban_nhap.tex (không được \input).
-% Giữ các nhãn mục vì các chương khác tham chiếu tới chúng.
-\chapter{Hiện thực hệ thống}\label{ch:system}
+% Chương 6. Đề xuất kiến trúc hệ thống MLOps end-to-end
+\chapter{Đề xuất kiến trúc hệ thống MLOps end-to-end}\label{ch:system}
 
-\todo{Chương này sẽ được viết sau khi đánh giá phần MLOps}
+Các chương trước đã xây dựng và kiểm chứng mô hình xếp hạng cổ phiếu trên dữ liệu lịch sử point-in-time (CRSP 2000--2024). Khi chuyển mô hình nghiên cứu sang vận hành thực tế từ năm 2025 trở đi, hệ thống phải giải quyết ba thách thức chính: nguồn dữ liệu giá phân mảnh và dễ gián đoạn, nguy cơ lệch quy trình xử lý giữa lúc huấn luyện với lúc suy luận, và sự suy giảm hiệu năng tín hiệu theo thời gian~\cite{Sculley2015,Pimentel2019}.
 
-\section{Kiến trúc hệ thống}\label{sec:sys-architecture}
+Chương này đề xuất kiến trúc tổng thể hệ thống \ac{MLOps} end-to-end cho bài toán xếp hạng cổ phiếu khung ngày, trình bày thiết kế chi tiết kèm phân tích lựa chọn tech stack cho từng component và xác định phương pháp kiểm định hệ thống.
+\glossentry{pipeline}{chuỗi các bước xử lý nối tiếp}
 
-\tbd
+% ---------------------------------------------------------------------------
+\section{Kiến trúc tổng thể đề xuất}\label{sec:sys-architecture}
 
-\section{Thiết kế mô-đun và cấu hình}\label{sec:sys-modules-config}
+Với đặc thù giao dịch End-of-Day (EOD) chỉ xử lý batch một lần mỗi phiên sau giờ đóng cửa thị trường Mỹ, hệ thống được tổ chức theo mẫu FTI (Feature -- Training -- Batch Inference). Kiến trúc tổng thể gồm năm component tách biệt (A--E) như minh họa ở Hình~\ref{fig:sys-architecture}.
 
-\tbd
+\begin{figure}[htbp]
+\centering
+\definecolor{archink}{HTML}{1E293B}
+\definecolor{archmuted}{HTML}{64748B}
+\definecolor{archborder}{HTML}{475569}
+\definecolor{archnavy}{HTML}{1D4ED8}
+\definecolor{archice}{HTML}{EFF6FF}
+\definecolor{archsoft}{HTML}{F8FAFC}
+\definecolor{archdb}{HTML}{F1F5F9}
+\definecolor{archteal}{HTML}{0F766E}
+\definecolor{archsoftteal}{HTML}{F0FDFA}
 
-\section{Kiểm thử và tái lập}\label{sec:sys-testing-repro}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\sffamily\small,
+    % --- Styles (5 khung phan vung net lien tach biet) ---
+    zone/.style={
+        draw=archborder, solid, line width=0.95pt,
+        rounded corners=5pt, fill=white
+    },
+    zonetitle/.style={
+        font=\sffamily\bfseries\small, text=archink, fill=white,
+        inner xsep=5pt, inner ysep=1.5pt, anchor=west
+    },
+    svc/.style={
+        draw=archink, line width=0.9pt, rounded corners=3pt,
+        fill=white, align=center, text=archink,
+        minimum width=2.55cm, minimum height=1.15cm,
+        inner sep=4pt
+    },
+    svc_tall/.style={
+        svc, minimum height=1.32cm
+    },
+    svc_soft/.style={
+        svc, fill=archsoft
+    },
+    svc_dash/.style={
+        svc, dashed, fill=archsoft
+    },
+    endpoint/.style={
+        svc_tall, draw=archnavy, line width=1.15pt, fill=archice,
+        minimum width=2.80cm
+    },
+    frontend/.style={
+        svc_tall, draw=archteal, line width=1.05pt, fill=archsoftteal,
+        minimum width=3.30cm
+    },
+    db/.style={
+        cylinder, shape border rotate=90, aspect=0.14,
+        draw=archink, line width=0.9pt, fill=archdb,
+        align=center, text=archink,
+        minimum width=2.55cm, minimum height=1.15cm,
+        inner sep=4pt
+    },
+    sinkdb/.style={
+        cylinder, shape border rotate=90, aspect=0.05,
+        draw=archink, line width=0.95pt, fill=archdb,
+        align=center, text=archink,
+        minimum width=11.4cm, minimum height=1.18cm,
+        inner sep=4pt
+    },
+    % --- Arrows ---
+    flow/.style={
+        ->, draw=archink, line width=0.95pt, rounded corners=3pt
+    },
+    biflow/.style={
+        <->, draw=archink, line width=0.95pt, rounded corners=3pt
+    },
+    prod/.style={
+        ->, draw=archnavy, line width=1.05pt, rounded corners=3pt
+    },
+    biprod/.style={
+        <->, draw=archnavy, line width=1.05pt, rounded corners=3pt
+    },
+    deploy/.style={
+        ->, draw=archnavy, dashed, line width=1.0pt, rounded corners=3pt
+    },
+    ctrl/.style={
+        ->, draw=archmuted, dashed, line width=0.85pt, rounded corners=3pt
+    },
+    bridge/.style={
+        preaction={draw=white, line width=3.5pt}
+    },
+    elabel/.style={
+        font=\sffamily\footnotesize, text=archink, fill=white, inner sep=1.8pt
+    },
+    elabel_navy/.style={
+        font=\sffamily\footnotesize\bfseries, text=archnavy, fill=white, inner sep=1.8pt
+    },
+    elabel_muted/.style={
+        font=\sffamily\footnotesize, text=archmuted, fill=white, inner sep=1.8pt
+    }
+]
 
-\tbd
+% =========================================================================
+% 1. NAM KHUNG PHAN VUNG NET LIEN (A, B, C, D, E) - TANG KHOANG THOANG
+% =========================================================================
+\draw[zone] (0.0, 6.20) rectangle (7.3, 13.00);
+\node[zonetitle] at (0.30, 13.00) {A. Data Ingestion};
+
+\draw[zone] (0.0, 1.50) rectangle (25.4, 4.30);
+\node[zonetitle] at (0.30, 1.50) {B. Data Warehouse (3-Layer Store \& Sink DB)};
+
+\draw[zone] (8.5, 10.10) rectangle (25.4, 13.00);
+\node[zonetitle] at (8.80, 13.00) {C. Model Lifecycle \& Annual Retraining};
+
+\draw[zone] (8.5, 6.20) rectangle (16.15, 9.05);
+\node[zonetitle] at (8.80, 9.05) {D. Model Serving \& Inference};
+
+\draw[zone] (16.85, 6.20) rectangle (25.4, 9.05);
+\node[zonetitle] at (17.15, 9.05) {E. Strategy, Portfolio \& Presentation};
+
+% =========================================================================
+% 2. ZONE A: DATA INGESTION
+% =========================================================================
+\node[svc] (massive_list) at (1.55, 11.55)
+    {\textbf{Massive API}\\[-1pt]{\scriptsize\color{archmuted}Daily Stock List}};
+
+\node[svc] (yfinance) at (5.75, 11.55)
+    {\textbf{yfinance}\\[-1pt]{\scriptsize\color{archmuted}Primary API}};
+
+\node[svc_soft] (crsp) at (1.55, 8.45)
+    {\textbf{CRSP}\\[-1pt]{\scriptsize\color{archmuted}2000--2024 Archive}};
+
+\node[svc_dash] (fallback) at (5.75, 8.45)
+    {\textbf{Massive \& Tiingo}\\[-1pt]{\scriptsize\color{archmuted}Fallback API}};
+
+% =========================================================================
+% 3. ZONE B: DATA WAREHOUSE (BRONZE-SILVER-GOLD + SINK DB)
+% =========================================================================
+\node[db] (bronze) at (2.0, 2.90)
+    {\textbf{Bronze}\\[-1pt]{\scriptsize\color{archmuted}Raw Data}};
+
+\node[db] (silver) at (5.6, 2.90)
+    {\textbf{Silver}\\[-1pt]{\scriptsize\color{archmuted}Merged Prices}};
+
+\node[db, minimum width=2.7cm] (gold) at (9.2, 2.90)
+    {\textbf{Gold}\\[-1pt]{\scriptsize\color{archmuted}Universe \& Features}};
+
+\draw[draw=archborder, dashed, line width=0.7pt] (11.45, 1.80) -- (11.45, 4.00);
+
+\node[sinkdb] (sink_db) at (18.4, 2.85)
+    {\textbf{Sink DB}\\[-1pt]{\scriptsize\color{archmuted}Scores, Signals \& Positions}};
+
+% =========================================================================
+% 4. ZONE C: MODEL LIFECYCLE & ANNUAL RETRAINING
+% =========================================================================
+\node[svc, minimum width=3.35cm] (training) at (11.2, 11.55)
+    {\textbf{Annual Training}\\[-1pt]{\scriptsize\color{archmuted}Scheduled Retraining}};
+
+\node[svc, minimum width=3.35cm] (eval_gate) at (16.9, 11.55)
+    {\textbf{Evaluation Gate}\\[-1pt]{\scriptsize\color{archmuted}Model Validation}};
+
+\node[svc_soft, minimum width=3.35cm] (registry) at (22.6, 11.55)
+    {\textbf{Model Registry}\\[-1pt]{\scriptsize\color{archmuted}Version \& Artifacts}};
+
+% =========================================================================
+% 5. ZONE D: MODEL SERVING & INFERENCE
+% =========================================================================
+\node[endpoint] (endpoint) at (10.35, 7.60)
+    {\textbf{Model Endpoint}\\[-1pt]{\scriptsize\color{archnavy}Serving API}};
+
+\node[svc_tall, minimum width=2.95cm] (inference) at (14.25, 7.60)
+    {\textbf{Inference Service}\\[-1pt]{\scriptsize\color{archmuted}Daily Filter \& Scoring}};
+
+% =========================================================================
+% 6. ZONE E: STRATEGY, PORTFOLIO & PRESENTATION
+% =========================================================================
+\node[svc_tall, minimum width=3.45cm] (strategy_port) at (18.95, 7.60)
+    {\textbf{Strategy \& Portfolio}\\[-1pt]{\scriptsize\color{archmuted}Signals \& Position Sizing}};
+
+\node[frontend] (frontend) at (23.30, 7.60)
+    {\textbf{Frontend Dashboard}\\[-1pt]{\scriptsize\color{archteal}Analytics \& Monitor}};
+
+% =========================================================================
+% 7. KET NOI (RONG RAI, KHONG OVERLAP CHỮ HAY VIEN)
+% =========================================================================
+% Zone A -> Bronze
+\draw[flow] (massive_list.east) -- node[elabel, above=2pt] {Stock List} (yfinance.west);
+\draw[ctrl] (yfinance.south) -- node[elabel_muted, right=3pt] {Missing} (fallback.north);
+
+\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
+    (crsp.south) -- (1.55, 6.85) -- (5.75, 6.85) -- (fallback.south);
+\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
+    ($(yfinance.south)+(-0.75, 0)$) -- (5.00, 10.05) -- (3.65, 10.05) -- (3.65, 6.85);
+\draw[flow] (2.0, 6.85) -- (bronze.north);
+
+% Zone B: 3-Layer Warehouse
+\draw[flow] (bronze.east) -- (silver.west);
+\draw[flow] (silver.east) -- (gold.west);
+
+% Gold -> Inference Service & Annual Training (khe x=7.90 rong 1.2cm)
+\draw[prod] (gold.north) -- (9.2, 4.95) -- (13.45, 4.95) -- (13.45, 6.94);
+\draw[flow] (9.2, 4.95) -- (7.90, 4.95) -- (7.90, 11.55) -- (training.west);
+\node[elabel, rotate=90] at (7.90, 8.60) {Training Data};
+
+% Zone D: Endpoint <-> Inference -> Sink DB (Scores)
+\draw[biprod] (endpoint.east) -- (inference.west);
+\draw[prod]   (14.85, 6.94) -- (14.85, 3.55);
+\node[elabel_navy] at (14.85, 5.25) {Scores};
+
+% Silver -> Strategy & Portfolio (Market Prices)
+\draw[flow, bridge] (silver.north) -- (5.6, 5.72) -- (18.05, 5.72) -- (18.05, 6.94);
+\node[elabel] at (11.2, 5.72) {Market Prices};
+
+% Zone E <-> Sink DB
+\draw[biflow] (19.85, 6.94) -- (19.85, 3.55);
+\node[elabel] at (19.85, 5.25) {Signals \& Pos.};
+
+\draw[flow] (23.30, 3.55) -- (23.30, 6.94);
+\node[elabel] at (23.30, 5.25) {Display};
+
+% Zone C -> Deploy to Model Endpoint
+\draw[flow] (training.east) -- (eval_gate.west);
+\draw[flow] (eval_gate.east) -- (registry.west);
+\draw[deploy] (registry.south) -- (22.6, 9.55) -- (8.18, 9.55) -- (8.18, 7.60) -- (endpoint.west);
+\node[elabel_navy] at (16.4, 9.55) {Deploy Version};
+
+% =========================================================================
+% 8. CHU GIAI (LEGEND)
+% =========================================================================
+\draw[flow] (2.8, 0.85) -- (3.9, 0.85)
+    node[right=4pt, font=\sffamily\footnotesize, text=archink] {Data \& Downstream Flow};
+
+\draw[prod] (10.2, 0.85) -- (11.3, 0.85)
+    node[right=4pt, font=\sffamily\footnotesize, text=archnavy] {Daily Inference Path};
+
+\draw[ctrl] (17.6, 0.85) -- (18.7, 0.85)
+    node[right=4pt, font=\sffamily\footnotesize, text=archmuted] {Fallback \& Model Deployment};
+
+\end{tikzpicture}%
+}
+\caption[Kiến trúc hệ thống MLOps end-to-end đề xuất]{Kiến trúc hệ thống \ac{MLOps} end-to-end đề xuất gồm năm component: (A)~Data Ingestion từ Massive, yfinance, Tiingo và CRSP; (B)~Data Warehouse gồm ba lớp Bronze -- Silver -- Gold cùng Sink DB; (C)~Model Lifecycle \& Annual Retraining; (D)~Model Serving \& Inference ghi score vào Sink DB; (E)~Strategy, Portfolio \& Presentation.}
+\label{fig:sys-architecture}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Component A -- Data Ingestion:} Lấy danh sách mã giao dịch trong ngày từ Massive, dùng yfinance làm primary API kéo giá và chỉ gọi Massive cùng Tiingo cho các mã bị thiếu. Toàn bộ dữ liệu thô (cùng tập lịch sử CRSP 2000--2024) được đổ thẳng vào Bronze.
+  \item \textbf{Component B -- Data Warehouse:} Đóng vai trò lớp trung gian lưu trữ duy nhất, gồm hai phần: chuỗi xử lý dữ liệu ba lớp Bronze (thô) $\rightarrow$ Silver (giá đã làm sạch và hợp nhất) $\rightarrow$ Gold (universe và feature hằng ngày), cùng một Sink DB lưu toàn bộ score, signal và position.
+  \item \textbf{Component C -- Model Lifecycle \& Annual Retraining:} Đọc dữ liệu từ Gold để chạy walk-forward training định kỳ hằng năm, kiểm duyệt qua Evaluation Gate rồi lưu phiên bản tốt nhất vào Model Registry để deploy lên Model Endpoint.
+  \item \textbf{Component D -- Model Serving \& Inference:} Inference Service lọc universe và feature của ngày hiện tại từ Gold, gọi Model Endpoint để tính score cho phiên kế tiếp rồi lưu thẳng vào Sink DB.
+  \item \textbf{Component E -- Strategy, Portfolio \& Presentation:} Strategy \& Portfolio đọc score và position cũ từ Sink DB kết hợp giá thị trường từ Silver để tính signal và position mới rồi ghi ngược lại Sink DB. Frontend Dashboard chỉ đọc từ Sink DB để hiển thị và monitor.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Thiết kế chi tiết các component và lựa chọn tech stack}\label{sec:sys-subsystems}\label{sec:sys-modules-config}\label{sec:sys-module-specs}\label{sec:sys-techstack}
+
+\subsection{Data Ingestion và Data Warehouse (Component A \& B)}\label{sec:sys-data}
+
+Để nối dài bộ dữ liệu lịch sử CRSP (2000--2024) sang giai đoạn vận hành từ năm 2025 trở đi với chi phí thấp nhưng vẫn đủ độ phủ mã, Component A vận hành theo chuỗi phụ thuộc hai bước: \textbf{Massive} cung cấp danh sách toàn bộ cổ phiếu giao dịch trong ngày; \textbf{yfinance} kéo giá chính theo danh sách đó; còn \textbf{Massive} và \textbf{Tiingo} đóng vai trò fallback chỉ gọi bù cho các mã mà yfinance thiếu hoặc lỗi. Bảng~\ref{tab:sys-data-apis} tổng hợp ưu nhược điểm của từng nguồn.
+
+\begin{table}[H]
+\centering
+\caption{So sánh ưu nhược điểm và vai trò của ba nguồn API trong Data Ingestion.}
+\label{tab:sys-data-apis}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{API} & \textbf{Vai trò} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\textbf{Massive} \newline (Polygon.io) & Daily Stock List \& Fallback &
+Dữ liệu chuẩn SIP/sàn, có endpoint lấy toàn thị trường theo ngày; gói Starter (\$29/tháng) không giới hạn số lượng request. &
+Gói Basic miễn phí giới hạn 5~request/phút (2~năm lịch sử EOD); giá adjusted mặc định không gộp cổ tức nên cần kéo kèm splits/dividends. \\
+\midrule
+\textbf{yfinance} & Primary API &
+Hoàn toàn miễn phí, hỗ trợ tải batch nhiều mã nhanh, phủ tốt nhóm cổ phiếu Mỹ vốn hóa lớn đang niêm yết. &
+API không chính thức, không có SLA, dễ gặp lỗi giới hạn IP ngầm và thường khuyết mã đổi ticker hoặc mới hủy niêm yết. \\
+\midrule
+\textbf{Tiingo} & Fallback &
+Lịch sử Mỹ trên 30~năm, dữ liệu adjusted cổ tức và chia tách sạch sát chuẩn CRSP; gói Power (\$30/tháng) hỗ trợ 10.000~request/giờ. &
+Gói miễn phí giới hạn 50~request/giờ, 1.000~request/ngày và tối đa 500~mã/tháng nên chỉ phù hợp bù tập mã nhỏ bị khuyết. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong Data Warehouse (Component B), dữ liệu đi qua ba lớp rõ rệt trước khi phục vụ vận hành:
+\begin{itemize}
+  \item \textbf{Bronze:} Lưu nguyên bản dữ liệu thô từ CRSP, yfinance và các nguồn fallback kèm nhãn nguồn gốc, không xử lý hay gộp bảng để luôn có thể chạy lại từ đầu khi cần.
+  \item \textbf{Silver:} Làm sạch dữ liệu, chuẩn hóa mốc thời gian phiên Mỹ, ánh xạ mã chứng khoán thống nhất rồi gộp chuỗi giá từ mọi nguồn. Tại mốc chuyển giao 2024--2025, dữ liệu từ API được chuẩn hóa điều chỉnh và nối liền mạch với chuỗi lịch sử CRSP để tránh hiện tượng nhảy bậc giá.
+  \item \textbf{Gold:} Đọc bảng giá thống nhất từ Silver để chốt danh sách universe hoàn thiện cùng toàn bộ feature và chỉ báo trạng thái thị trường cho từng ngày.
+  \item \textbf{Sink DB:} Lưu tập trung ba nhóm dữ liệu đầu ra của quá trình vận hành gồm score của nhiều mô hình, signal của nhiều chiến lược và position kèm PnL thực tế.
+\end{itemize}
+
+Với quy mô dữ liệu vừa (khoảng 1.000--3.000 mã trong 26 năm, tương đương vài GB tệp nén), Bảng~\ref{tab:sys-tech-warehouse} so sánh các lựa chọn tech stack phổ biến cho Data Warehouse và Sink DB.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các lựa chọn tech stack cho Data Warehouse và Sink DB.}
+\label{tab:sys-tech-warehouse}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Công nghệ} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\textbf{DuckDB + Parquet / MinIO + PostgreSQL} \newline \textit{(Đề xuất)} &
+DuckDB chạy in-process trên Parquet nhanh, không tốn chi phí dựng cụm; MinIO chuẩn S3 miễn phí; PostgreSQL chịu đọc/ghi đồng thời ACID tốt cho Sink DB. &
+DuckDB bị giới hạn bởi RAM/đĩa một máy, không phù hợp dữ liệu nhiều TB cần xử lý phân tán đa máy. \\
+\midrule
+\textbf{Apache Spark / BigQuery} &
+Scale-out đa máy mạnh (Spark) hoặc quản trị tập trung, phân quyền tốt trên mây (BigQuery). &
+Spark tốn thời gian khởi động cụm và chi phí shuffle trên dữ liệu nhỏ; BigQuery phát sinh phí quét dữ liệu liên tục. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\subsection{Model Lifecycle và Model Serving (Component C \& D)}\label{sec:sys-serving}
+
+\paragraph{Model Serving \& Inference (Component D).}
+Model Endpoint được thiết kế stateless và tách độc lập với phần xử lý dữ liệu để dễ đóng gói và nâng cấp. Hằng ngày sau khi Gold cập nhật xong, Inference Service lọc đúng universe và cửa sổ feature của ngày hiện tại, gửi sang Model Endpoint (hỗ trợ chạy song song nhiều phiên bản mô hình) để nhận score cho phiên kế tiếp rồi lưu thẳng xuống Sink DB.
+
+\paragraph{Annual Retraining và Model Registry (Component C).}
+Định kỳ mỗi năm một lần (theo lịch tái cơ cấu Russell~1000) hoặc sớm hơn khi có cảnh báo drift, Annual Training lấy dữ liệu lịch sử từ Gold để chạy walk-forward training mở rộng. Mọi mô hình sau huấn luyện đều đi qua Evaluation Gate để so sánh trên cùng giai đoạn kiểm chứng về hiệu suất ròng sau chi phí, độ ổn định qua các fold và các kiểm định chống overfitting (\ac{DSR}/\ac{PBO}, thống kê $t$ \ac{HAC}). Phiên bản đạt kết quả tốt nhất theo bộ tiêu chí đánh giá sẽ được đóng gói thành model artifact (gồm trọng số, feature schema và tham số tiền xử lý), lưu vào Model Registry và deploy lên Model Endpoint. Các phiên bản cũ vẫn được giữ nguyên trong Registry để rollback tức thì nếu bản mới gặp sự cố khi chạy thật.
+
+Do tải batch inference EOD chỉ chạy vài giây mỗi ngày (nhàn rỗi trên $99\%$ thời gian), Bảng~\ref{tab:sys-tech-serving} so sánh các lựa chọn tech stack cho Model Registry và Model Serving.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các lựa chọn tech stack cho Model Registry và Model Serving.}
+\label{tab:sys-tech-serving}\label{tab:sys-techstack}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\multirow{2}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Registry}}} &
+\textbf{MLflow + MinIO / S3} \newline \textit{(Đề xuất)} &
+Mã nguồn mở (Apache~2.0), tự host kiểm soát hoàn toàn dữ liệu nghiên cứu, tách bạch metadata DB với artifact store, hỗ trợ versioning và rollback nhanh. &
+Phải tự vận hành tracking server và cơ sở dữ liệu; biểu đồ so sánh trực quan kém linh hoạt hơn dịch vụ trả phí. \\
+\cmidrule(l){2-4}
+& \textbf{Weights \& Biases (W\&B)} &
+Nền tảng SaaS không cần dựng hạ tầng, dashboard so sánh thí nghiệm mượt, có sẵn sweep tối ưu siêu tham số. &
+Mã nguồn đóng, giới hạn tài nguyên ở gói miễn phí và phải đẩy dữ liệu thí nghiệm lên mây bên thứ ba. \\
+\midrule
+\multirow{3}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Serving \& Hosting}}} &
+\textbf{FastAPI + PyTorch / ONNX (Cloud Run)} \newline \textit{(Đề xuất chính)} &
+Scale-to-zero, tính phí theo 100~ms với gói miễn phí lớn (2~triệu request, 360k~vCPU-giây/tháng); container chuẩn OCI không khóa nền tảng, dễ giữ tính tất định trên \ac{CPU}. &
+Có cold start vài giây (có thể tới 10--30~giây nếu image PyTorch nặng); phải tự cài đặt healthcheck và logging. \\
+\cmidrule(l){2-4}
+& \textbf{Modal} \newline \textit{(Bổ trợ tái huấn luyện)} &
+Scale-to-zero, tính phí \ac{GPU} (T4/L4/H100) theo giây kèm \$30/tháng tín dụng miễn phí; khởi động container AI rất nhanh. &
+Phụ thuộc sâu vào SDK và hạ tầng riêng; nếu tải chạy liên tục trên 70\% thời gian thì đắt hơn thuê máy cố định. \\
+\cmidrule(l){2-4}
+& \textbf{NVIDIA Triton / BentoML} &
+Triton tối ưu hiệu năng C++, hỗ trợ dynamic batching và đa \ac{GPU}; BentoML đóng gói chuẩn OCI kèm chỉ số Prometheus. &
+Triton cấu hình phức tạp (\texttt{config.pbtxt}) và cần máy chủ chạy liên tục — dư thừa cho batch EOD; BentoML thêm lớp cấu hình trung gian. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về định dạng thực thi mô hình tại Model Endpoint, hệ thống cân nhắc giữa \textbf{PyTorch \ac{CPU}} (giữ nguyên đồ thị tính toán, dễ bảo toàn trùng khớp số học tuyệt đối với lúc huấn luyện nhưng image lớn) và \textbf{ONNX Runtime} (tách biệt khung huấn luyện, gói triển khai nhẹ giúp giảm cold start trên Cloud Run nhưng cần bước kiểm chứng sai số sau khi xuất mô hình).
+
+% ---------------------------------------------------------------------------
+\subsection{Strategy, Portfolio và Presentation (Component E)}\label{sec:sys-portfolio}
+
+Component E tách hoàn toàn quyết định đầu tư khỏi mô hình dự báo bằng cách làm việc xoay quanh Sink DB:
+\begin{itemize}
+  \item \textbf{Strategy \& Portfolio:} Đọc score mới nhất từ Sink DB để tính signal cho nhiều chiến lược khác nhau (như chiến lược vùng đệm giảm turnover, nắm giữ gối đầu hoặc tối ưu lồi có phạt turnover). Tiếp theo, hệ thống kết hợp signal mới, position phiên trước trong Sink DB và giá thị trường từ Silver để tính position hiện tại, kiểm tra các giới hạn rủi ro (trung hòa thị trường, tổng đòn bẩy, trần tỷ trọng theo mã và thanh khoản) rồi lưu kết quả ngược lại vào Sink DB.
+  \item \textbf{Frontend Dashboard:} Đọc dữ liệu từ Sink DB để hiển thị danh mục hiện tại, đường cong lợi suất, drawdown, turnover và so sánh hiệu suất giữa các cặp (model, strategy). Do lợi suất thực tế chỉ có sau phiên $t+1$ và $t+5$, phần monitor thực hiện đánh giá trễ để cập nhật rolling IC (20/60 phiên) và theo dõi chỉ số PSI (độ lệch phân phối feature) nhằm phát hiện sớm hiện tượng drift.
+\end{itemize}
+
+Bảng~\ref{tab:sys-tech-frontend} so sánh các lựa chọn tech stack phổ biến cho lớp Frontend Dashboard và giám sát.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các lựa chọn tech stack cho Frontend Dashboard và Monitor.}
+\label{tab:sys-tech-frontend}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Công nghệ} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\textbf{Plotly Dash / Streamlit} \newline \textit{(Đề xuất)} &
+Thuần Python nối trực tiếp Sink DB; Streamlit dựng nhanh; Dash kiểm soát callback rõ ràng cho cross-filtering và biểu đồ tài chính tương tác. &
+Streamlit chạy lại toàn bộ kịch bản mỗi lần đổi bộ lọc; Dash cần tự cấu hình triển khai phức tạp hơn Streamlit Cloud. \\
+\midrule
+\textbf{Grafana / React} &
+Grafana rất mạnh cho giám sát chuỗi thời gian và cảnh báo gắn PostgreSQL; React tùy biến giao diện không giới hạn. &
+Grafana kém linh hoạt với phân tích danh mục phức tạp; xây dựng ứng dụng React tốn nhiều công sức ngoài trọng tâm đề tài. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Phương pháp kiểm định hệ thống}\label{sec:sys-validation}\label{sec:sys-testing-repro}
+
+Để bảo đảm hệ thống vận hành chính xác trước khi chạy trên dữ liệu thực tế, quy trình kiểm định tập trung vào ba nội dung:
+\begin{enumerate}
+  \item \textbf{Kiểm định chống rò rỉ dữ liệu tương lai:} Kết hợp phép thử look-ahead (thay đổi dữ liệu từ mốc $t_0$ trở đi và xác nhận mọi position trước $t_0$ không đổi) với phép thử append-stability (tính bảng Gold tại hai mốc kết thúc $T_1 < T_2$ và yêu cầu phần giao nhau khớp tuyệt đối).
+  \item \textbf{Kiểm định kịch bản biên trên dữ liệu mô phỏng:} Do giới hạn bản quyền dữ liệu lịch sử, bộ kiểm thử tự động chạy trên tập dữ liệu tổng hợp mô phỏng đủ các tình huống khắc nghiệt của thị trường như mã niêm yết muộn, hủy niêm yết đột ngột, khoảng trống giá, phiên khối lượng bằng 0 và thay đổi phân ngành.
+  \item \textbf{Kiểm định tính nhất quán giữa huấn luyện và suy luận:} So sánh trực tiếp score từ luồng huấn luyện với score trả về từ Model Endpoint trên cùng một lát cắt dữ liệu Gold để xác nhận không có sai lệch tính toán trước khi deploy phiên bản mới.
+\end{enumerate}
+
+\section*{Tóm tắt chương}
+
+Chương này đã đề xuất kiến trúc hệ thống \ac{MLOps} end-to-end cho bài toán xếp hạng cổ phiếu khung ngày gồm năm component tách rời: Data Ingestion đa nguồn, Data Warehouse ba lớp gắn liền Sink DB, Model Lifecycle tái huấn luyện hằng năm, Model Serving \& Inference độc lập và Strategy, Portfolio \& Presentation. Với từng component, chương đã phân tích thiết kế vận hành kèm so sánh ưu nhược điểm các lựa chọn tech stack phổ biến phù hợp với tải batch EOD, đồng thời xác định ba nội dung kiểm định hệ thống trước khi triển khai thực tế.
