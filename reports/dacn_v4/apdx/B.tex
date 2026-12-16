@@ -11,7 +11,7 @@ Phụ lục này cung cấp bốn bảng kết quả chi tiết bổ sung cho Ch
 	\item độ nhạy Sharpe theo chi phí (Bảng~\ref{tab:app-results-cost});
 	\item phân rã lợi suất theo sáu nhân tố (Bảng~\ref{tab:app-results-ff6}).
 \end{itemize}
-Các ô còn trống (\tbd), kể cả số \eng{seed} $S$, được điền ở giai đoạn 2 \todo{Cần bổ sung số liệu: số seed}.
+Các ô còn trống (\tbd) thuộc phần mở rộng đa \eng{seed} ($S = 3$), độ nhạy phí cao và hồi quy sáu nhân tố của giai đoạn 2.
 
 \begin{table}[H]
 	\centering
@@ -84,13 +84,11 @@ Các ô còn trống (\tbd), kể cả số \eng{seed} $S$, được điền ở
 		\toprule
 		\textbf{Danh mục}                                                & \textbf{0} & \textbf{2} & \textbf{5} & \textbf{7,5} & \textbf{10} & \textbf{15} \\
 		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank + EMA5 + SBV + IV + NTB15)      & 1,104      & 0,956      & 0,734      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\% + EMA5 + SBV + IV + Buf)    & 1,063      & 0,919      & 0,702      & \tbd         & \tbd        & \tbd        \\
+		Mô hình $t+1$: \cfg{Rank-Full}          & 1,104      & 0,956      & 0,734      & \tbd         & \tbd        & \tbd        \\
+		Mô hình $t+1$: \cfg{Top10-Full}         & 1,063      & 0,919      & 0,702      & \tbd         & \tbd        & \tbd        \\
 		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank + Buffer NTB15)                 & 1,120      & 0,945      & 0,681      & \tbd         & \tbd        & \tbd        \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\% + Buffer 10/20)             & 1,089      & 0,941      & 0,719      & \tbd         & \tbd        & \tbd        \\
-		\midrule
-		\texttt{Benchmark\_Top1000\_EW}                                  & 0,687      & 0,687      & 0,687      & 0,687        & 0,687       & 0,687       \\
+		Mô hình $t+5$: \cfg{Rank-NoTrade}       & 1,120      & 0,945      & 0,681      & \tbd         & \tbd        & \tbd        \\
+		Mô hình $t+5$: \cfg{Top10-Buffer}       & 1,089      & 0,941      & 0,719      & \tbd         & \tbd        & \tbd        \\
 		\bottomrule
 	\end{tabular}}
 	\par\smallskip
@@ -107,11 +105,11 @@ Các ô còn trống (\tbd), kể cả số \eng{seed} $S$, được điền ở
 		\toprule
 		\textbf{Danh mục} & \textbf{$\alpha_2$ năm} & \textbf{$t(\alpha_2)$} & \textbf{$\alpha_5$ năm} & \textbf{$t(\alpha_5)$} & \textbf{MKT} & \textbf{SMB} & \textbf{HML} & \textbf{RMW} & \textbf{CMA} & \textbf{UMD} \\
 		\midrule
-		Mô hình $t+1$: \texttt{A7} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+1$: \texttt{B7} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+		Mô hình $t+1$: \cfg{Rank-Full}          & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+		Mô hình $t+1$: \cfg{Top10-Full}         & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 		\midrule
-		Mô hình $t+5$: \texttt{A4} (Rank)      & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-		Mô hình $t+5$: \texttt{B4} (Top 10\%)  & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+		Mô hình $t+5$: \cfg{Rank-NoTrade}       & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
+		Mô hình $t+5$: \cfg{Top10-Buffer}       & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 		\bottomrule
 	\end{tabularx}
 	\par\smallskip

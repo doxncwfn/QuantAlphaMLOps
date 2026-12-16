@@ -30,7 +30,7 @@ Mọi thực nghiệm dùng chung tập dữ liệu point-in-time của Chương
 	\end{tabularx}
 \end{table}
 
-Thí nghiệm gồm bốn bước:
+Thí nghiệm gồm ba bước:
 \begin{enumerate}
 	\item \textbf{Chia dữ liệu.} Dữ liệu được chia theo walk-forward mở rộng thành 14 fold, mỗi fold lấy một năm của giai đoạn 2011--2024 làm tập test và năm liền trước làm tập validation, với purge 2 hoặc 6 phiên và embargo 5 phiên (Phụ lục~\ref{ch:app-metrics}).
 	\item \textbf{Đánh giá tín hiệu.} Mỗi tầm dự báo có một mô hình, train với seed 42 trên từng fold; điểm out-of-sample được đánh giá bằng Rank \ac{IC}, \ac{ICIR} năm hóa và \ac{IC} ở hai đuôi (mục~\ref{sec:bg-signal-oos}), cùng tỷ lệ trúng nhóm 10\% đầu và cuối (Phụ lục~\ref{sec:app-signal-metrics}).
@@ -98,9 +98,9 @@ Cả hai mô hình đều đạt Rank \ac{IC} dương ở toàn bộ 14/14 fold,
 	\label{fig:exp-ic-fold}
 \end{figure}
 
-Tín hiệu dương ở mọi năm nhưng mức của nó dao động giữa các năm, từ $0{,}0128$ đến $0{,}0422$ với mô hình $t+1$ và từ $0{,}0016$ đến $0{,}0552$ với mô hình $t+5$.Mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$) và mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$). Ba năm có \ac{IC} thấp nhất của mô hình $t+1$ là 2023 ($0{,}0128$), 2018 ($0{,}0135$) và 2016 ($0{,}0159$); cũng ba năm này là ba năm thấp nhất của mô hình $t+5$, trong đó 2016 ($0{,}0024$) và 2023 ($0{,}0016$) gần bằng 0 và \ac{IC} đuôi 5\% âm ở 2016 và 2018. Việc cả hai mô hình cùng yếu ở những năm giống nhau gợi ý nguyên nhân nằm ở trạng thái thị trường hơn là ở một lần train; phân tích nguyên nhân này là một phần của kế hoạch giai đoạn 2 (mục~\ref{sec:concl-phase2}).
+Tín hiệu dương ở mọi năm nhưng mức của nó dao động giữa các năm, từ $0{,}0128$ đến $0{,}0422$ với mô hình $t+1$ và từ $0{,}0016$ đến $0{,}0552$ với mô hình $t+5$. Mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$) và mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ ($\mathrm{ICIR} = 3{,}585$). Ba năm có \ac{IC} thấp nhất của mô hình $t+1$ là 2023 ($0{,}0128$), 2018 ($0{,}0135$) và 2016 ($0{,}0159$); cũng ba năm này là ba năm thấp nhất của mô hình $t+5$, trong đó 2016 ($0{,}0024$) và 2023 ($0{,}0016$) gần bằng 0 và \ac{IC} đuôi 5\% âm ở 2016 và 2018. Việc cả hai mô hình cùng yếu ở những năm giống nhau gợi ý nguyên nhân nằm ở trạng thái thị trường hơn là ở một lần train; phân tích nguyên nhân này là một phần của kế hoạch giai đoạn 2 (mục~\ref{sec:concl-phase2}).
 
-Mô hình $t+5$ có tín hiệu bền hơn, dù thấp hơn mô hình $t+1$ ở tầm dự báo 1 ngày. Ở tầm dự báo 1 ngày, mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$), cao hơn mức $0{,}0243$ ($\mathrm{ICIR} = 2{,}759$) của mô hình $t+5$. Ở tầm dự báo 5 ngày, thứ tự đảo lại: mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ với $\mathrm{ICIR}_{5\text{d}} = 3{,}585$, so với $0{,}0285$ và $3{,}014$ của mô hình $t+1$ (Bảng~\ref{tab:exp-ic-fold}).Tự tương quan bậc 1 theo ngày của điểm số mô hình $t+5$ cũng cao hơn, $\rho_1 = 0{,}9408$ so với $0{,}7469$; đây là con số quyết định turnover ở mục~\ref{sec:exp-portfolio}. Sau khi trung hòa theo 12 ngành, beta và log biến động, \ac{IC} giảm còn $\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($t+1$) và $0{,}0206$ ($t+5$), nhưng độ ổn định tăng lên $\mathrm{ICIR}^{\text{neu}}_{5\text{d}} = 3{,}909$ và $3{,}966$. Phần lớn tín hiệu vì vậy không đến từ ngành, beta hay mức biến động, mà từ việc chọn cổ phiếu trong cùng nhóm.
+Mô hình $t+5$ có tín hiệu bền hơn, dù thấp hơn mô hình $t+1$ ở tầm dự báo 1 ngày. Ở tầm dự báo 1 ngày, mô hình $t+1$ đạt $\mathrm{IC}_{1\text{d}} = 0{,}0281$ ($\mathrm{ICIR} = 2{,}822$), cao hơn mức $0{,}0243$ ($\mathrm{ICIR} = 2{,}759$) của mô hình $t+5$. Ở tầm dự báo 5 ngày, thứ tự đảo lại: mô hình $t+5$ đạt $\mathrm{IC}_{5\text{d}} = 0{,}0300$ với $\mathrm{ICIR}_{5\text{d}} = 3{,}585$, so với $0{,}0285$ và $3{,}014$ của mô hình $t+1$ (Bảng~\ref{tab:exp-ic-fold}). Tự tương quan bậc 1 theo ngày của điểm số mô hình $t+5$ cũng cao hơn, $\rho_1 = 0{,}9408$ so với $0{,}7469$; đây là con số quyết định turnover ở mục~\ref{sec:exp-portfolio}. Sau khi trung hòa theo 12 ngành, beta và log biến động, \ac{IC} giảm còn $\mathrm{IC}^{\text{neu}}_{5\text{d}} = 0{,}0199$ ($t+1$) và $0{,}0206$ ($t+5$), nhưng độ ổn định tăng lên $\mathrm{ICIR}^{\text{neu}}_{5\text{d}} = 3{,}909$ và $3{,}966$. Phần lớn tín hiệu vì vậy không đến từ ngành, beta hay mức biến động, mà từ việc chọn cổ phiếu trong cùng nhóm.
 
 Kỹ năng của mô hình không đối xứng giữa hai đuôi. Thước đo ở đây là tỷ lệ trúng, tức tỷ lệ mã được dự báo rơi đúng vào nhóm 10\% tốt nhất hoặc xấu nhất thật sự, với mốc ngẫu nhiên là 10\%. Ở nhóm 10\% cuối, tỷ lệ trúng đạt $20{,}41\%$ ($t+1$) và $20{,}31\%$ ($t+5$), gấp đôi mốc ngẫu nhiên. Ở nhóm 10\% đầu, tỷ lệ này chỉ là $10{,}86\%$ và $11{,}41\%$, nhỉnh hơn mốc ngẫu nhiên không nhiều (giá trị theo fold ở Bảng~\ref{tab:exp-ic-fold}). Mô hình vì vậy nhận diện cổ phiếu sẽ giảm mạnh tốt hơn so với cổ phiếu sẽ tăng mạnh.
 
@@ -123,7 +123,7 @@ Trên mô hình $t+5$ (Hình~\ref{fig:exp-gate-t5}), cổng ưu tiên nhóm xu h
 % ===========================================================================
 \section{Kết quả tầng danh mục}\label{sec:exp-portfolio}
 
-Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} báo cáo kết quả của 14 chiến lược trên hai mô hình trong giai đoạn 2011--2024, với sổ lệnh cố định quy mô vốn. Mục này đọc hai bảng theo bốn câu hỏi: từng khối của chiến lược tác động thế nào trước và sau phí, vì sao turnover là nút cổ chai, nên chọn cơ chế kiểm soát turnover và cách phân bổ nào, và các chiến lược tốt nhất đứng ở đâu so với danh mục mốc.
+Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} báo cáo kết quả của 14 chiến lược trên hai mô hình trong giai đoạn 2011--2024, với sổ lệnh cố định quy mô vốn. Mục này đọc hai bảng theo ba câu hỏi: từng khối của chiến lược tác động thế nào trước và sau phí, vì sao turnover là nút cổ chai, và nên chọn cơ chế kiểm soát turnover cùng cách phân bổ nào.
 
 \begin{table}[htbp]
 	\centering
@@ -200,7 +200,7 @@ Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5} bá
 			\textbf{\cfg{Top10-Buffer}}                           & $1{,}089$      & $19{,}390$      & $0{,}941$      & \textbf{0,719} & \textbf{11,859} & $32{,}572$     & $26{,}163$     & $14{,}705$      & $9{,}705$       \\
 			\cfg{Top10-Hold5}                                     & $0{,}592$      & $12{,}237$      & $0{,}494$      & $0{,}346$      & $5{,}142$       & $41{,}413$     & $20{,}134$     & $12{,}059$      & $7{,}059$       \\
 			\cfg{Top10-Neutral-Hold5}                             & $1{,}034$      & $10{,}768$      & $0{,}825$      & $0{,}512$      & $4{,}914$       & $21{,}874$     & $21{,}531$     & $9{,}923$       & $4{,}923$       \\
-			\cfg{Top10-Full}                                      & $0{,}918$      & $8{,}305$       & $0{,}802$      & $0{,}627$      & $5{,}409$       & $15{,}961$     & $10{,}429$     & \textbf{15,801} & \textbf{10,801} \\\midrule
+			\cfg{Top10-Full}                                      & $0{,}918$      & $8{,}305$       & $0{,}802$      & $0{,}627$      & $5{,}409$       & $15{,}961$     & $10{,}429$     & \textbf{15,801} & \textbf{10,801} \\
 			\bottomrule
 		\end{tabular}}
 \end{table}
@@ -271,7 +271,7 @@ Giữa hai cách kiểm soát turnover, cấu hình đầy đủ tốt hơn các
 
 \begin{figure}[htbp]\centering
 	\includegraphics[width=\linewidth]{exp_h2h_best.png}
-	\caption[Đối chiếu trực diện giữa Rank và Top 10\% tốt nhất tại phí 5 bps]{Đối chiếu trực diện giữa chiến lược \cfg{Rank} tốt nhất và \cfg{Top10} tốt nhất tại mức phí 5~bps/chiều trên hai mô hình $t+1$ và $t+5$.}
+	\caption[Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên và nhóm đầy đủ tại phí 5 bps]{Đối chiếu trực diện giữa nhóm giữ lệnh 5 phiên (\cfg{-Neutral-Hold5}) và nhóm cấu hình đầy đủ (\cfg{-Full}) của \cfg{Rank} và \cfg{Top10} tại mức phí 5~bps/chiều trên hai mô hình $t+1$ và $t+5$.}
 	\label{fig:exp-pnl-h2h}
 \end{figure}
 

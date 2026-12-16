@@ -44,7 +44,7 @@
 % =========================================================================
 % Top row: Lagged Volatility sigma_{i,t}
 \path[band, fill=figGreen] (6.10, 4.25) rectangle (10.35, 5.55)
-	node[pos=0.5, align=center] {\textbf{Lagged Volatility} $\sigma_{i,t}$\\[3pt]{\scriptsize\color{figMuted}at $t-1$ (20d / 60d)}};
+	node[pos=0.5, align=center] {\textbf{Lagged Volatility} $\sigma_{i,t-1}$\\[3pt]{\scriptsize\color{figMuted}up to $t-1$ (20d / 60d)}};
 
 % Middle row: Market State q_t
 \path[band, fill=figPeach] (0.30, 2.65) rectangle (10.35, 3.95)
@@ -59,11 +59,11 @@
 % =========================================================================
 % Upper row: 5-Day Return R^(5)_{i,t}, y^(3)_{i,t}
 \path[band, fill=figCoral] (11.40, 2.65) rectangle (17.45, 3.95)
-	node[pos=0.5, align=center] {\textbf{5-Day Return} $R^{(5)}_{i,t},\, y^{(3)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Compounded sessions $t, \dots, t+4$}};
+	node[pos=0.5, align=center] {\textbf{5-Day Return} $R^{(5)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Compounded sessions $t, \dots, t+4$}};
 
-% Lower row: 1-Day Label y^(1)_{i,t}, y^(2)_{i,t}
+% Lower row: 1-Day Label y^(1)_{i,t}
 \path[band, fill=figCoral] (11.40, 1.05) rectangle (15.30, 2.35)
-	node[pos=0.5, align=center] {\textbf{1-Day Label} $y^{(1)}_{i,t},\, y^{(2)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Close $t-1$ to Close $t$}};
+	node[pos=0.5, align=center] {\textbf{1-Day Label} $y^{(1)}_{i,t}$\\[3pt]{\scriptsize\color{figMuted}Close $t-1$ to Close $t$}};
 
 % =========================================================================
 % CRISP HORIZONTAL TIME AXIS

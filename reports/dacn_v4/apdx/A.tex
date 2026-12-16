@@ -33,7 +33,7 @@ Phụ lục này đặc tả giao thức kiểm chứng \eng{walk-forward} và c
 	\qquad \mathcal{D}^{(j)}_{\mathrm{val}} \subset \{ t < T^{(k)}_{\mathrm{test}} \},
 	\label{eq:app-nested}
 \end{equation}
-trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm kiểm định tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Ở giai đoạn này, tham số mô hình cố định trong cấu hình thí nghiệm, nên vòng trong chỉ chọn \eng{epoch} và quyết định dừng sớm trên khối kiểm định của từng \eng{fold}. Việc chọn giữa nhiều cấu hình bằng vòng trong đầy đủ theo~\eqref{eq:app-nested} là một hạng mục của giai đoạn 2 (mục~\ref{sec:concl-thesis-outline}).
+trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm kiểm định tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Ở giai đoạn này, tham số mô hình cố định trong cấu hình thí nghiệm, nên vòng trong chỉ chọn \eng{epoch} và quyết định dừng sớm trên khối kiểm định của từng \eng{fold}.
 
 \paragraph{Cách chia \eng{fold} của đề tài.} Mọi khoảng được đếm theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu và $t \ge L$ với $L = 60$. Các ngày quyết định giai đoạn kiểm tra 2011--2024 được chia thành 14 khối theo năm lịch liên tiếp. Tập huấn luyện của mỗi \eng{fold} mở rộng từ ngày quyết định đầu tiên (năm 2000), và tập kiểm định của mỗi năm kiểm tra $Y$ là đúng 1 năm lịch liền trước ($Y-1$). Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian. Ba tập của mỗi \eng{fold} xác định theo~\eqref{eq:bg-wf-split} với hai khoảng đệm có cơ sở ở mục~\ref{sec:bg-walk-forward}. Số phiên \eng{purge} là $P = h + 1$ theo~\eqref{eq:bg-purge}, tức 2 phiên với nhãn 1 ngày ($t+1$) và 6 phiên với nhãn 5 ngày ($t+5$), còn \eng{embargo} là $E = 5$ phiên. Khi đó $P$ phiên ngăn cách huấn luyện với kiểm định, và $P + E$ phiên ngăn cách kiểm định với kiểm tra (Hình~\ref{fig:bg-purge-embargo}).
 
@@ -49,7 +49,7 @@ Mọi độ đo tín hiệu được tính trong từng ngày rồi lấy trung 
 	\mathrm{Hit} = \frac{1}{n} \sum_{t \in \mathcal{T}} \mathbf{1}[\mathrm{IC}_t > 0],
 	\label{eq:app-icir}
 \end{equation}
-với độ lệch chuẩn mẫu và \ac{ICIR} không quy về năm. Thống kê $t_{\mathrm{IC}}$ giả định các $\mathrm{IC}_t$ độc lập. Với nhãn 5 ngày, giả định này không đúng: nhãn của các ngày liền nhau chồng lấn, nên các $\mathrm{IC}_t$ liền nhau tương quan.
+với độ lệch chuẩn mẫu; trong các bảng thực nghiệm ở Chương~\ref{ch:experiments}, \ac{ICIR} được quy về năm bằng cách nhân thêm $\sqrt{252}$. Thống kê $t_{\mathrm{IC}}$ giả định các $\mathrm{IC}_t$ độc lập. Với nhãn 5 ngày, giả định này không đúng: nhãn của các ngày liền nhau chồng lấn, nên các $\mathrm{IC}_t$ liền nhau tương quan.
 
 \begin{definition}[\ac{IC} đuôi]
 	Với ngưỡng $q_{\text{tail}} = 0{,}05$, \ac{IC} đuôi tại ngày $t$ là \ac{IC} hạng tính riêng trên các mã có phân vị dự báo $(\rk(s_{i,t}) + 0{,}5)/n_t$ không nhỏ hơn $1 - q_{\text{tail}}$ hoặc không lớn hơn $q_{\text{tail}}$. Ngày $t$ chỉ được tính khi có ít nhất 6 mã ở đuôi.

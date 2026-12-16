@@ -73,7 +73,7 @@ Chiến lược long--short theo cross-section xếp hạng cổ phiếu mỗi n
 
 Dữ liệu được dựng theo nguyên tắc point-in-time trên các cổ phiếu từng thuộc chỉ số Russell 1000 giai đoạn 2000--2024, kể cả các mã đã hủy niêm yết. Mô hình học sâu kết hợp diễn biến giá của từng cổ phiếu với sự so sánh giữa các cổ phiếu trong cùng ngày, điều chỉnh theo trạng thái thị trường, và được huấn luyện trực tiếp để xếp hạng cho hai tầm dự báo 1 ngày và 5 ngày. Tầng danh mục so sánh các cơ chế kiểm soát turnover dưới chi phí giao dịch. Toàn bộ quy trình được đánh giá out-of-sample theo từng năm trong giai đoạn 2011--2024. Đề tài cũng thiết kế kiến trúc \ac{MLOps} để vận hành quy trình hằng ngày trên dữ liệu mới.
 
-Tín hiệu của cả hai mô hình dương ở mọi năm kiểm tra. Ở tầng danh mục, chi phí giao dịch là yếu tố quyết định, và mức kiểm soát turnover cần thiết phụ thuộc vào độ bền của tín hiệu: tín hiệu 1 ngày đổi nhanh cần cả làm mượt lẫn lọc lệnh nhỏ, còn tín hiệu 5 ngày bền hơn chỉ cần một vùng đệm. Ở mức phí 5~\ac{bps}, danh mục tốt nhất đạt Sharpe ròng 0{,}734, cao hơn 0{,}687 của danh mục đồng tỷ trọng, với mức sụt giảm tối đa thấp hơn rõ rệt.
+Tín hiệu của cả hai mô hình dương ở mọi năm kiểm tra. Ở tầng danh mục, chi phí giao dịch là yếu tố quyết định, và mức kiểm soát turnover cần thiết phụ thuộc vào độ bền của tín hiệu: tín hiệu 1 ngày đổi nhanh cần cả làm mượt lẫn lọc lệnh nhỏ, còn tín hiệu 5 ngày bền hơn chỉ cần một vùng đệm. Ở mức phí 5~\ac{bps}, danh mục tốt nhất đạt Sharpe ròng 0{,}734 với mức sụt giảm tối đa chỉ 11{,}024\%.
 
 \vspace{0.5em}
 \noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.

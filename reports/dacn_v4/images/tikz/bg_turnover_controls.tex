@@ -28,13 +28,13 @@
 	(0.65, 1.65) .. controls (1.60, 2.15) and (2.45, 2.35) .. (3.10, 2.10)
 	.. controls (3.80, 1.85) and (4.40, 1.68) .. (4.95, 1.75);
 
-	\draw[dashed, black!55, thick] (0.35, 0.42) -- (0.72, 0.42);
-	\node[right, font=\scriptsize] at (0.74, 0.42) {$s_{i,t}$};
+	\draw[dashed, black!55, thick] (0.20, 0.42) -- (0.52, 0.42);
+	\node[right, font=\scriptsize] at (0.53, 0.42) {$s_{i,t}$};
 
-	\draw[black, very thick] (1.38, 0.42) -- (1.75, 0.42);
-	\node[right, font=\scriptsize] at (1.77, 0.42) {$\tilde{s}_{i,t}$};
+	\draw[black, very thick] (1.12, 0.42) -- (1.44, 0.42);
+	\node[right, font=\scriptsize] at (1.45, 0.42) {$\tilde{s}_{i,t}$};
 
-	\node[right, font=\scriptsize] at (2.45, 0.42) {$\tilde{s}_t = \alpha s_t + (1-\alpha)\tilde{s}_{t-1}$};
+	\node[right, font=\scriptsize] at (2.05, 0.42) {$\tilde{s}_t = \alpha s_t + (1-\alpha)\tilde{s}_{t-1}$};
 
 	% 2. PANEL PHẢI: VÙNG ĐỆM / TRỄ (HYSTERESIS)
 	\draw[panel, dashed] (6.0, 0.0) rectangle (13.6, 4.0);
@@ -53,7 +53,7 @@
 	\draw[thick] (10.8, 1.90) rectangle (13.2, 2.82);
 	\node[align=center, font=\scriptsize] at (12.00, 2.36) {\textbf{Đóng vị thế}\\[-1pt]{\tiny ($w_{i,t} = 0$)}};
 
-	\foreach \x/\lbl in {6.4/{$0\%$}, 8.5/{$q_{\text{vào}}=8\%$}, 10.8/{$q_{\text{ra}}=15\%$}, 13.2/{$100\%$}} {
+	\foreach \x/\lbl in {6.4/{$0\%$}, 8.5/{$q_{\text{vào}}=10\%$}, 10.8/{$q_{\text{ra}}=20\%$}, 13.2/{$100\%$}} {
 			\draw[thick] (\x, 1.90) -- (\x, 1.75);
 			\node[anchor=north, font=\scriptsize] at (\x, 1.72) {\lbl};
 		}

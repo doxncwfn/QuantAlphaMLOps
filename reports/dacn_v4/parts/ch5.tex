@@ -177,14 +177,14 @@ Mọi chiến lược đều là danh mục trung tính tiền với quy mô s�
 	\qquad w^+ = \max(w,0),\; w^- = \max(-w,0),
 	\label{eq:method-renorm}
 \end{equation}
-nên tổng tỷ trọng nhóm mua luôn bằng $+1$ và tổng tỷ trọng nhóm bán khống luôn bằng $-1$. Tổng quy mô sổ lệnh vì vậy cố định bằng $2$ đơn vị vốn, và phơi nhiễm tiền ròng bằng $0$.
+nên tổng tỷ trọng nhóm mua bằng $+1$ và tổng tỷ trọng nhóm bán khống bằng $-1$ tại thời điểm tái cân bằng. Riêng với các chiến lược giữ lệnh 5 phiên (\cfg{-Hold5} và \cfg{-Neutral-Hold5}), ràng buộc $+1$ / $-1$ này áp dụng tại phiên tái cân bằng ($t \bmod 5 = 0$), còn trong bốn phiên tiếp theo trọng số thay đổi tự nhiên theo diễn biến giá thị trường. Tổng quy mô sổ lệnh vì vậy cố định bằng $2$ đơn vị vốn tại mỗi kỳ tái cân bằng, và phơi nhiễm tiền ròng bằng $0$.
 
 Dựa trên cách chọn mã đầu tư, 14 chiến lược được chia thành hai nhóm đối chứng trực tiếp, mỗi nhóm thêm dần từng lớp xử lý theo cùng một trình tự (Bảng~\ref{tab:method-rules}). Nhóm \cfg{Rank} phân bổ vốn trên toàn bộ tập cổ phiếu hoạt động, khoảng 1.000 mã mỗi ngày, theo hạng tuyến tính $w_{i,t} \propto \rk(s_{i,t}) - \overline{\rk}_t$. Các cổ phiếu xếp hạng cao nhất nhận tỷ trọng mua lớn nhất, các cổ phiếu xếp hạng thấp nhất nhận tỷ trọng bán khống lớn nhất. Các mã gần trung vị có tỷ trọng xấp xỉ 0. Cách làm này trải rủi ro trên khoảng 1.000 mã; ở Chương~\ref{ch:experiments}, sụt giảm cực đại của \cfg{Rank-Raw} thấp hơn của \cfg{Top10-Raw} ở cả hai tầm dự báo. Đổi lại, biên lợi nhuận thô trên mỗi đồng vốn thấp hơn, do vốn trải cả vào vùng giữa phân phối.
 
 Nhóm \cfg{Top10} chỉ chọn hai nhóm cực trị mạnh nhất theo phân vị $p_{i,t}$. Danh mục mua nhóm $p_{i,t} > 0{,}90$, khoảng 100 mã đầu bảng, và bán khống nhóm $p_{i,t} \le 0{,}10$, khoảng 100 mã cuối bảng; các mã còn lại nhận tỷ trọng $0$. So với danh mục Rank toàn bảng, cách chọn Top 10\% dồn toàn bộ sức mua vào hai đuôi xếp hạng có khả năng phân tách cao nhất. Cách chọn này cho lợi suất gộp cao hơn khoảng 1,6--1,8 lần (Bảng~\ref{tab:exp-portfolio-summary}, Bảng~\ref{tab:exp-portfolio-t5}), nhưng đồng thời nhạy hơn với chi phí giao dịch và rủi ro tập trung.
 
 \begin{table}[H]\centering\footnotesize
-	\caption{Đặc tả chi tiết 14 chiến lược danh mục dùng Rank và Top 10\% cùng benchmark thị trường.}
+	\caption{Đặc tả chi tiết 14 chiến lược danh mục dùng nhóm Rank và nhóm Top 10\%.}
 	\label{tab:method-rules}
 	\renewcommand{\arraystretch}{1.14}
 	\setlength{\tabcolsep}{4pt}
@@ -206,8 +206,7 @@ Nhóm \cfg{Top10} chỉ chọn hai nhóm cực trị mạnh nhất theo phân v�
 		\cfg{Top10-Buffer}        & Đệm giao dịch       & Đệm ngưỡng vào 10\% / thoát 20\% để các mã sát ranh giới không bị mua đi bán lại liên tục.                                                                          \\
 		\cfg{Top10-Hold5}         & Giữ theo kỳ         & Chọn top/bottom 10\% thô và chỉ tái cân bằng định kỳ mỗi 5 phiên giao dịch.                                                                                         \\
 		\cfg{Top10-Neutral-Hold5} & Kết hợp Hold5       & Ghép trung hòa ngành--beta--biến động + nghịch đảo biến động trên nhóm top/bottom 10\% với chu kỳ giữ 5 phiên.                                                      \\
-		\cfg{Top10-Full}          & Đầy đủ (Top 10\%)   & Làm mượt EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và dùng vùng đệm 10/20.                                                \\\midrule
-		\cfg{EW-Universe}         & Mốc thị trường      & Danh mục chỉ mua chia đều 100\% vốn vào toàn bộ mã hoạt động trong ngày; không tính chi phí giao dịch và turnover ghi bằng 0.                                       \\
+		\cfg{Top10-Full}          & Đầy đủ (Top 10\%)   & Làm mượt EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và dùng vùng đệm 10/20.                                                \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -222,7 +221,7 @@ Toàn bộ 14 chiến lược được đánh giá thống nhất trên mô hìn
 	r^{\text{net}}_t(c)    & = r^{\text{gross}}_t - \frac{c}{10^4}\,D_t,
 	\label{eq:method-sim-pnl}
 \end{align}
-trong đó $R_{i,t}$ là lợi suất thực tế của cổ phiếu $i$ trong phiên $t$ và $D_t$ là tổng giá trị giao dịch hai chiều trên book cố định (ngày $t=0$ chưa có vị thế trôi). Mức phí mỗi chiều giao dịch là $c \in \{0, 2, 5\}$~bps, trong đó $c = 0$ cho lợi suất gộp.
+trong đó $R_{i,t}$ là lợi suất thực tế của cổ phiếu $i$ trong phiên $t$ và $D_t$ là tổng giá trị giao dịch hai chiều trên book cố định (ngày $t=0$ chưa có vị thế trôi). Trong tính toán lợi suất danh mục, các ô thiếu dữ liệu lợi suất hiếm gặp ($0{,}040\%$) được gán $0$ để không làm gián đoạn chuỗi, nhưng khi thống kê phân phối lợi suất cần phân biệt rõ các ô gán $0$ này với các quan sát có lợi suất thực sự bằng $0$. Mức phí mỗi chiều giao dịch là $c \in \{0, 2, 5\}$~bps, trong đó $c = 0$ cho lợi suất gộp.
 
 Từ chuỗi lợi suất hằng ngày $r_t$ trên book cố định, với $252$ phiên mỗi năm, hệ thống tính ba độ đo cốt lõi là turnover, Sharpe và lợi suất gộp năm hóa:
 \begin{align}
@@ -236,7 +235,7 @@ Hai độ đo bổ sung là biên lợi nhuận trên mỗi đồng giao dịch,
 	\mathrm{Margin}_{\text{net5}} = \frac{\sum_t r^{\text{net}}_t(5)}{\sum_t D_t} \cdot 10^4\ \text{(bps)}.
 	\label{eq:method-sim-margin}
 \end{equation}
-Để đặt cùng hệ quy chiếu đồ thị với \cfg{EW-Universe}, chuỗi lợi suất hằng ngày của sổ lệnh cố định được quy đổi trực tiếp thành đường chỉ số tích lũy chuẩn hóa $E_t = \prod_{\tau=1}^t \big(1 + \max(r_\tau, -0{,}99)\big)$. Từ đường này, hệ thống tính thêm hai chỉ tiêu tham khảo là $\text{Net CAGR} = (E_T^{252/T} - 1)\cdot 100\%$ và sụt giảm cực đại $\text{Max DD} = \max_{t \le T}\!\big(1 - E_t / \max_{\tau \le t} E_\tau\big)\cdot 100\%$.
+Để trực quan hóa đường tăng trưởng tích lũy, chuỗi lợi suất hằng ngày của sổ lệnh cố định được quy đổi trực tiếp thành đường chỉ số tích lũy chuẩn hóa $E_t = \prod_{\tau=1}^t \big(1 + \max(r_\tau, -0{,}99)\big)$. Từ đường này, hệ thống tính thêm hai chỉ tiêu tham khảo là $\text{Net CAGR} = (E_T^{252/T} - 1)\cdot 100\%$ và sụt giảm cực đại $\text{Max DD} = \max_{t \le T}\!\big(1 - E_t / \max_{\tau \le t} E_\tau\big)\cdot 100\%$.
 
 % =====================================================================
 \section{Kiến trúc hệ thống MLOps}\label{ch:system}

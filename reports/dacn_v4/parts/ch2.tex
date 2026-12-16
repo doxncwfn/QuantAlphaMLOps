@@ -38,7 +38,7 @@ Một giá trị \ac{IC} của riêng một ngày gần như không nói lên đ
 	\mathrm{HitRate} = \frac{1}{T}\,\big|\{t : \mathrm{IC}_t > 0\}\big|,
 	\label{eq:bg-icir}
 \end{equation}
-với $\hat\sigma(\mathrm{IC})$ là độ lệch chuẩn mẫu của chuỗi $\mathrm{IC}_t$. \ac{ICIR} đóng vai trò như tỷ số Sharpe của chuỗi \ac{IC}: hai tín hiệu có cùng \ac{IC} trung bình có thể khác nhau nhiều về độ tin cậy nếu một tín hiệu chỉ dương nhờ vài ngày đột biến. Để quy về năm, \ac{ICIR} được nhân thêm $\sqrt{252/h}$ với $h$ là tầm dự báo tính bằng phiên. Báo cáo dùng \ac{ICIR} theo ngày, không quy về năm (Phụ lục~\ref{ch:app-metrics}).
+với $\hat\sigma(\mathrm{IC})$ là độ lệch chuẩn mẫu của chuỗi $\mathrm{IC}_t$. \ac{ICIR} đóng vai trò như tỷ số Sharpe của chuỗi \ac{IC}: hai tín hiệu có cùng \ac{IC} trung bình có thể khác nhau nhiều về độ tin cậy nếu một tín hiệu chỉ dương nhờ vài ngày đột biến. Để quy về năm, \ac{ICIR} ngày được nhân thêm $\sqrt{252}$ (hoặc $\sqrt{252/h}$ khi hiệu chỉnh độ chồng lấn của nhãn $h$ phiên). Trong các bảng thực nghiệm ở Chương~\ref{ch:experiments}, báo cáo sử dụng \ac{ICIR} năm hóa ($\mathrm{ICIR}_{\text{ngày}} \cdot \sqrt{252}$, chi tiết tại Phụ lục~\ref{ch:app-metrics}).
 
 \ac{IC} có hai hạn chế khi dùng để đánh giá một tín hiệu cho danh mục long--short. Hạn chế thứ nhất là \ac{IC} đo mức khớp trên toàn bộ universe, trong khi danh mục chỉ nắm giữ hai đầu của bảng xếp hạng. Một tín hiệu có thể xếp đúng phần giữa bảng nhưng sai ở hai đầu, và ngược lại. Đề tài vì thế dùng thêm \emph{IC đuôi} (tail IC): tương quan hạng tính riêng trên các mã thuộc nhóm phân vị $q_{\text{tail}}$ cao nhất hoặc thấp nhất của ngày. Hạn chế thứ hai là \ac{IC} không tính đến chi phí giao dịch. Một tín hiệu có \ac{IC} cao nhưng thay đổi nhanh giữa các ngày có thể mất phần lớn lợi nhuận sau phí (mục~\ref{sec:bg-portfolio-costs}). Do đó, \ac{IC} chỉ là thước đo của tầng tín hiệu, còn hiệu quả đầu tư sau chi phí được đánh giá riêng bằng các thống kê ở mục~\ref{sec:bg-portfolio-eval}.
 \glossentry{tail IC}{IC đuôi}
@@ -153,7 +153,7 @@ Khối cross-section cho biểu diễn của mỗi mã phụ thuộc vào các m
 trong đó $\softmax$ áp dụng theo hàng, $d_k$ là số chiều khóa và $\mathbf{M}$ là ma trận mask. Mask loại các vị trí đệm và các mã thiếu dữ liệu ($m_j = 0$) khỏi vai trò khóa, nên chúng không đóng góp vào biểu diễn của mã nào. Hệ số $1/\sqrt{d_k}$ giữ cho tích vô hướng không quá lớn khi $d_k$ lớn, tránh đẩy $\softmax$ vào vùng có gradient rất nhỏ~\cite{Vaswani2017}.
 \glossentry{query}{truy vấn}\glossentry{key}{khóa}\glossentry{value}{giá trị}\glossentry{scaled dot-product attention}{}\glossentry{mask}{mask}
 
-Một phép chú ý gán cho mỗi mã đúng một bộ trọng số trên các mã trong ngày, nên mọi loại quan hệ bị gộp vào cùng một phép lấy trung bình. Multi-head attention (multi-head attention) chiếu $\mathbf{E}$ sang $n_h$ không gian con song song, cho phép mô hình đồng thời chú ý tới thông tin từ nhiều không gian biểu diễn~\cite{Vaswani2017}. Phép tính~\eqref{eq:bg-attention} chạy trên từng không gian con, rồi kết quả được ghép lại và chiếu tuyến tính (Hình~\ref{fig:bg-mha}, trái). Một lớp mã hóa Transformer ghép multi-head attention với feed-forward network áp dụng riêng cho từng token, kèm kết nối tắt và layer normalization (Hình~\ref{fig:bg-mha}, phải). Mô hình ở mục~\ref{sec:method-architecture} dùng các lớp mã hóa này làm encoder cross-section. Đổi lại, ma trận $\mathbf{Q}\mathbf{K}^{\top}$ có $K^2$ phần tử, nên chi phí tính toán và bộ nhớ tăng theo bình phương số mã. Với $K = 1000$, mỗi ngày có $10^6$ cặp mã cần tính điểm chú ý.
+Một phép chú ý gán cho mỗi mã đúng một bộ trọng số trên các mã trong ngày, nên mọi loại quan hệ bị gộp vào cùng một phép lấy trung bình. Multi-head attention chiếu $\mathbf{E}$ sang $n_h$ không gian con song song, cho phép mô hình đồng thời chú ý tới thông tin từ nhiều không gian biểu diễn~\cite{Vaswani2017}. Phép tính~\eqref{eq:bg-attention} chạy trên từng không gian con, rồi kết quả được ghép lại và chiếu tuyến tính (Hình~\ref{fig:bg-mha}, trái). Một lớp mã hóa Transformer ghép multi-head attention với feed-forward network áp dụng riêng cho từng token, kèm kết nối tắt và layer normalization (Hình~\ref{fig:bg-mha}, phải). Mô hình ở mục~\ref{sec:method-architecture} dùng các lớp mã hóa này làm encoder cross-section. Đổi lại, ma trận $\mathbf{Q}\mathbf{K}^{\top}$ có $K^2$ phần tử, nên chi phí tính toán và bộ nhớ tăng theo bình phương số mã. Với $K = 1000$, mỗi ngày có $10^6$ cặp mã cần tính điểm chú ý.
 \glossentry{multi-head attention}{multi-head attention}\glossentry{feed-forward}{mạng feed-forward}
 
 \begin{figure}[H]
@@ -273,7 +273,7 @@ Một cách tiếp cận khác ở tầng tín hiệu là loại phần điểm 
 	\tilde s_{i,t} = s_{i,t} - \frac{\widehat{\Cov}_t(s,\beta)}{\widehat{\Var}_t(\beta)}\,\big(\beta_{i,t} - \bar\beta_t\big),
 	\label{eq:bg-beta-neutral-score}
 \end{equation}
-trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành và beta (\eng{Sector-Beta-Volatility Neutralization -- SBVNeu}), tức hồi quy hoặc chuẩn hóa tín hiệu bên trong từng nhóm ngành trước khi loại phần tương quan với beta và chuẩn hóa độ biến động, giúp danh mục không đặt cược ròng vào một ngành hoặc nhân tố thị trường đơn lẻ (Hình~\ref{fig:bg-ls-neutral}, chi tiết triển khai ở mục~\ref{sec:method-portfolio}).
+trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành, beta và độ biến động (\eng{Sector-Beta-Volatility Neutralization -- SBVNeu}), tức hồi quy tuyến tính (OLS) điểm số trên biến chỉ báo ngành, beta và log độ biến động theo cross-section rồi lấy phần dư chuẩn hóa, giúp danh mục không đặt cược ròng vào một ngành hay nhân tố thị trường đơn lẻ (Hình~\ref{fig:bg-ls-neutral}, chi tiết triển khai ở mục~\ref{sec:method-portfolio}).
 \glossentry{sector neutrality}{trung hòa ngành}
 
 \begin{figure}[H]
@@ -308,15 +308,16 @@ trong đó $u_{i,t}$ là tín hiệu đã chọn lọc (thứ hạng tuyến tí
 Các quy tắc trên xác định danh mục mục tiêu mà không xét danh mục đang nắm giữ, nên khi tín hiệu dao động nhỏ giữa hai phiên liên tiếp, chi phí giao dịch có thể bào mòn phần lớn lợi nhuận gộp (mục~\ref{sec:bg-signal-oos}). Thay vì dùng các bài toán tối ưu lồi vốn nhạy với sai số ước lượng ma trận hiệp phương sai, hệ thống sử dụng ba cơ chế kiểm soát turnover trực tiếp và minh bạch:
 \begin{enumerate}
 	\item \textbf{Làm mượt tín hiệu theo hàm mũ (EMA):} Thay thế điểm thô $s_t$ bằng trung bình trượt hàm mũ $\tilde{s}_{i,t} = \alpha_{\text{ema}}\, s_{i,t} + (1 - \alpha_{\text{ema}})\,\tilde{s}_{i,t-1}$ với $\alpha_{\text{ema}} \in (0, 1]$, giúp lọc nhiễu biến động từng phiên trước khi xếp hạng.
-	\item \textbf{Vùng đệm giao dịch (Buffer / Hysteresis):} Với chiến lược Top-$q$, mã chỉ được mở vị thế mới khi lọt vào ngưỡng chọn chặt (ví dụ Top-$8\%$), nhưng vẫn được giữ nguyên vị thế nếu còn nằm trong ngưỡng nới lỏng (ví dụ Top-$15\%$). Tương tự trên chiến lược xếp hạng liên tục, tỷ trọng chỉ cập nhật khi thay đổi vượt một dải chết $\delta$. Cơ chế này tạo ra vùng không giao dịch tự nhiên, triệt tiêu các lệnh đảo chiều nhỏ quanh ranh giới xếp hạng.
+	\item \textbf{Vùng đệm giao dịch (Buffer / Hysteresis):} Với chiến lược Top-$q$, mã chỉ được mở vị thế mới khi lọt vào ngưỡng chọn chặt (ví dụ Top-$10\%$), nhưng vẫn được giữ nguyên vị thế nếu còn nằm trong ngưỡng nới lỏng (ví dụ Top-$20\%$). Tương tự trên chiến lược xếp hạng liên tục, tỷ trọng chỉ cập nhật khi thay đổi vượt một dải chết $\delta$. Cơ chế này tạo ra vùng không giao dịch tự nhiên, triệt tiêu các lệnh đảo chiều nhỏ quanh ranh giới xếp hạng.
+	\item \textbf{Giữ lệnh định kỳ (Periodic Holding):} Chỉ tái cân bằng danh mục sau mỗi $H$ phiên giao dịch (ví dụ $H = 5$ phiên) và để tỷ trọng trôi tự nhiên theo giá thị trường trong $H - 1$ phiên còn lại, giúp cắt giảm trực tiếp tần suất giao dịch.
 \end{enumerate}
-Hình~\ref{fig:bg-turnover-controls} tóm tắt ba cơ chế này cùng dải vùng đệm giao dịch giúp triệt tiêu các lệnh đảo chiều nhỏ quanh biên xếp hạng.
+Hình~\ref{fig:bg-turnover-controls} minh họa hai cơ chế phản ứng liên tục theo từng phiên (làm mượt EMA và vùng đệm giao dịch) giúp triệt tiêu các lệnh đảo chiều nhỏ quanh biên xếp hạng.
 \glossentry{no-trade region}{vùng không giao dịch}
 
 \begin{figure}[H]
 	\centering
 	\resizebox{0.85\textwidth}{!}{\input{images/tikz/bg_turnover_controls}}
-	\caption[Hai cơ chế kiểm soát turnover]{Ba cơ chế kiểm soát \eng{turnover}: làm mượt EMA và vùng đệm giao dịch.}
+	\caption[Các cơ chế kiểm soát turnover]{Minh họa hai cơ chế kiểm soát \eng{turnover} theo từng phiên: làm mượt EMA và vùng đệm giao dịch.}
 	\label{fig:bg-turnover-controls}
 \end{figure}
 
@@ -358,7 +359,7 @@ Tỷ số Sharpe đo lợi suất trung bình trên mỗi đơn vị biến đ�
 	\mathrm{SR} = \frac{\bar r}{\hat\sigma(r)}\sqrt{252},
 	\label{eq:bg-sharpe}
 \end{equation}
-với $\bar r$ và $\hat\sigma(r)$ là trung bình và độ lệch chuẩn mẫu. Vì danh mục trung tính tiền tự tài trợ, Sharpe tính trực tiếp trên lợi suất danh mục mà không trừ lãi suất phi rủi ro. Cụ thể là, Sharpe gộp tính trên $g_t$, Sharpe ròng tính sau phí tuyến tính, và Sharpe ròng toàn phần tính trên $r^{\text{net}}_t$ của~\eqref{eq:bg-net-return}. Khoảng cách giữa ba mức cho biết phần Sharpe mà phí tuyến tính và các chi phí còn lại lần lượt lấy đi.
+với $\bar r$ và $\hat\sigma(r)$ là trung bình và độ lệch chuẩn mẫu. Vì danh mục trung tính tiền tự tài trợ, Sharpe tính trực tiếp trên lợi suất danh mục mà không trừ lãi suất phi rủi ro. Cụ thể là, Sharpe gộp tính trên $g_t$, còn Sharpe ròng tính trên $r^{\text{net}}_t$ của~\eqref{eq:bg-net-return} ở các mức phí tuyến tính 2 và 5~\ac{bps}. Khoảng cách giữa Sharpe gộp và Sharpe ròng cho biết phần hiệu quả bị chi phí giao dịch bào mòn.
 
 Hệ số năm hóa $\sqrt{252}$ trong~\eqref{eq:bg-sharpe} ngầm giả định lợi suất các ngày độc lập. Khi lợi suất có tự tương quan dương, phương sai của tổng lợi suất nhiều ngày lớn hơn tổng phương sai từng ngày, nên Sharpe năm hóa theo $\sqrt{252}$ bị phóng đại~\cite{Lo2002}. Ước lượng \ac{HAC} hiệu chỉnh sai lệch này bằng cách đưa các tự tương quan mẫu vào mẫu số của Sharpe. Về hình thức, với trọng số Bartlett và độ trễ tối đa $\bar{k}$,
 \begin{equation}
@@ -382,7 +383,7 @@ Theo phương pháp delta, sai số chuẩn của $\hat\Delta = f(\hat v)$ là
 \end{equation}
 với $\hat{\Psi}$ là ước lượng \ac{HAC} (nhân Bartlett) của ma trận hiệp phương sai dài hạn, tính trên chuỗi vector $(r_{A,t}, r_{B,t}, r_{A,t}^2, r_{B,t}^2)$.
 
-Ước lượng $\hat\Psi$ dùng cùng nhân Bartlett với~\eqref{eq:bg-sharpe-hac}, nên kiểm định tính đến tự tương quan của cả hai chuỗi. Thống kê $z = \hat\Delta/\mathrm{se}(\hat\Delta)$ xấp xỉ chuẩn tắc dưới $H_0$, cho giá trị $p = 2\big(1 - \Phi(|z|)\big)$ với $\Phi$ là hàm phân phối chuẩn tắc. Ma trận $\hat\Psi$ còn chứa hiệp phương sai giữa hai chuỗi. Khi hai chuỗi tương quan dương, các thành phần chéo này làm giảm phương sai của chênh lệch, nên kiểm định nhạy hơn việc so sánh hai khoảng tin cậy riêng rẽ; đề tài dự kiến áp dụng kiểm định này ở giai đoạn tiếp theo để so sánh thống kê các danh mục với mốc đồng tỷ trọng trên universe (Chương~\ref{ch:conclusion}).
+Ước lượng $\hat\Psi$ dùng cùng nhân Bartlett với~\eqref{eq:bg-sharpe-hac}, nên kiểm định tính đến tự tương quan của cả hai chuỗi. Thống kê $z = \hat\Delta/\mathrm{se}(\hat\Delta)$ xấp xỉ chuẩn tắc dưới $H_0$, cho giá trị $p = 2\big(1 - \Phi(|z|)\big)$ với $\Phi$ là hàm phân phối chuẩn tắc. Ma trận $\hat\Psi$ còn chứa hiệp phương sai giữa hai chuỗi. Khi hai chuỗi tương quan dương, các thành phần chéo này làm giảm phương sai của chênh lệch, nên kiểm định nhạy hơn việc so sánh hai khoảng tin cậy riêng rẽ; đề tài dự kiến áp dụng kiểm định này ở giai đoạn tiếp theo để so sánh thống kê giữa các chiến lược danh mục (Chương~\ref{ch:conclusion}).
 
 % ---------------------------------------------------------------------
 \subsection{Alpha theo mô hình sáu nhân tố}

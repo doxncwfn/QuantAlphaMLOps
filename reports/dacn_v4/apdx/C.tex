@@ -4,7 +4,7 @@
 }
 \part{Mã nguồn hệ thống}\label{ch:app-source}
 
-Phụ lục này trình bày cấu trúc kho mã nguồn, bảng ánh xạ các gói phần mềm chính kèm đầu ra tương ứng, và bốn đoạn mã lõi đại diện cho bốn tầng của hệ thống \texttt{qam}. Toàn bộ mã nguồn được quản lý tại \url{https://github.com/doxncwfn/QuantAlphaMLOps}.
+Phụ lục này trình bày cấu trúc kho mã nguồn và bảng ánh xạ các gói phần mềm chính kèm đầu ra tương ứng của hệ thống \texttt{qam}. Toàn bộ mã nguồn được quản lý tại \url{https://github.com/doxncwfn/QuantAlphaMLOps}.
 
 Hình~\ref{fig:app-commit-graph} tóm tắt các mốc \eng{commit} cốt lõi đánh dấu quá trình phát triển hệ thống từ giai đoạn~1 đến bản hoàn thiện báo cáo.
 
@@ -26,14 +26,14 @@ src/qam/
 |   |-- feature_sets/        # 34 dac trung ngay (v27_f34.py, v27_f34_pit.py)
 |   `-- market_states/       # Trang thai thi truong 28 chieu (v27_mkt7.py)
 |-- model/                   # Huan luyen walk-forward, du bao va danh gia
-|   |-- architectures/       # gated_lstm_transformer.py (Market Gate, \acs{LSTM}, Transformer)
+|   |-- architectures/       # gated_lstm_transformer.py (Market Gate, LSTM, Transformer)
 |   |-- losses/              # soft_rank_spearman.py (ham loss Spearman mem)
 |   |-- selection/           # Chon checkpoint theo IC va IC duoi (ic_plus_tail.py)
-|   `-- trainer.py           # Vong lap huan luyen tai lap tung bit tren CPU
+|   `-- trainer.py           # Vong lap huan luyen walk-forward 14 fold (GPU AMP)
 `-- portfolio/               # Xay dung danh muc chiu phi va mo phong hang ngay
     |-- construction.py      # Quy tac Rank, Top10, InvVol, Buffer, trung hoa
-    |-- simulator.py         # Mo phong mark-to-market kem phi giao dich va tac dong gia
-    `-- strategies/          # Cac bo chien luoc cost-resilient va toi uu nhan to
+    |-- simulator.py         # Mo phong co dinh quy mo von voi chi phi tuyen tinh 2/5 bps
+    `-- strategies/          # 14 chien luoc danh muc nhom Rank va Top10
 \end{minted}
 
 Bảng~\ref{tab:app-source-modules} ánh xạ bốn gói phần mềm chính với lệnh CLI, chức năng và đầu ra tương ứng.
