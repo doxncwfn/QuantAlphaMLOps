@@ -584,7 +584,7 @@ Tải inference theo lô cuối ngày chỉ chạy vài giây mỗi ngày và nh
 	\end{tabularx}
 \end{table}
 
-Model Endpoint chạy mô hình bằng PyTorch trên \ac{CPU}, cùng khung và cùng phiên bản thư viện với lúc train, với số luồng cố định. Đây là điều kiện để score trả về từ endpoint có thể giống hệt từng bit với score của quy trình nghiên cứu trên cùng dữ liệu. Phương án ONNX Runtime cho gói triển khai nhẹ hơn và khởi động nhanh hơn, nhưng thêm một bước chuyển đổi có thể làm score lệch ở các bit cuối và cần kiểm chứng riêng cho \ac{LSTM} có mask, nên không được chọn.
+Model Endpoint chạy mô hình bằng PyTorch trên \ac{CPU}, cùng khung và cùng phiên bản thư viện với lúc train, để score trả về từ endpoint khớp với score của quy trình nghiên cứu trên cùng dữ liệu. Phương án ONNX Runtime cho gói triển khai nhẹ hơn và khởi động nhanh hơn, nhưng thêm một bước chuyển đổi mô hình có thể làm score lệch so với lúc train và cần kiểm chứng riêng cho \ac{LSTM} có mask, nên không được chọn.
 
 % ---------------------------------------------------------------------------
 \subsubsection{Strategy, Portfolio và Presentation (Component E)}\label{sec:sys-portfolio}
@@ -614,12 +614,12 @@ Frontend Dashboard đọc dữ liệu từ Sink DB để hiển thị bảng x�
 % ---------------------------------------------------------------------------
 \subsection{Truy vết và kiểm định hệ thống}\label{sec:sys-validation}\label{sec:sys-testing-repro}
 
-Mỗi lần chạy hằng ngày ghi một manifest vào Sink DB, đủ để tái tạo lần chạy đó: phiên bản mã nguồn, config, phiên bản mô hình cùng mã băm weights, các phân vùng Bronze đã dùng, phiên bản thư viện, số luồng, thời gian từng bước và trạng thái. Score và position được ghi theo khóa gồm ngày quyết định, phiên bản mô hình và mã lần chạy. Chạy lại một ngày phải cho ra đúng kết quả cũ; khi dữ liệu nguồn được sửa muộn, lần chạy mới tạo một phiên bản mới được đánh dấu là hiện hành thay vì ghi đè bản cũ.
+Mỗi lần chạy hằng ngày ghi một manifest vào Sink DB, đủ để tái tạo lần chạy đó: phiên bản mã nguồn, config, phiên bản mô hình cùng mã băm weights, các phân vùng Bronze đã dùng, phiên bản thư viện, thời gian từng bước và trạng thái. Score và position được ghi theo khóa gồm ngày quyết định, phiên bản mô hình và mã lần chạy. Chạy lại một ngày phải cho ra đúng kết quả cũ; khi dữ liệu nguồn được sửa muộn, lần chạy mới tạo một phiên bản mới được đánh dấu là hiện hành thay vì ghi đè bản cũ.
 
 Kế hoạch kiểm định gồm ba nội dung, thực hiện trước khi hệ thống chạy trên dữ liệu thật:
 \begin{itemize}
-	\item \textbf{Không rò rỉ tương lai.} Phép thử look-ahead thay đổi dữ liệu từ mốc $t_0$ trở đi và xác nhận mọi score và position trước $t_0$ không đổi. Phép thử append-stability tính lớp Gold tại hai mốc kết thúc $T_1 < T_2$ và yêu cầu phần giao nhau không đổi: giống hệt từng bit khi không có mã mới vào danh sách tổng, và chỉ lệch ở mức sai số làm tròn khi có mã mới, vì các thống kê cross-section được tính lại trên tập thành viên lớn hơn.
-	\item \textbf{Nhất quán với quy trình nghiên cứu, ở hai mức.} Ở mức mã, trên cùng một bản dữ liệu và cùng môi trường chạy, feature ở Gold và score trả về từ Model Endpoint phải giống hệt từng bit với kết quả của quy trình nghiên cứu. Ở mức dữ liệu, score tính từ dữ liệu API và từ dữ liệu \ac{CRSP} trên khoảng thời gian cả hai nguồn cùng có dữ liệu chỉ cần lệch nhau trong một ngưỡng được chốt ở bước đặc tả. Phép kiểm ở mức mã được chạy lại mỗi khi một phiên bản mô hình mới được deploy.
+	\item \textbf{Không rò rỉ tương lai.} Phép thử look-ahead thay đổi dữ liệu từ mốc $t_0$ trở đi và xác nhận mọi score và position trước $t_0$ không đổi. Phép thử append-stability tính lớp Gold tại hai mốc kết thúc $T_1 < T_2$ và yêu cầu phần giao nhau không đổi, ngoài sai số làm tròn khi danh sách tổng có thêm mã mới, vì các thống kê cross-section khi đó được tính lại trên tập thành viên lớn hơn.
+	\item \textbf{Nhất quán với quy trình nghiên cứu, ở hai mức.} Ở mức mã, trên cùng một bản dữ liệu và cùng môi trường chạy, feature ở Gold và score trả về từ Model Endpoint phải khớp với kết quả của quy trình nghiên cứu. Ở mức dữ liệu, score tính từ dữ liệu API và từ dữ liệu \ac{CRSP} trên khoảng thời gian cả hai nguồn cùng có dữ liệu chỉ cần lệch nhau trong một ngưỡng được chốt ở bước đặc tả. Phép kiểm ở mức mã được chạy lại mỗi khi một phiên bản mô hình mới được deploy.
 	\item \textbf{Kịch bản biên và sự cố vận hành.} Do giới hạn bản quyền của dữ liệu lịch sử, bộ kiểm thử tự động chạy trên dữ liệu tổng hợp, mô phỏng mã niêm yết muộn, hủy niêm yết đột ngột, ngày chia tách cổ phiếu, khoảng trống giá, phiên khối lượng bằng 0 và thay đổi phân ngành. Các sự cố vận hành được kiểm riêng: nguồn dữ liệu chính lỗi, thiếu giá của một phần thành viên, ngày nghỉ lễ, chạy lại một ngày đã xong, và tiếp tục sau khi một bước lỗi giữa chừng.
 \end{itemize}
 

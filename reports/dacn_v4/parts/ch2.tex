@@ -35,10 +35,10 @@ Một giá trị \ac{IC} của riêng một ngày gần như không nói lên đ
 \begin{equation}
 	\overline{\mathrm{IC}} = \frac{1}{T}\sum_{t=1}^{T}\mathrm{IC}_t, \qquad
 	\mathrm{ICIR} = \frac{\overline{\mathrm{IC}}}{\hat\sigma(\mathrm{IC})}, \qquad
-	\mathrm{HitRate} = \frac{1}{T}\,\big|\{t : \mathrm{IC}_t > 0\}\big|,
+	p_{+} = \frac{1}{T}\,\big|\{t : \mathrm{IC}_t > 0\}\big|,
 	\label{eq:bg-icir}
 \end{equation}
-với $\hat\sigma(\mathrm{IC})$ là độ lệch chuẩn mẫu của chuỗi $\mathrm{IC}_t$. \ac{ICIR} đóng vai trò như tỷ số Sharpe của chuỗi \ac{IC}: hai tín hiệu có cùng \ac{IC} trung bình có thể khác nhau nhiều về độ tin cậy nếu một tín hiệu chỉ dương nhờ vài ngày đột biến. Để quy về năm, \ac{ICIR} ngày được nhân thêm $\sqrt{252}$ (hoặc $\sqrt{252/h}$ khi hiệu chỉnh độ chồng lấn của nhãn $h$ phiên). Trong các bảng thực nghiệm ở Chương~\ref{ch:experiments}, báo cáo sử dụng \ac{ICIR} năm hóa ($\mathrm{ICIR}_{\text{ngày}} \cdot \sqrt{252}$, chi tiết tại Phụ lục~\ref{ch:app-metrics}).
+với $\hat\sigma(\mathrm{IC})$ là độ lệch chuẩn mẫu của chuỗi $\mathrm{IC}_t$. \ac{ICIR} đóng vai trò như tỷ số Sharpe của chuỗi \ac{IC}: hai tín hiệu có cùng \ac{IC} trung bình có thể khác nhau nhiều về độ tin cậy nếu một tín hiệu chỉ dương nhờ vài ngày đột biến. Để quy về năm, \ac{ICIR} ngày được nhân thêm $\sqrt{252}$; báo cáo dùng cùng hệ số này cho cả hai tầm dự báo ở Chương~\ref{ch:experiments} (Phụ lục~\ref{ch:app-metrics}). Với nhãn $h$ phiên, các $\mathrm{IC}_t$ liền nhau tương quan do nhãn chồng lấn, nên phép hiệu chỉnh chồng lấn sẽ dùng hệ số nhỏ hơn là $\sqrt{252/h}$; vì vậy \ac{ICIR} năm hóa của mô hình $t+5$ cần được đọc như một cận trên.
 
 \ac{IC} có hai hạn chế khi dùng để đánh giá một tín hiệu cho danh mục long--short. Hạn chế thứ nhất là \ac{IC} đo mức khớp trên toàn bộ universe, trong khi danh mục chỉ nắm giữ hai đầu của bảng xếp hạng. Một tín hiệu có thể xếp đúng phần giữa bảng nhưng sai ở hai đầu, và ngược lại. Đề tài vì thế dùng thêm \emph{IC đuôi} (tail IC): tương quan hạng tính riêng trên các mã thuộc nhóm phân vị $q_{\text{tail}}$ cao nhất hoặc thấp nhất của ngày. Hạn chế thứ hai là \ac{IC} không tính đến chi phí giao dịch. Một tín hiệu có \ac{IC} cao nhưng thay đổi nhanh giữa các ngày có thể mất phần lớn lợi nhuận sau phí (mục~\ref{sec:bg-portfolio-costs}). Do đó, \ac{IC} chỉ là thước đo của tầng tín hiệu, còn hiệu quả đầu tư sau chi phí được đánh giá riêng bằng các thống kê ở mục~\ref{sec:bg-portfolio-eval}.
 \glossentry{tail IC}{IC đuôi}
@@ -406,7 +406,7 @@ Kiểm định giả thuyết $\alpha = 0$ cần sai số chuẩn của $\hat\al
 	\end{gathered}
 	\label{eq:bg-newey-west}
 \end{equation}
-với $\hat\theta$ là vector hệ số hồi quy, $z_t$ là vector hồi quy (hằng số và sáu nhân tố) và $Z$ là ma trận có các hàng $z_t^{\top}$. Như vậy, cả ba thống kê của mục này đều dùng trọng số Bartlett để tính đến tự tương quan của chuỗi lợi suất ngày. Phụ lục~\ref{ch:app-results} báo cáo kết quả hồi quy này (Bảng~\ref{tab:app-results-ff6}).
+với $\hat\theta$ là vector hệ số hồi quy, $z_t$ là vector hồi quy (hằng số và sáu nhân tố) và $Z$ là ma trận có các hàng $z_t^{\top}$. Như vậy, cả ba thống kê của mục này đều dùng trọng số Bartlett để tính đến tự tương quan của chuỗi lợi suất ngày. Hồi quy này được thực hiện ở giai đoạn 2 (hạng mục N5, mục~\ref{sec:concl-phase2}).
 
 \section*{Tóm tắt chương}
 
