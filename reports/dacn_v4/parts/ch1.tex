@@ -108,7 +108,7 @@ Từ các mục tiêu trên, đề tài đặt ra năm yêu cầu. Mỗi yêu c�
 	\item \textbf{Point-in-time.} Mọi đại lượng tại ngày $t$ (universe, feature, trạng thái thị trường, mức rủi ro, tỷ trọng danh mục) chỉ dùng dữ liệu trước $t$. Tiêu chí kiểm tra gồm phép thử Future-Shock tự động làm nhiễu dữ liệu từ mốc $t_0$ trở đi trên đúng pipeline tính feature của Chương~\ref{ch:data} và xác nhận toàn bộ giá trị trước $t_0$ bất biến.
 	\item \textbf{Không rò rỉ label.} Không mẫu train nào có cửa sổ label chồng lấn với tập validation hoặc tập test. Tiêu chí kiểm tra: lược đồ walk-forward mở rộng 14 fold, với purge lần lượt $2$ phiên ($t+1$) và $6$ phiên ($t+5$) cùng embargo $5$ phiên trước tập test.
 	\item \textbf{Chất lượng tín hiệu.} Trung bình tương quan hạng out-of-sample hằng ngày của mỗi mô hình dương và nhất quán qua các năm. Tiêu chí kiểm tra: \ac{IC} trung bình, \ac{ICIR} và tỷ lệ fold có \ac{IC} dương trên 14 fold (2011--2024).
-	\item \textbf{Hiệu quả danh mục.} Danh mục long--short có tỷ số Sharpe ròng dương ở mức phí 2~\ac{bps} và 5~\ac{bps} mỗi chiều giao dịch. Tiêu chí kiểm tra: đối chiếu Sharpe ròng, tăng trưởng kép và mức sụt giảm tối đa với danh mục đồng tỷ trọng trên universe (\cfg{EW-Universe}).
+	\item \textbf{Hiệu quả danh mục.} Danh mục long--short có tỷ số Sharpe ròng dương ở mức phí 2~\ac{bps} và 5~\ac{bps} mỗi chiều giao dịch. Tiêu chí kiểm tra: đánh giá Sharpe ròng, tăng trưởng kép, mức sụt giảm tối đa và turnover qua 14 cấu hình danh mục định trước.
 	\item \textbf{Tính sẵn sàng MLOps và tái lập.} Quy trình tách bạch cấu hình huấn luyện, kiểm định tự động trước khi đưa mô hình vào vận hành và dùng lại chính mã nghiên cứu để tránh lệch công thức. Ở giai đoạn này, yêu cầu được cụ thể hóa thành bản thiết kế kiến trúc \ac{MLOps} năm thành phần (A--E) xử lý theo lô hằng ngày cho dữ liệu sau năm 2024. Tiêu chí kiểm tra gồm ba tiêu chí vận hành, được kiểm ở giai đoạn 2: hệ thống chạy liên tục không cần can thiệp tay; nhất quán với quy trình nghiên cứu ở mức mã và mức dữ liệu; và truy vết được mỗi bảng xếp hạng về phiên bản mô hình, dữ liệu và config.
 \end{enumerate}
 \glossentry{purge}{}\glossentry{embargo}{}
@@ -137,26 +137,26 @@ Bảng~\ref{tab:intro-challenges} tóm tắt hướng giải quyết và mục x
 		\renewcommand{\arraystretch}{1.25}
 		\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
 			\toprule
-			\textbf{Thách thức}                                                                                                                                                              & \textbf{Hướng giải quyết} & \textbf{Mục xử lý} \\
+			\textbf{Thách thức}                                                                                                                                                                               & \textbf{Hướng giải quyết} & \textbf{Mục xử lý} \\
 			\midrule
-			Survivorship bias và look-ahead                                                                                                                                          &
-			Universe point-in-time dựng từ các danh sách thành viên Russell~1000 hằng năm; lợi suất hủy niêm yết; lợi suất thị trường tính theo thành viên tại từng ngày &
-			\ref{sec:data-timeline}, \ref{sec:data-universe}, \ref{sec:data-features}                                                                                                                                                         \\
-			Tỷ số tín hiệu trên nhiễu thấp, trạng thái thị trường thay đổi                                                                                                                       &
-			Cổng theo trạng thái thị trường (Market Gate); walk-forward 14 fold; lấy trung bình trọng số (SWA) ba checkpoint tốt nhất theo điểm validation \ac{IC}~$+\;0{,}5\cdot$~\ac{IC} đuôi                                       &
-			\ref{sec:method-architecture}, \ref{sec:method-training}                                                                                                                                                                          \\
-			Toán tử xếp hạng không khả vi                                                                                                                                                    &
-			Hàm loss Spearman dựa trên soft ranking với nhiệt độ $\tau$                                                                                                          &
-			\ref{sec:method-training}                                                                                                                                                                                                         \\
-			Vị trí của mã đổi giữa các lần làm mới universe                                                                                                                            &
-			Kiến trúc permutation-equivariant: không positional encoding, không embedding định danh mã                                                                     &
-			\ref{sec:method-architecture}                                                                                                                                                                                                     \\
-			Chi phí giao dịch làm suy giảm alpha                                                                                                                                       &
-			Trung hòa ngành--beta--biến động, gán trọng số nghịch đảo độ biến động, cơ chế đệm kiểm soát turnover (vùng không giao dịch ở nhóm Rank, vùng đệm ở nhóm Top10), giữ lệnh định kỳ và làm mượt EMA                                                                                             &
-			\ref{sec:method-portfolio}                                                                                                                                                                                                        \\
-			Overfitting và lệch công thức vận hành                                                                                                                            &
-			Walk-forward cố định hyperparameter qua 14 fold, dùng ngưỡng cố định và kiến trúc MLOps dùng lại mã nghiên cứu để tính feature và score                                                                         &
-			\ref{ch:system}, \ref{sec:exp-setup}                                                                                                                                                                                    \\
+			Survivorship bias và look-ahead                                                                                                                                                                   &
+			Universe point-in-time dựng từ các danh sách thành viên Russell~1000 hằng năm; lợi suất hủy niêm yết; lợi suất thị trường tính theo thành viên tại từng ngày                                      &
+			\ref{sec:data-timeline}, \ref{sec:data-universe}, \ref{sec:data-features}                                                                                                                                                                          \\
+			Tỷ số tín hiệu trên nhiễu thấp, trạng thái thị trường thay đổi                                                                                                                                    &
+			Cổng theo trạng thái thị trường (Market Gate); walk-forward 14 fold; lấy trung bình trọng số (SWA) ba checkpoint tốt nhất theo điểm validation \ac{IC}~$+\;0{,}5\cdot$~\ac{IC} đuôi               &
+			\ref{sec:method-architecture}, \ref{sec:method-training}                                                                                                                                                                                           \\
+			Toán tử xếp hạng không khả vi                                                                                                                                                                     &
+			Hàm loss Spearman dựa trên soft ranking với nhiệt độ $\tau$                                                                                                                                       &
+			\ref{sec:method-training}                                                                                                                                                                                                                          \\
+			Vị trí của mã đổi giữa các lần làm mới universe                                                                                                                                                   &
+			Kiến trúc permutation-equivariant: không positional encoding, không embedding định danh mã                                                                                                        &
+			\ref{sec:method-architecture}                                                                                                                                                                                                                      \\
+			Chi phí giao dịch làm suy giảm alpha                                                                                                                                                              &
+			Trung hòa ngành--beta--biến động, gán trọng số nghịch đảo độ biến động, cơ chế đệm kiểm soát turnover (vùng không giao dịch ở nhóm Rank, vùng đệm ở nhóm Top10), giữ lệnh định kỳ và làm mượt EMA &
+			\ref{sec:method-portfolio}                                                                                                                                                                                                                         \\
+			Overfitting và lệch công thức vận hành                                                                                                                                                            &
+			Walk-forward cố định hyperparameter qua 14 fold, dùng ngưỡng cố định và kiến trúc MLOps dùng lại mã nghiên cứu để tính feature và score                                                           &
+			\ref{ch:system}, \ref{sec:exp-setup}                                                                                                                                                                                                               \\
 			\bottomrule
 		\end{tabularx}
 	}
@@ -171,12 +171,12 @@ Mỗi thách thức được xử lý ở tầng nơi nó phát sinh. Thách th�
 \paragraph{Đóng góp.} Đề tài có bốn đóng góp chính:
 \begin{enumerate}
 	\item \textbf{Dữ liệu}: một quy trình dữ liệu point-in-time cho cổ phiếu Mỹ. Quy trình gồm universe Russell~1000 không survivorship bias, 34 feature chuẩn hóa theo ngày với lợi suất thị trường tính trên đúng tập thành viên tại từng phiên và kiểm định Future-Shock tự động.
-	\item \textbf{Mô hình}: mô hình xếp hạng Gated LSTM--Transformer kết hợp cổng theo trạng thái thị trường (Market Gate), \ac{LSTM} theo thời gian và Transformer theo cross-section, có tính permutation-equivariant theo chiều cổ phiếu, được train bằng hàm loss Spearman dựa trên soft ranking cho hai tầm dự báo $t+1$ và $t+5$.
+	\item \textbf{Mô hình}: mô hình xếp hạng Gated LSTM--Transformer kết hợp cổng theo trạng thái thị trường (Market Gate), \ac{LSTM} theo thời gian và Transformer theo cross-section, có tính đồng biến hoán vị theo chiều cổ phiếu, được train bằng hàm loss Spearman dựa trên soft ranking cho hai tầm dự báo $t+1$ và $t+5$.
 	\item \textbf{Danh mục}: tầng danh mục long--short quy mô vốn cố định gồm 14 chiến lược xếp hạng và Top 10\%, kết hợp trung hòa ngành--beta--biến động, nghịch đảo độ biến động và các cơ chế kiểm soát turnover (cơ chế đệm gồm vùng không giao dịch ở nhóm Rank và vùng đệm ở nhóm Top10, giữ lệnh định kỳ và làm mượt EMA) chịu phí giao dịch tuyến tính 2~\ac{bps} và 5~\ac{bps}.
 	\item \textbf{Kiến trúc MLOps}: bản thiết kế hệ thống \ac{MLOps} end-to-end năm thành phần (A--E) xử lý theo lô sau mỗi phiên, với kho dữ liệu ba lớp và bước ghép dữ liệu API vào chuỗi \ac{CRSP}, \eng{Sink DB} tách rời suy luận khỏi chiến lược, và vòng đời mô hình với retrain offline nối với \eng{Model Endpoint} qua \eng{Model Registry}.
 \end{enumerate}
 
-\paragraph{Kết quả chính.} Tín hiệu của cả hai mô hình dương ở toàn bộ 14 fold kiểm tra 2011--2024 (mục~\ref{sec:exp-signal}): \ac{IC} trung bình đạt 0,0281 với mô hình $t+1$ và 0,0300 với mô hình $t+5$ (\ac{ICIR} năm hóa 2,822 và 3,585). Ở tầng danh mục (mục~\ref{sec:exp-portfolio}), cả 28 cấu hình đều có Sharpe ròng dương ở mức phí 2~\ac{bps}; ở 5~\ac{bps}, hiệu quả phụ thuộc vào việc kiểm soát turnover theo độ bền của tín hiệu. Mô hình $t+1$ cần kết hợp làm mượt EMA với vùng không giao dịch (\cfg{Rank-Full}, Sharpe ròng 0,734), còn mô hình $t+5$ với tín hiệu bền hơn chỉ cần vùng đệm (\cfg{Top10-Buffer}, Sharpe ròng 0,719). Cả hai cấu hình vượt Sharpe 0,687 của danh mục đồng tỷ trọng \cfg{EW-Universe}, chủ yếu nhờ biến động và mức sụt giảm thấp hơn.
+\paragraph{Kết quả chính.} Tín hiệu của cả hai mô hình dương ở toàn bộ 14 fold kiểm tra 2011--2024 (mục~\ref{sec:exp-signal}): \ac{IC} trung bình đạt 0,0281 với mô hình $t+1$ và 0,0300 với mô hình $t+5$ (\ac{ICIR} năm hóa 2,822 và 3,585). Ở tầng danh mục (mục~\ref{sec:exp-portfolio}), cả 28 cấu hình đều có Sharpe ròng dương ở mức phí 2~\ac{bps}; ở 5~\ac{bps}, hiệu quả phụ thuộc vào việc kiểm soát turnover theo độ bền của tín hiệu. Mô hình $t+1$ cần kết hợp làm mượt EMA với vùng không giao dịch (\cfg{Rank-Full}, Sharpe ròng 0,734, mức sụt giảm tối đa 11,024\%), còn mô hình $t+5$ với tín hiệu bền hơn chỉ cần vùng đệm (\cfg{Top10-Buffer}, Sharpe ròng 0,719, tăng trưởng kép 11,859\%).
 
 \paragraph{Bố cục báo cáo.} Phần còn lại của báo cáo gồm sáu chương:
 \begin{itemize}

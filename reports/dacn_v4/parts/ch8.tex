@@ -12,12 +12,12 @@ Chương này khép lại giai đoạn đồ án chuyên ngành và đặt kế 
 Giai đoạn đồ án chuyên ngành đã hoàn thành một quy trình hai tầng chạy được trên dữ liệu thật, với bốn kết quả chính:
 \begin{itemize}
 	\item \textbf{Dữ liệu point-in-time} (mục~\ref{sec:data-sources} đến mục~\ref{sec:data-labels}): danh sách tổng 2.931 mã Russell 1000, có cả các mã đã hủy niêm yết, tạo ra một universe 1.000 mã không có survivorship bias, cùng 34 feature và hai label cho tầm dự báo $t+1$ và $t+5$.
-	\item \textbf{Mô hình và danh mục} (mục~\ref{sec:method-architecture} và mục~\ref{sec:method-portfolio}): mô hình xếp hạng Gated LSTM--Transformer gồm cổng theo trạng thái thị trường (Market Gate), \ac{LSTM} theo thời gian và Transformer theo cross-section, cùng 14 chiến lược danh mục định trước trên sổ lệnh cố định quy mô vốn, đều đã chốt.
-	\item \textbf{Tín hiệu và hiệu quả} (mục~\ref{sec:exp-signal} và mục~\ref{sec:exp-portfolio}): \ac{IC} trung bình theo fold đạt 0,0281 với mô hình $t+1$ và 0,0300 với mô hình $t+5$, dương ở cả 14 fold của giai đoạn 2011--2024; ở mức phí 5~\ac{bps}, danh mục tốt nhất của hai mô hình là \cfg{Rank-Full} và \cfg{Top10-Buffer}, đạt Sharpe ròng 0,734 và 0,719, cao hơn 0,687 của danh mục đồng tỷ trọng \cfg{EW-Universe}.
+	\item \textbf{Mô hình và danh mục} (mục~\ref{sec:method-architecture} và mục~\ref{sec:method-portfolio}): mô hình xếp hạng Gated \acs{LSTM}--Transformer gồm cổng theo trạng thái thị trường (Market Gate), \ac{LSTM} theo thời gian và Transformer theo cross-section, cùng 14 chiến lược danh mục định trước trên sổ lệnh cố định quy mô vốn, đều đã chốt.
+	\item \textbf{Tín hiệu và hiệu quả} (mục~\ref{sec:exp-signal} và mục~\ref{sec:exp-portfolio}): \ac{IC} trung bình theo fold đạt 0,0281 với mô hình $t+1$ và 0,0300 với mô hình $t+5$, dương ở cả 14 fold của giai đoạn 2011--2024; ở mức phí 5~\ac{bps}, danh mục tốt nhất của hai mô hình là \cfg{Rank-Full} và \cfg{Top10-Buffer}, đạt Sharpe ròng 0,734 và 0,719.
 	\item \textbf{Hệ thống \ac{MLOps}} (mục~\ref{ch:system}): kiến trúc năm thành phần (A--E) xử lý theo lô hằng ngày đã được thiết kế nhưng chưa hiện thực; việc hiện thực và kiểm tra hệ thống thuộc giai đoạn 2.
 \end{itemize}
 
-Năm yêu cầu R1--R5 đang ở ba mức hoàn thành khác nhau (Bảng~\ref{tab:concl-trace}). Hai yêu cầu về tính đúng đắn của dữ liệu và lược đồ kiểm chứng là R1 và R2 đã đạt trên dữ liệu thật. Hai yêu cầu về hiệu quả là R3 và R4 đã có giá trị đo và danh mục mốc để so sánh, nhưng chưa có kiểm định thống kê. Yêu cầu về hệ thống \ac{MLOps} là R5 mới đạt ở phần thiết kế và tính tái lập của quy trình nghiên cứu, còn ba tiêu chí vận hành chưa được kiểm vì hệ thống chưa được hiện thực. Kết luận về tính đúng đắn của quy trình vì vậy đã có cơ sở, còn kết luận về hiệu quả và về hệ thống phụ thuộc vào giai đoạn 2.
+Năm yêu cầu R1--R5 đang ở ba mức hoàn thành khác nhau (Bảng~\ref{tab:concl-trace}). Hai yêu cầu về tính đúng đắn của dữ liệu và lược đồ kiểm chứng là R1 và R2 đã đạt trên dữ liệu thật. Hai yêu cầu về hiệu quả là R3 và R4 đã có giá trị đo trên toàn bộ 14 fold, nhưng chưa có kiểm định thống kê. Yêu cầu về hệ thống \ac{MLOps} là R5 mới đạt ở phần thiết kế và tính tái lập của quy trình nghiên cứu, còn ba tiêu chí vận hành chưa được kiểm vì hệ thống chưa được hiện thực. Kết luận về tính đúng đắn của quy trình vì vậy đã có cơ sở, còn kết luận về hiệu quả và về hệ thống phụ thuộc vào giai đoạn 2.
 
 \begin{table}[htbp]
 	\centering
@@ -26,13 +26,13 @@ Năm yêu cầu R1--R5 đang ở ba mức hoàn thành khác nhau (Bảng~\ref{t
 	\small
 	\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{0.3\linewidth} >{\raggedright\arraybackslash}X@{}}
 		\toprule
-		\textbf{Yêu cầu} & \textbf{Nội dung} & \textbf{Kết quả hiện tại} \\
+		\textbf{Yêu cầu} & \textbf{Nội dung}                                                                      & \textbf{Kết quả hiện tại}                                                                                                                                                                                                                                                                                                                                 \\
 		\midrule
-		R1 & Tại ngày $t$ chỉ dùng dữ liệu trước $t$ (point-in-time) & Đạt kiểm định Future-Shock trên 34 feature (Bảng~\ref{tab:exp-env}) \\
-		R2 & Không rò rỉ label giữa train, validation và test & Đạt kiểm thử ranh giới fold trên cả 14 fold (mục~\ref{sec:exp-setup}) \\
-		R3 & Tương quan hạng out-of-sample dương và ổn định & \ac{IC} trung bình 0,0281 ($t+1$) và 0,0300 ($t+5$), dương ở 14/14 fold (Bảng~\ref{tab:exp-ic-fold}) \\
-		R4 & Sharpe ròng ở 2 và 5~\ac{bps} so với danh mục đồng tỷ trọng trên universe & Cao nhất ở 5~\ac{bps}: 0,734 (\cfg{Rank-Full}, mô hình $t+1$) và 0,719 (\cfg{Top10-Buffer}, mô hình $t+5$), so với 0,687 của \cfg{EW-Universe}; ở 2~\ac{bps} cao nhất 1,154 và 1,159 (\cfg{Top10-Neutral}); CAGR ròng cao nhất 11,859\% thấp hơn 12,517\% của \cfg{EW-Universe} (Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}) \\
-		R5 & Hệ thống \ac{MLOps} chạy liên tục, nhất quán với quy trình nghiên cứu và truy vết được & Đã thiết kế (mục~\ref{ch:system}); ba tiêu chí vận hành được kiểm ở giai đoạn 2 (S4--S6, S10) \\
+		R1               & Tại ngày $t$ chỉ dùng dữ liệu trước $t$ (point-in-time)                                & Đạt kiểm định Future-Shock trên 34 feature (Bảng~\ref{tab:exp-env})                                                                                                                                                                                                                                                                                       \\
+		R2               & Không rò rỉ label giữa train, validation và test                                       & Đạt kiểm thử ranh giới fold trên cả 14 fold (mục~\ref{sec:exp-setup})                                                                                                                                                                                                                                                                                     \\
+		R3               & Tương quan hạng out-of-sample dương và ổn định                                         & \ac{IC} trung bình 0,0281 ($t+1$) và 0,0300 ($t+5$), dương ở 14/14 fold (Bảng~\ref{tab:exp-ic-fold})                                                                                                                                                                                                                                                      \\
+		R4               & Sharpe ròng dương ở 2 và 5~\ac{bps} trên các chiến lược kiểm soát turnover              & Cao nhất ở 5~\ac{bps}: 0,734 (\cfg{Rank-Full}, mô hình $t+1$, Max DD 11,024\%) và 0,719 (\cfg{Top10-Buffer}, mô hình $t+5$, CAGR ròng 11,859\%); ở 2~\ac{bps} cao nhất 1,154 và 1,159 (\cfg{Top10-Neutral}) (Bảng~\ref{tab:exp-portfolio-summary} và Bảng~\ref{tab:exp-portfolio-t5}) \\
+		R5               & Hệ thống \ac{MLOps} chạy liên tục, nhất quán với quy trình nghiên cứu và truy vết được & Đã thiết kế (mục~\ref{ch:system}); ba tiêu chí vận hành được kiểm ở giai đoạn 2 (S4--S6, S10)                                                                                                                                                                                                                                                             \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -42,34 +42,34 @@ Quá trình thực hiện mở rộng kiến thức của nhóm ở ba mảng ng
 % ---------------------------------------------------------------------------
 \section{Hạn chế}\label{sec:concl-limitations}
 
-Trong phạm vi Giai đoạn 1 (Đồ án chuyên ngành), đề tài tập trung hoàn thiện quy trình dữ liệu point-in-time, kiến trúc mô hình hai tầm dự báo, 14 chiến lược danh mục và bản thiết kế kiến trúc \ac{MLOps}. Từ nền tảng này, bốn giới hạn phạm vi được xác định rõ để tiếp tục mở rộng trong Giai đoạn 2 (Luận văn tốt nghiệp):
+Trong phạm vi Giai đoạn 1 (Đồ án chuyên ngành), đề tài tập trung hoàn thiện quy trình dữ liệu \eng{point-in-time}, kiến trúc mô hình dự báo hai tầng, 14 chiến lược danh mục và bản thiết kế kiến trúc \ac{MLOps}. Từ nền tảng này, bốn giới hạn cốt lõi được xác định để tiếp tục giải quyết trong Giai đoạn 2 (Luận văn tốt nghiệp):
 \begin{itemize}
-	\item \textbf{Độ ổn định theo seed và kiểm định suy diễn thống kê.} Để cố định chuẩn tái lập khi so sánh trực diện hai tầm dự báo $t+1$ và $t+5$, các thực nghiệm ở Chương~\ref{ch:experiments} được chạy trên một cấu hình khởi tạo cố định (`seed = 42`). Việc mở rộng đánh giá sang nhiều seed độc lập~\cite{Picard2021} và bổ sung các kiểm định ý nghĩa thống kê chính thức (Ledoit--Wolf, \ac{DSR} và hiệu chỉnh đa giả thuyết) ở giai đoạn 2 sẽ củng cố thêm độ vững chắc cho các kết luận thực nghiệm.
-	\item \textbf{Phân tích chuyên sâu theo trạng thái thị trường.} Báo cáo đã nhận diện được các năm tín hiệu suy yếu (như 2016, 2018, 2023) và hành vi thích nghi của Market Gate ở mức tổng hợp theo năm (Bảng~\ref{tab:exp-ic-fold}). Việc phân tích sâu hơn mối liên hệ giữa chất lượng tín hiệu với từng chế độ biến động, độ phân tán lợi suất và đóng góp theo từng nhóm cổ phiếu là trọng tâm nghiên cứu tiếp theo.
-	\item \textbf{Kiểm chứng trên dữ liệu thực tế sau mốc 2024.} Bộ thực nghiệm hiện tại bao phủ trọn vẹn 25 năm lịch sử \ac{CRSP} (2000--2024) với 14 năm out-of-sample (2011--2024), bảo đảm chuẩn đối chiếu học thuật nhưng chưa bao gồm giai đoạn vận hành trực tuyến từ năm 2025 trở đi.
-	\item \textbf{Triển khai tự động hóa hệ thống \ac{MLOps}.} Giai đoạn 1 đã hoàn thành phần lõi nghiên cứu tái lập được và thiết kế chi tiết kiến trúc \ac{MLOps} (mục~\ref{ch:system}). Việc hiện thực hóa tác vụ suy luận hằng ngày, kiểm chứng độ khớp giữa nguồn \ac{API} và \ac{CRSP}, cùng đo đạc các chỉ tiêu vận hành của R5 là hạng mục triển khai chính của giai đoạn 2.
+	\item \textbf{Thiên lệch khởi tạo (\eng{seed-bias}) và giới hạn suy diễn thống kê.} Toàn bộ thực nghiệm ở Chương~\ref{ch:experiments} hiện mới chạy trên một cấu hình khởi tạo duy nhất (\texttt{seed = 42}) để cố định chuẩn so sánh trực diện giữa hai tầm dự báo $t+1$ và $t+5$. Do mô hình học sâu có độ nhạy nhất định với khởi tạo ngẫu nhiên (tương tự hiện tượng ``trúng vé số''~\cite{Picard2021,FrankleCarbin2019} trong khởi tạo mạng nơ-ron) và chưa kèm kiểm định ý nghĩa thống kê chính thức (Ledoit--Wolf, \ac{DSR}, hiệu chỉnh đa giả thuyết), kết quả hiện tại có thể mang thiên lệch theo \eng{seed} nhẹ và chưa loại trừ hoàn toàn rủi ro chọn cấu hình trên dữ liệu lịch sử. Giai đoạn 2 sẽ mở rộng đánh giá sang nhiều \eng{seed} độc lập kèm bộ kiểm định thống kê đầy đủ.
+	\item \textbf{Suy yếu tín hiệu theo trạng thái thị trường và độ trễ thích nghi.} Lược đồ \eng{walk-forward} huấn luyện lại theo chu kỳ năm khiến mô hình phản ứng chậm khi cấu trúc thị trường đảo chiều. Báo cáo mới dừng ở việc nhận diện các năm tín hiệu suy yếu (2016, 2018, 2023) và quan sát hành vi Market Gate ở mức tổng hợp theo năm (Hình~\ref{fig:exp-gate} và~\ref{fig:exp-gate-t5}), nhưng chưa phân rã được nguyên nhân gốc rễ theo từng chế độ biến động, độ phân tán lợi suất và đóng góp từng nhóm cổ phiếu.
+	\item \textbf{Tách rời tối ưu giữa tầng tín hiệu và tầng danh mục.} Hàm mục tiêu~\eqref{eq:method-loss} chỉ tối đa hóa tương quan hạng thuần túy mà không chứa thành phần chi phí giao dịch. Hệ quả là tín hiệu $t+1$ biến động nhanh ($\rho_1 = 0{,}7469$), buộc tầng danh mục phải áp nhiều lớp hậu xử lý (EMA, vùng đệm giao dịch) để giữ Sharpe ròng ở mức $0{,}734$ (5~\ac{bps}), thay vì tối ưu trực tiếp lợi suất ròng đầu--cuối.
+	\item \textbf{Tập trung kỹ năng ở vế bán khống và giả định thực thi lý tưởng.} Thực nghiệm cho thấy năng lực dự báo tập trung chủ yếu ở nhóm 10\% cuối (tỷ lệ trúng $\approx 20{,}4\%$), trong khi nhóm mua chỉ nhỉnh hơn ngẫu nhiên. Khi giao dịch thực tế, vế bán khống đối mặt với phí vay biến thiên theo từng mã, rủi ro khan hiếm nguồn vay (\eng{hard-to-borrow}) và \eng{short squeeze} --- những yếu tố chưa được phản ánh đầy đủ trong bộ mô phỏng chi phí cố định. Ngoài ra, mô hình chỉ dùng 34 đặc trưng giá--khối lượng từ \ac{CRSP}; khi chạy trực tuyến qua \ac{API} thương mại, sai lệch điều chỉnh cổ tức/tách cổ phiếu và trượt giá khớp lệnh đóng cửa có thể làm suy giảm tín hiệu.
 \end{itemize}
 
-Ba giới hạn đầu thuộc về mở rộng chiều sâu bằng chứng nghiên cứu, còn giới hạn thứ tư thuộc về triển khai hệ thống, mục~\ref{sec:concl-phase2} chuyển hóa chúng thành hai mục tiêu song song của giai đoạn 2.
+Các giới hạn trên được chia thành hai nhóm: mở rộng chiều sâu kiểm chứng nghiên cứu và triển khai tự động hóa hệ thống \ac{MLOps}. Mục~\ref{sec:concl-phase2} chuyển hóa hai nhóm này thành hai mục tiêu song song của giai đoạn~2.
 
 % ---------------------------------------------------------------------------
 \section{Kế hoạch giai đoạn 2}\label{sec:concl-phase2}
 
 \subsection{Mục tiêu và phạm vi}\label{sec:concl-goals}
 
-Ba hạn chế đầu ở mục~\ref{sec:concl-limitations} dẫn tới mục tiêu thứ nhất của giai đoạn 2: hiểu tín hiệu của mô hình đã chốt trên dữ liệu thị trường. Thay vì so mô hình với các mô hình khác, giai đoạn 2 xác định mô hình làm tốt và làm kém ở những giai đoạn nào, gắn mỗi giai đoạn kém với trạng thái thị trường lúc đó qua các chuỗi ở Bảng~\ref{tab:app-market-state} như biến động, độ phân tán lợi suất giữa các cổ phiếu, độ rộng và momentum của thị trường, rồi xem tín hiệu đến từ nhóm cổ phiếu nào. Các phân tích dựa trên trung bình ba seed để một giai đoạn kém không phải là dao động của riêng một lần train, được kiểm định thống kê, và được đối chiếu với dữ liệu sau năm 2024.
+Hai giới hạn đầu ở mục~\ref{sec:concl-limitations} dẫn tới mục tiêu thứ nhất của giai đoạn 2: mở rộng chiều sâu kiểm chứng nghiên cứu trên mô hình đã chốt. Cụ thể, giai đoạn 2 chạy đủ ba \eng{seed} độc lập (\texttt{N1}) kèm bộ kiểm định thống kê chính thức (\texttt{N5}: Ledoit--Wolf, \ac{DSR}, hiệu chỉnh Holm) để loại trừ thiên lệch khởi tạo; đồng thời phân rã nguyên nhân các năm tín hiệu suy yếu (2016, 2018, 2023) theo trạng thái thị trường (\texttt{N2}--\texttt{N4}, \texttt{N7}: biến động, độ phân tán lợi suất, độ rộng, momentum, trọng số Market Gate và đóng góp từng nhóm cổ phiếu), và đối chiếu trên dữ liệu sau năm 2024 (\texttt{N6}).
 
-Hạn chế thứ tư dẫn tới mục tiêu thứ hai: hiện thực hệ thống \ac{MLOps} ở mục~\ref{ch:system} và cho nó chạy thật. Hệ thống là một tác vụ xử lý theo lô chạy sau mỗi phiên giao dịch: kéo dữ liệu của phiên vừa đóng cửa, tính feature, chấm điểm bằng mô hình đã chốt và ghi bảng xếp hạng. Đầu ra bắt buộc là bảng xếp hạng cổ phiếu tự động sau mỗi phiên, đạt cả ba tiêu chí vận hành của R5: chạy liên tục không cần can thiệp tay, nhất quán với quy trình nghiên cứu, và truy vết được bằng cách ghi phiên bản mô hình, dữ liệu và cấu hình cùng mỗi bảng xếp hạng. Tiêu chí nhất quán được kiểm ở hai mức. Ở mức mã, trên cùng một bản dữ liệu và cùng môi trường chạy, feature và score của hệ thống phải giống hệt từng bit với kết quả của quy trình nghiên cứu. Ở mức dữ liệu, dữ liệu kéo từ \ac{API} khác nguồn với \ac{CRSP}, nên score tính từ hai nguồn trên khoảng thời gian cả hai cùng có dữ liệu chỉ cần lệch nhau trong một ngưỡng được chốt ở đặc tả. Model registry và signal danh mục hằng ngày được làm khi tiến độ cho phép, còn dashboard được làm sau cùng. Các tác vụ bảo trì ở mục~\ref{ch:system}, gồm retrain định kỳ, đánh giá mô hình trước khi đưa vào dùng và giám sát drift, chạy offline bằng chính quy trình nghiên cứu; phần việc trực tuyến duy nhất của chúng là đăng ký mô hình mới vào Model Registry.
+Giới hạn thứ tư về sai lệch dữ liệu khi vận hành trực tuyến dẫn tới mục tiêu thứ hai: hiện thực hóa hệ thống \ac{MLOps} ở mục~\ref{ch:system} (\texttt{S1}--\texttt{S10}). Hệ thống chạy theo lô sau mỗi phiên giao dịch: kéo dữ liệu của phiên vừa đóng cửa, tính \eng{feature}, chấm điểm bằng mô hình đã chốt và ghi bảng xếp hạng đạt cả ba tiêu chí vận hành của R5 (tự động, nhất quán và truy vết). Tiêu chí nhất quán được kiểm ở hai mức: khớp với kết quả của quy trình nghiên cứu khi dùng cùng dữ liệu nguồn, và sai lệch trong ngưỡng đặc tả khi ghép nguồn \ac{API} vào chuỗi \ac{CRSP} (xử lý chia tách, cổ tức, hủy niêm yết). Model registry và \eng{signal} danh mục hằng ngày được làm khi tiến độ cho phép, còn \eng{dashboard} làm sau cùng. Các tác vụ bảo trì (\eng{retrain} định kỳ, đánh giá trước triển khai, giám sát \eng{drift}) chạy \eng{offline} bằng chính quy trình nghiên cứu.
 
-Phạm vi của giai đoạn 2 không gồm việc tìm kiến trúc hay cấu hình mới và không hiệu chỉnh lại tham số của các chiến lược danh mục, vì mô hình, cấu hình và 14 chiến lược đã chốt ở giai đoạn 1. Hai hướng mở rộng được để lại sau luận văn: bổ sung dữ liệu cơ bản doanh nghiệp và tin tức vào tập feature, và tối ưu đồng thời tín hiệu với chi phí giao dịch~\cite{GuijarroOrdonez2021,Epstein2025}.
+Phạm vi của giai đoạn 2 không gồm việc tìm kiến trúc mới hay hiệu chỉnh lại tham số của 14 chiến lược danh mục đã chốt ở giai đoạn 1. Hai hướng mở rộng ứng với giới hạn thứ ba và phần giả định thực thi của giới hạn thứ tư được để lại sau luận văn: tối ưu đồng thời tín hiệu với chi phí giao dịch~\cite{GuijarroOrdonez2021,Epstein2025}, và mô hình hóa phí vay bán khống biến thiên cùng dữ liệu cơ bản--tin tức.
 
 \subsection{Tiến độ và phân công}\label{sec:concl-schedule}
 
-Giai đoạn 2 kéo dài 15 tuần làm việc, bắt đầu từ ngày 11/01/2027, với hai tuần nghỉ Tết từ 01/02 đến 14/02/2027 không xếp việc (Hình~\ref{fig:concl-gantt}). Hai mục tiêu ở mục~\ref{sec:concl-goals} ứng với hai phần công việc chạy song song: phần hệ thống (mã S) và phần nghiên cứu (mã N). Nhóm phân công như sau:
+Giai đoạn 2 kéo dài 15 tuần làm việc, bắt đầu từ ngày 11/01/2027, với hai tuần nghỉ Tết từ 01/02 đến 14/02/2027 không xếp việc (Hình~\ref{fig:concl-gantt}). Hai mục tiêu ở mục~\ref{sec:concl-goals} ứng với hai phần công việc chạy song song: phần hệ thống (mã S) và phần nghiên cứu (mã N). Để tránh rủi ro dồn tải vào một cá nhân, phần hệ thống được chia đều cho cả ba thành viên như sau:
 \begin{itemize}
-	\item \textbf{Hào:} phụ trách phần hệ thống, định hướng nghiên cứu và quản lý dự án; dùng công cụ trí tuệ nhân tạo hỗ trợ lập trình để kịp khối lượng của phần hệ thống, còn mọi tiêu chí hoàn thành vẫn được kiểm bằng kiểm thử tự động.
-	\item \textbf{Cường:} phụ trách phần nghiên cứu, gồm chạy seed, phân tích các giai đoạn mô hình kém, phân tích tín hiệu theo nhóm cổ phiếu, đánh giá trên dữ liệu mới và giải thích mô hình.
-	\item \textbf{Hiếu:} phân tích hiệu quả theo giai đoạn thị trường và làm kiểm định thống kê, đồng thời hỗ trợ hiện thực hệ thống từ tuần 5 đến tuần 11.
+	\item \textbf{Hào:} phụ trách đặc tả, thu thập dữ liệu đa nguồn và ghép chuỗi API--CRSP (S1--S3), đồng phụ trách vận hành theo lô (S6) và quản lý tiến độ chung.
+	\item \textbf{Cường:} phụ trách lớp dữ liệu Gold/kiểm tra chất lượng Silver (S4), Model Registry (S7), đồng phụ trách đánh giá hệ thống (S10); ở phần nghiên cứu phụ trách chạy 3 seed (N1), phân tích giai đoạn kém (N3), tín hiệu theo nhóm cổ phiếu (N4), dữ liệu mới (N6) và giải thích mô hình (N7).
+	\item \textbf{Hiếu:} phụ trách Model Endpoint và Sink DB (S5), signal danh mục hằng ngày (S8), dashboard (S9), đồng phụ trách vận hành (S6) và kiểm thử hệ thống (S10); ở phần nghiên cứu phụ trách baseline nhẹ (N8), hiệu quả theo giai đoạn thị trường (N2) và kiểm định thống kê cùng phân tích độ nhạy chi phí (N5).
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -79,65 +79,66 @@ Giai đoạn 2 kéo dài 15 tuần làm việc, bắt đầu từ ngày 11/01/20
 	\label{fig:concl-gantt}
 \end{figure}
 
-Thứ tự trong Hình~\ref{fig:concl-gantt} đi theo quan hệ phụ thuộc giữa các hạng mục. Ở phần hệ thống, bước khó nhất là ghép dữ liệu API vào chuỗi \ac{CRSP} (S3), vì hai nguồn khác nhau ở mã định danh cổ phiếu, cách điều chỉnh giá theo chia tách và cổ tức, và cách ghi nhận hủy niêm yết; một lần chia tách 2:1 bị bỏ sót sẽ tạo ra lợi suất giả khoảng $-50\%$ trong một phiên và làm sai thứ hạng của mã đó. Vì vậy S3 chạy song song với phần cuối của ingestion và phải xong trước khi lớp Gold tính feature. Việc vận hành liên tục chỉ bắt đầu khi hệ thống đã đạt cả hai mức nhất quán, vì một bảng xếp hạng lệch so với mô hình đã đánh giá thì không còn ý nghĩa. Ở phần nghiên cứu, việc tìm nguyên nhân của các giai đoạn mô hình kém chỉ bắt đầu sau khi có ba seed, vì một giai đoạn kém chỉ phản ánh thị trường khi nó lặp lại ở mọi seed; nếu chỉ xuất hiện ở một seed, đó là dao động của lần train. Vì mô hình đã chốt, phần hệ thống dùng ngay mô hình của giai đoạn 1 mà không phải chờ phần nghiên cứu; hai phần chỉ gặp nhau ở hạng mục N6, khi bảng xếp hạng do hệ thống tạo ra trở thành dữ liệu để đánh giá tín hiệu trên dữ liệu mới. Khối lượng tính toán nhỏ: mỗi lần chạy walk-forward đủ 14 fold mất khoảng một đêm trên GPU của giai đoạn 1, và cả phần nghiên cứu chỉ cần 4 lần chạy mới, là hai seed bổ sung cho mỗi tầm dự báo ở N1; các phân tích N2--N4 dùng dự báo của ba seed từ N1 và không cần train thêm. Bảng~\ref{tab:concl-plan} nêu người phụ trách và tiêu chí hoàn thành của từng hạng mục.
+Thứ tự trong Hình~\ref{fig:concl-gantt} đi theo quan hệ phụ thuộc giữa các hạng mục. Ở phần hệ thống, bước khó nhất là ghép dữ liệu API vào chuỗi \ac{CRSP} (S3), vì hai nguồn khác nhau ở mã định danh cổ phiếu, cách điều chỉnh giá theo chia tách và cổ tức, và cách ghi nhận hủy niêm yết; một lần chia tách 2:1 bị bỏ sót sẽ tạo ra lợi suất giả khoảng $-50\%$ trong một phiên và làm sai thứ hạng của mã đó. Vì vậy S3 chạy song song với phần cuối của ingestion và phải xong trước khi lớp Gold tính feature. Việc vận hành liên tục chỉ bắt đầu khi hệ thống đã đạt cả hai mức nhất quán, vì một bảng xếp hạng lệch so với mô hình đã đánh giá thì không còn ý nghĩa. Ở phần nghiên cứu, việc tìm nguyên nhân của các giai đoạn mô hình kém chỉ bắt đầu sau khi có ba seed, vì một giai đoạn kém chỉ phản ánh thị trường khi nó lặp lại ở mọi seed; nếu chỉ xuất hiện ở một seed, đó là dao động của lần train. Vì mô hình đã chốt, phần hệ thống dùng ngay mô hình của giai đoạn 1 mà không phải chờ phần nghiên cứu; hai phần chỉ gặp nhau ở hạng mục N6, khi bảng xếp hạng do hệ thống tạo ra trở thành dữ liệu để đánh giá tín hiệu trên dữ liệu mới. Khối lượng tính toán nhỏ: mỗi lần chạy walk-forward đủ 14 fold mất khoảng một đêm trên GPU của giai đoạn 1, và cả phần nghiên cứu chỉ cần 4 lần chạy mới, là hai seed bổ sung cho mỗi tầm dự báo ở N1; hai baseline ở N8 chạy trên CPU; các phân tích N2--N4 dùng dự báo của ba seed từ N1 và không cần train thêm. Bảng~\ref{tab:concl-plan} nêu người phụ trách và tiêu chí hoàn thành của từng hạng mục.
 
-{
-\footnotesize
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{0.30\linewidth} c l >{\raggedright\arraybackslash}p{0.38\linewidth}@{}}
-	\caption{Hạng mục, người phụ trách và tiêu chí hoàn thành của giai đoạn 2.}
-	\label{tab:concl-plan} \\
-	\toprule
-	\textbf{Mã} & \textbf{Hạng mục} & \textbf{Tuần} & \textbf{Phụ trách} & \textbf{Tiêu chí hoàn thành} \\
-	\midrule
-	\endfirsthead
-	\toprule
-	\textbf{Mã} & \textbf{Hạng mục} & \textbf{Tuần} & \textbf{Phụ trách} & \textbf{Tiêu chí hoàn thành} \\
-	\midrule
-	\endhead
-	\bottomrule
-	\endfoot
-	\multicolumn{5}{@{}l}{\textit{Phần hệ thống}} \\*
-	S1 & Đặc tả: schema của bảng xếp hạng, lịch chạy, giao diện giữa các thành phần, ngưỡng sai lệch ở mức dữ liệu, định nghĩa can thiệp tay & 1 & Hào & Tài liệu đặc tả được cả nhóm duyệt \\
-	S2 & Ingestion và lớp Bronze, nạp bù dữ liệu từ 01/01/2025 & 1--3 & Hào & Đủ lịch sử cho cửa sổ 60 phiên và trạng thái thị trường; kéo đủ giá của danh sách tổng sau một phiên thật \\
-	S3 & Ghép dữ liệu API vào chuỗi \ac{CRSP}: bảng định danh cổ phiếu theo thời gian, sự kiện chia tách và cổ tức, hủy niêm yết & 2--4 & Hào & Mọi mã trong universe khớp về đúng một mã định danh; lợi suất tổng qua các ngày chia tách và trả cổ tức khớp với một nguồn thứ hai; quy tắc lợi suất hủy niêm yết được ghi trong đặc tả \\
-	S4 & Kiểm tra chất lượng ở Silver và lớp Gold, tái dùng mã tính feature của Chương~\ref{ch:data} & 4--5 & Hào & Trên 20 ngày lịch sử, feature ở Gold giống hệt từng bit với feature của quy trình nghiên cứu khi dùng cùng bản dữ liệu, và lệch trong ngưỡng ở S1 khi tính từ dữ liệu API \\
-	S5 & Inference qua Model Endpoint và Sink DB với mô hình đã chốt & 5--6 & Hào, Hiếu & Trên 20 ngày lịch sử, score giống hệt từng bit với score của quy trình nghiên cứu khi dùng cùng bản dữ liệu, và lệch trong ngưỡng ở S1 khi tính từ dữ liệu API \\
-	S6 & Lập lịch tác vụ theo lô sau mỗi phiên và vận hành liên tục & 7--9 & Hào, Hiếu & Chạy 10 phiên liên tiếp không can thiệp tay; mọi slot hợp lệ có điểm trước giờ mở cửa phiên sau; mỗi bảng xếp hạng ghi kèm phiên bản mô hình, dữ liệu và cấu hình, và tái tạo được đúng bảng của một ngày đã chạy \\
-	S7 & Model registry: đưa mô hình train offline lên registry và chọn phiên bản dùng cho inference & 10 & Hào & Mô hình mới được đăng ký và chuyển sang inference mà không sửa mã \\
-	S8 & Signal danh mục hằng ngày & 10--11 & Hào & Trọng số danh mục được ghi cùng bảng xếp hạng mỗi phiên \\
-	S9 & Dashboard & 10--11 & Hiếu & Hiển thị bảng xếp hạng, danh mục và đường lợi suất của mọi phiên đã chạy \\
-	S10 & Đánh giá hệ thống & 11--12 & Hào & Kiểm thử look-ahead, append-stability và kịch bản biên (niêm yết muộn, hủy niêm yết đột ngột, ngày chia tách cổ phiếu, khoảng trống giá, phiên khối lượng bằng 0, đổi ngành, nguồn dữ liệu chính bị lỗi, ngày nghỉ lễ, chạy lại một ngày đã xong, tiếp tục sau một bước lỗi) đạt; thời gian từng bước được báo cáo \\
-	\midrule
-	\multicolumn{5}{@{}l}{\textit{Phần nghiên cứu}} \\*
-	N1 & Độ ổn định theo seed của mô hình đề xuất & 1--4 & Cường & 3 seed cho mỗi tầm dự báo trên 14 fold; \ac{IC} theo fold được báo cáo bằng trung bình và độ lệch chuẩn qua ba seed \\
-	N2 & Hiệu quả theo giai đoạn thị trường: \ac{IC} của tín hiệu và Sharpe sau phí của 14 chiến lược theo từng năm và từng giai đoạn & 1--5 & Hiếu & \ac{IC} và Sharpe theo giai đoạn được báo cáo trên trung bình ba seed; danh sách các giai đoạn mô hình kém, mỗi giai đoạn có ngày bắt đầu và kết thúc \\
-	N3 & Phân tích các giai đoạn mô hình kém theo trạng thái thị trường và theo trọng số Market Gate & 6--8 & Cường & Quan hệ giữa \ac{IC} theo ngày và từng chuỗi trạng thái thị trường được báo cáo; mỗi giai đoạn kém ở N2 có một giải thích được kiểm bằng số liệu, hoặc được ghi rõ là chưa giải thích được \\
-	N4 & Tín hiệu theo nhóm cổ phiếu: nhóm mua và nhóm bán khống, theo ngành và theo quy mô & 9--11 & Cường & \ac{IC} và lợi suất của từng nhóm được báo cáo cho toàn giai đoạn 2011--2024 và riêng cho các giai đoạn kém ở N2 \\
-	N5 & Kiểm định thống kê & 5--12 & Hiếu & Thống kê $t$ của \ac{IC}, \ac{DSR} và Ledoit--Wolf, cùng kiểm định chênh lệch \ac{IC} giữa giai đoạn tốt và giai đoạn kém, được báo cáo kèm giá trị $p$ đã hiệu chỉnh Holm; fold đầu báo cáo tách riêng \\
-	N6 & Đánh giá trên dữ liệu mới & 11--12 & Cường & \ac{IC} trung bình và thống kê $t$ từ 01/2025 được báo cáo cạnh \ac{IC} của giai đoạn 2011--2024, kèm trạng thái thị trường của giai đoạn mới theo các chuỗi dùng ở N3 \\
-	N7 & Giải thích mô hình theo trạng thái biến động & 12 & Cường & Mức đóng góp của feature theo Integrated Gradients, tách theo trạng thái biến động cao và thấp \\
-	\midrule
-	\multicolumn{5}{@{}l}{\textit{Việc chung}} \\*
-	W & Viết luận văn & 13--14 & Cả nhóm & Bản thảo đủ các chương ở mục~\ref{sec:concl-thesis-outline}, gửi giảng viên hướng dẫn cuối tuần 14 \\
-	B & Dự phòng, sửa theo góp ý, chuẩn bị bảo vệ & 15 & Cả nhóm & Bản luận văn hoàn chỉnh, bộ slide và mã nguồn chạy lại được \\
-\end{longtable}
-}
+	{
+		\footnotesize
+		\renewcommand{\arraystretch}{1.15}
+		\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{0.30\linewidth} c l >{\raggedright\arraybackslash}p{0.38\linewidth}@{}}
+			\caption{Hạng mục, người phụ trách và tiêu chí hoàn thành của giai đoạn 2.}
+			\label{tab:concl-plan}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      \\
+			\toprule
+			\textbf{Mã} & \textbf{Hạng mục}                                                                                                                   & \textbf{Tuần} & \textbf{Phụ trách} & \textbf{Tiêu chí hoàn thành}                                                                                                                                                                                                                                                                                       \\
+			\midrule
+			\endfirsthead
+			\toprule
+			\textbf{Mã} & \textbf{Hạng mục}                                                                                                                   & \textbf{Tuần} & \textbf{Phụ trách} & \textbf{Tiêu chí hoàn thành}                                                                                                                                                                                                                                                                                       \\
+			\midrule
+			\endhead
+			\bottomrule
+			\endfoot
+			\multicolumn{5}{@{}l}{\textit{Phần hệ thống}} \\*
+			S1  & Đặc tả: schema bảng xếp hạng, lịch chạy, giao diện các thành phần, ngưỡng sai lệch dữ liệu & 1 & Hào & Tài liệu đặc tả được cả nhóm duyệt; chốt ngưỡng sai lệch lợi suất $\le 1$~bps và tương quan hạng score $\ge 0{,}99$ \\
+			S2  & Ingestion và lớp Bronze, nạp bù dữ liệu từ 01/01/2025 & 1--3 & Hào & Đủ lịch sử cho cửa sổ 60 phiên và trạng thái thị trường; kéo phủ $\ge 99\%$ mã hợp lệ sau mỗi phiên thật \\
+			S3  & Ghép dữ liệu API vào chuỗi \ac{CRSP}: bảng định danh cổ phiếu, chia tách, cổ tức và hủy niêm yết & 2--4 & Hào & Khớp 100\% mã định danh trong universe; sai lệch lợi suất sau chia tách và cổ tức $\le 1$~bps so với nguồn đối chiếu \\
+			S4  & Kiểm tra chất lượng ở Silver và lớp Gold, tái dùng mã tính feature của Chương~\ref{ch:data} & 4--5 & Cường & Trên 20 ngày chồng lấn, feature ở Gold khớp với quy trình nghiên cứu khi dùng cùng dữ liệu và sai lệch trong ngưỡng S1 khi tính từ API \\
+			S5  & Inference qua Model Endpoint và Sink DB với mô hình đã chốt & 5--6 & Hiếu & Trên 20 ngày chồng lấn, score khớp với quy trình nghiên cứu khi dùng cùng dữ liệu; tương quan hạng Spearman(API, CRSP) $\ge 0{,}99$; inference 1.000 mã $\le 5$~giây \\
+			S6  & Lập lịch tác vụ theo lô sau mỗi phiên và vận hành liên tục & 7--9 & Hào, Hiếu & Chạy 10 phiên liên tiếp 0 lỗi thủ công; toàn bộ batch hoàn tất $\le 15$~phút trước giờ mở cửa phiên sau; truy vết đầy đủ phiên bản mô hình, dữ liệu và cấu hình \\
+			S7  & Model registry: đưa mô hình train offline lên registry và chọn phiên bản cho inference & 10 & Cường & Mô hình mới được đăng ký và chuyển sang inference mà không sửa mã \\
+			S8  & Signal danh mục hằng ngày & 10--11 & Hiếu & Trọng số danh mục được ghi cùng bảng xếp hạng mỗi phiên \\
+			S9  & Dashboard & 10--11 & Hiếu & Hiển thị bảng xếp hạng, danh mục và đường lợi suất của mọi phiên đã chạy \\
+			S10 & Đánh giá hệ thống & 10--11 & Cường, Hiếu & Kiểm thử look-ahead, append-stability và kịch bản biên (niêm yết muộn, hủy niêm yết, chia tách, khoảng trống giá, khối lượng 0, đổi ngành, lỗi nguồn chính, ngày lễ, chạy lại) đạt 100\%; đạt SLA $\le 15$~phút/batch \\
+			\midrule
+			\multicolumn{5}{@{}l}{\textit{Phần nghiên cứu}} \\*
+			N1  & Độ ổn định theo seed của mô hình đề xuất & 1--3 & Cường & 3 seed cho mỗi tầm dự báo trên 14 fold; báo cáo $\text{Mean} \pm \text{SD}$ của \ac{IC} và \ac{ICIR} (mục tiêu độ lệch chuẩn \ac{IC} giữa 3 seed $\le 0{,}005$) \\
+			N2  & Hiệu quả theo giai đoạn thị trường: \ac{IC} và Sharpe sau phí của 14 chiến lược theo năm và giai đoạn & 3--5 & Hiếu & Báo cáo trên trung bình 3 seed từ N1; chốt danh sách giai đoạn mô hình kém có ngày bắt đầu và kết thúc rõ ràng \\
+			N3  & Phân tích các giai đoạn mô hình kém theo trạng thái thị trường và trọng số Market Gate & 6--8 & Cường & Báo cáo quan hệ giữa \ac{IC} ngày và từng chuỗi trạng thái thị trường; mỗi giai đoạn kém ở N2 có giải thích kiểm chứng bằng số liệu \\
+			N4  & Tín hiệu theo nhóm cổ phiếu: nhóm mua và bán khống, theo ngành và quy mô & 9--10 & Cường & Báo cáo \ac{IC} và lợi suất từng nhóm cho giai đoạn 2011--2024 và riêng cho các giai đoạn kém ở N2 \\
+			N5  & Kiểm định thống kê và phân tích độ nhạy chi phí & 5--11 & Hiếu & Báo cáo thống kê $t$ của \ac{IC}, \ac{DSR}, Ledoit--Wolf (kèm $p$-value hiệu chỉnh Holm), hồi quy 6 nhân tố, độ nhạy phí 7,5--15~bps và mô phỏng phí vay bán khống 50--100~bps/năm \\
+			N6  & Đánh giá trên dữ liệu mới & 10--11 & Cường & Báo cáo \ac{IC} trung bình và thống kê $t$ từ 01/2025 cạnh giai đoạn 2011--2024, kèm trạng thái thị trường tương ứng \\
+			N7  & Giải thích mô hình theo trạng thái biến động & 11 & Cường & Mức đóng góp của feature theo Integrated Gradients, tách theo trạng thái biến động cao và thấp \\
+			N8  & Baseline nhẹ: Ridge và LightGBM trên cùng 34 feature, cùng label và cùng 14 fold & 1--2 & Hiếu & Báo cáo \ac{IC} và \ac{ICIR} của hai baseline cạnh mô hình đề xuất trên cùng 14 fold, kèm thống kê $t$ (\ac{HAC}) của chênh lệch \ac{IC} \\
+			\midrule
+			\multicolumn{5}{@{}l}{\textit{Việc chung}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                  \\*
+			W           & Viết luận văn                                                                                                                       & 12--13        & Cả nhóm            & Bản thảo đủ các chương ở mục~\ref{sec:concl-thesis-outline}, gửi giảng viên hướng dẫn cuối tuần 13                                                                                                                                                                                                                 \\
+			B           & Dự phòng, sửa theo góp ý, chuẩn bị bảo vệ                                                                                           & 14--15            & Cả nhóm            & Bản luận văn hoàn chỉnh, bộ slide và mã nguồn chạy lại được                                                                                                                                                                                                                                                        \\
+		\end{longtable}
+	}
 
 \subsection{Mốc kiểm soát và khác biệt so với đề cương}\label{sec:concl-milestones}
 
-Bốn mốc kiểm soát cho phép nhóm và giảng viên hướng dẫn điều chỉnh phạm vi trước khi quá muộn:
+Bốn mốc kiểm soát theo trình tự thời gian cho phép nhóm và giảng viên hướng dẫn điều chỉnh phạm vi trước khi quá muộn:
 \begin{itemize}
-	\item \textbf{M1, cuối tuần 6:} hệ thống ra được bảng xếp hạng cho một phiên thật và đạt cả hai mức nhất quán với quy trình nghiên cứu. Nếu không đạt, model registry, signal danh mục và dashboard bị cắt, và việc vận hành liên tục được kéo sang tuần 10--11.
-	\item \textbf{M2, cuối tuần 5:} các giai đoạn mô hình kém ở N2 lặp lại ở cả ba seed. Nếu không đạt, N3 phân tích ở cấp năm thay vì cấp giai đoạn ngắn, và luận văn báo cáo phần dao động do seed như một kết quả.
-	\item \textbf{M3, cuối tuần 12:} đóng băng mã nguồn và thực nghiệm. Phần nào chưa xong bị cắt theo mức ưu tiên thay vì làm lùi ngày nộp.
-	\item \textbf{M4, cuối tuần 15:} nộp luận văn, sau hai tuần chỉ dành cho viết và một tuần dự phòng để sửa theo góp ý của giảng viên.
+	\item \textbf{M1, cuối tuần 5:} các giai đoạn mô hình kém ở N2 lặp lại nhất quán qua cả ba seed từ N1. Nếu không đạt, N3 phân tích ở cấp năm thay vì cấp giai đoạn ngắn, và luận văn báo cáo phần dao động do seed như một kết quả.
+	\item \textbf{M2, cuối tuần 6:} hệ thống ra được bảng xếp hạng cho một phiên thật và đạt cả hai mức nhất quán với quy trình nghiên cứu ($\text{RankCorr} \ge 0{,}99$). Nếu không đạt, model registry, signal danh mục và dashboard bị cắt, và việc vận hành liên tục được kéo sang tuần 10--11.
+	\item \textbf{M3, cuối tuần 11:} đóng băng mã nguồn và thực nghiệm. Phần nào chưa xong bị cắt theo mức ưu tiên thay vì làm lùi ngày nộp.
+	\item \textbf{M4, cuối tuần 15:} nộp luận văn, sau hai tuần chỉ dành cho viết (tuần 12--13) và hai tuần dự phòng để sửa theo góp ý của giảng viên và chuẩn bị bảo vệ (tuần 14--15).
 \end{itemize}
 
 Kế hoạch trên khác đề cương đã duyệt ở thứ tự và ở một số hạng mục:
 \begin{itemize}
 	\item \textbf{Thứ tự:} đề cương xếp các thí nghiệm đối chứng và giải thích mô hình vào giai đoạn 1, còn tối ưu danh mục vào giai đoạn 2. Giai đoạn 1 đã làm tầng danh mục trước, vì nhóm cần chứng minh toàn bộ giải pháp hoạt động trên dữ liệu thật, từ tín hiệu tới danh mục sau chi phí.
-	\item \textbf{Baseline và ablation:} bỏ theo góp ý của giảng viên hướng dẫn, thay bằng phân tích hiện tượng thị trường (N2--N4). Một bảng so sánh tổng trên 14 năm cho biết mô hình hơn hay kém phương án khác, nhưng không cho biết tín hiệu yếu khi nào và vì sao. Ảnh hưởng của từng thành phần vẫn được xem xét: ở tầng danh mục qua 14 chiến lược bật hoặc tắt từng khối ở Chương~\ref{ch:experiments}, ở tầng mô hình qua trọng số Market Gate (N3). Tìm siêu tham số tự động cũng bị bỏ vì cấu hình đã chốt ở giai đoạn 1.
+	\item \textbf{Baseline và ablation:} ablation được bỏ theo góp ý của giảng viên hướng dẫn, thay bằng phân tích hiện tượng thị trường (N2--N4), vì một bảng so sánh tổng trên 14 năm cho biết mô hình hơn hay kém phương án khác nhưng không cho biết tín hiệu yếu khi nào và vì sao. Danh sách baseline của đề cương được thu gọn còn hai mốc nhẹ là Ridge và LightGBM (N8), đủ để định lượng giá trị gia tăng của kiến trúc học sâu so với mô hình đơn giản hơn nhiều lần. Ảnh hưởng của từng thành phần vẫn được xem xét: ở tầng danh mục qua 14 chiến lược bật hoặc tắt từng khối ở Chương~\ref{ch:experiments}, ở tầng mô hình qua trọng số Market Gate (N3). Tìm siêu tham số tự động cũng bị bỏ vì cấu hình đã chốt ở giai đoạn 1.
 	\item \textbf{Giải thích mô hình:} được làm sau cùng để dành thời gian cho phần hệ thống.
 	\item \textbf{Chỉ tiêu kỹ thuật:} hai chỉ tiêu của đề cương (tính feature dưới 180 giây cho panel 6 năm, inference dưới 50 ms cho 413 mã) được thay bằng việc ghi thời gian từng bước khi vận hành, vì quy mô dữ liệu đã tăng lên 25 năm và 1.000 mã.
 	\item \textbf{Giao dịch thử nghiệm:} không còn trong kế hoạch vì đề tài không kết nối nhà môi giới (mục~\ref{sec:intro-scope}).
@@ -154,10 +155,10 @@ Luận văn dự kiến gồm bảy chương, giữ khung của báo cáo này, 
 	\item \textbf{Công trình liên quan}: ba trụ mô hình dự báo và tạo alpha, xây dựng danh mục chịu chi phí, \ac{MLOps} tài chính và kiến trúc dữ liệu.
 	\item \textbf{Chuẩn bị dữ liệu}: nguồn dữ liệu, universe, feature, dòng thời gian thông tin và label.
 	\item \textbf{Phương pháp và hệ thống \ac{MLOps}}: mô hình đã chốt, 14 chiến lược danh mục, kiến trúc hệ thống và các thành phần đã hiện thực (S1--S9).
-	\item \textbf{Thực nghiệm và đánh giá}: độ ổn định theo seed, hiệu quả theo giai đoạn thị trường, các giai đoạn mô hình kém, tín hiệu theo nhóm cổ phiếu, kiểm định thống kê, đánh giá trên dữ liệu mới, giải thích mô hình và đánh giá hệ thống (N1--N7, S10).
+	\item \textbf{Thực nghiệm và đánh giá}: độ ổn định theo seed, hiệu quả theo giai đoạn thị trường, các giai đoạn mô hình kém, tín hiệu theo nhóm cổ phiếu, kiểm định thống kê, đánh giá trên dữ liệu mới, giải thích mô hình, so sánh với baseline nhẹ và đánh giá hệ thống (N1--N8, S10).
 	\item \textbf{Phân tích, thảo luận và kết luận}: các hiện tượng thị trường rút ra từ Chương~6, ảnh hưởng của chi phí, hạn chế và hướng phát triển.
 \end{enumerate}
 
 \section*{Tóm tắt chương}
 
-Giai đoạn đồ án chuyên ngành đã dựng xong quy trình hai tầng trên dữ liệu thật và chốt mô hình, cấu hình cùng 14 chiến lược danh mục, với tín hiệu dương ở cả 14 fold và các danh mục tốt nhất vượt danh mục mốc đồng tỷ trọng về Sharpe sau phí, chưa vượt về CAGR. Bốn hạn chế quy về hai vấn đề: chưa hiểu tín hiệu yếu khi nào và vì sao, và hệ thống \ac{MLOps} mới ở mức thiết kế, nên giai đoạn 2 có hai mục tiêu tương ứng. Phần nghiên cứu do Cường và Hiếu phụ trách tìm hiểu tín hiệu của mô hình đã chốt trên dữ liệu thị trường: độ ổn định theo seed, hiệu quả theo giai đoạn, nguyên nhân của các giai đoạn mô hình kém, tín hiệu theo nhóm cổ phiếu, kiểm định thống kê và dữ liệu mới. Phần hệ thống do Hào phụ trách hiện thực hệ thống với đầu ra bắt buộc là bảng xếp hạng cổ phiếu tự động sau mỗi phiên. Hai phần chạy song song trong 15 tuần làm việc từ ngày 11/01/2027, với bốn mốc kiểm soát, hai tuần viết riêng và một tuần dự phòng.
+Giai đoạn đồ án chuyên ngành đã dựng xong quy trình hai tầng trên dữ liệu thật và chốt mô hình, cấu hình cùng 14 chiến lược danh mục, với tín hiệu dương ở cả 14 fold và các danh mục kiểm soát turnover tốt nhất đạt Sharpe ròng 0,734 (\cfg{Rank-Full}) và 0,719 (\cfg{Top10-Buffer}) ở mức phí 5~bps. Bốn hạn chế quy về hai vấn đề: chưa hiểu tín hiệu yếu khi nào và vì sao, và hệ thống \ac{MLOps} mới ở mức thiết kế, nên giai đoạn 2 có hai mục tiêu tương ứng. Phần nghiên cứu do Cường và Hiếu phụ trách tìm hiểu tín hiệu của mô hình đã chốt trên dữ liệu thị trường: độ ổn định theo seed, hiệu quả theo giai đoạn, nguyên nhân của các giai đoạn mô hình kém, tín hiệu theo nhóm cổ phiếu, kiểm định thống kê và dữ liệu mới. Phần hệ thống được chia đều cho cả ba thành viên (Hào phụ trách S1--S3, S6; Cường phụ trách S4, S7, S10; Hiếu phụ trách S5, S6, S8--S10) với đầu ra bắt buộc là bảng xếp hạng cổ phiếu tự động sau mỗi phiên đạt SLA $\le 15$~phút/batch. Hai phần chạy song song trong 15 tuần làm việc từ ngày 11/01/2027, với bốn mốc kiểm soát, hai tuần viết riêng và hai tuần dự phòng.

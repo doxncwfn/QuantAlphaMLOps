@@ -1,0 +1,68 @@
+\begin{tikzpicture}[
+		font=\footnotesize,
+		>=Stealth,
+		panel/.style={
+				draw=black,
+				thick,
+				rounded corners=4pt,
+				fill=white
+			}
+	]
+	% 1. PANEL TRÁI: LÀM MƯỢT EMA
+	\draw[panel] (0.0, 0.0) rectangle (5.5, 4.0);
+	\node[font=\footnotesize\bfseries] at (2.75, 3.62) {1. Làm mượt EMA};
+
+	\foreach \y in {1.40, 1.90, 2.40, 2.90} {
+			\draw[black!10, thin] (0.45, \y) -- (5.05, \y);
+		}
+
+	\draw[->, thick] (0.45, 0.95) -- (5.15, 0.95) node[right, font=\scriptsize] {$t$};
+	\draw[->, thick] (0.45, 0.95) -- (0.45, 3.15);
+
+	\draw[dashed, black!55, thick]
+	(0.65, 1.30) -- (1.08, 2.55) -- (1.51, 1.20) -- (1.94, 2.80) --
+	(2.37, 1.65) -- (2.80, 2.90) -- (3.23, 1.55) -- (3.66, 2.65) --
+	(4.09, 1.35) -- (4.52, 2.40) -- (4.95, 1.30);
+
+	\draw[black, very thick]
+	(0.65, 1.65) .. controls (1.60, 2.15) and (2.45, 2.35) .. (3.10, 2.10)
+	.. controls (3.80, 1.85) and (4.40, 1.68) .. (4.95, 1.75);
+
+	\draw[dashed, black!55, thick] (0.20, 0.42) -- (0.52, 0.42);
+	\node[right, font=\scriptsize] at (0.53, 0.42) {$s_{i,t}$};
+
+	\draw[black, very thick] (1.12, 0.42) -- (1.44, 0.42);
+	\node[right, font=\scriptsize] at (1.45, 0.42) {$\tilde{s}_{i,t}$};
+
+	\node[right, font=\scriptsize] at (2.05, 0.42) {$\tilde{s}_t = \alpha s_t + (1-\alpha)\tilde{s}_{t-1}$};
+
+	% 2. PANEL PHẢI: VÙNG ĐỆM / TRỄ (HYSTERESIS)
+	\draw[panel, dashed] (6.0, 0.0) rectangle (13.6, 4.0);
+	\node[font=\footnotesize\bfseries] at (9.80, 3.62) {2. Vùng đệm / Trễ};
+
+	\fill[black!22] (6.4, 1.90) rectangle (8.5, 2.82);
+	\draw[thick] (6.4, 1.90) rectangle (8.5, 2.82);
+	\node[font=\scriptsize\bfseries] at (7.45, 2.36) {Mở vị thế};
+
+	\fill[white] (8.5, 1.90) rectangle (10.8, 2.82);
+	\fill[pattern=north east lines, pattern color=black!30] (8.5, 1.90) rectangle (10.8, 2.82);
+	\draw[thick] (8.5, 1.90) rectangle (10.8, 2.82);
+	\node[inner sep=2pt, align=center, font=\scriptsize] at (9.65, 2.36) {\textbf{Vùng đệm}\\[-1pt]{\tiny (giữ)}};
+
+	\fill[white] (10.8, 1.90) rectangle (13.2, 2.82);
+	\draw[thick] (10.8, 1.90) rectangle (13.2, 2.82);
+	\node[align=center, font=\scriptsize] at (12.00, 2.36) {\textbf{Đóng vị thế}\\[-1pt]{\tiny ($w_{i,t} = 0$)}};
+
+	\foreach \x/\lbl in {6.4/{$0\%$}, 8.5/{$q_{\text{vào}}=10\%$}, 10.8/{$q_{\text{ra}}=20\%$}, 13.2/{$100\%$}} {
+			\draw[thick] (\x, 1.90) -- (\x, 1.75);
+			\node[anchor=north, font=\scriptsize] at (\x, 1.72) {\lbl};
+		}
+
+	\fill[black] (8.5, 0.48) circle (1.5pt);
+	\draw[->, thick] (8.5, 0.48) -- (6.4, 0.48);
+	\node[anchor=south, font=\scriptsize] at (7.45, 0.54) {Vào ($\le q_{\text{vào}}$)};
+
+	\fill[black] (10.8, 0.48) circle (1.5pt);
+	\draw[->, thick] (10.8, 0.48) -- (13.2, 0.48);
+	\node[anchor=south, font=\scriptsize] at (12.00, 0.54) {Thoát ($> q_{\text{ra}}$)};
+\end{tikzpicture}

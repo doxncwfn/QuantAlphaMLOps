@@ -20,8 +20,8 @@ Hệ thống tách bạch tầng dự báo thứ hạng lợi suất với tần
 	\begin{tabular}{@{}lcccc@{}}
 		\toprule
 		\textbf{Mô hình} & \textbf{Label train} & \textbf{Label dùng chọn epoch} & \textbf{Tầm dự báo $h$} & \textbf{Purge $P = h+1$} \\\midrule
-		Mô hình $t+1$ & $y^{(1)}$ (1 ngày)   & $y^{(1)}$                             & 1                    & 2                        \\
-		Mô hình $t+5$ & $R^{(5)}$ (5 ngày)   & $R^{(5)}$                             & 5                    & 6                        \\
+		Mô hình $t+1$    & $y^{(1)}$ (1 ngày)   & $y^{(1)}$                      & 1                       & 2                        \\
+		Mô hình $t+5$    & $R^{(5)}$ (5 ngày)   & $R^{(5)}$                      & 5                       & 6                        \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -33,7 +33,7 @@ Mô hình Gated LSTM--Transformer kế thừa ý tưởng của MASTER~\cite{Li2
 
 \begin{figure}[H]\centering
 	\includegraphics[width=\linewidth]{method_arch.jpg}
-	\caption[Kiến trúc mô hình xếp hạng Gated LSTM--Transformer]{Kiến trúc Gated LSTM--Transformer: Market Gate gán trọng số 34 feature theo trạng thái thị trường $q_t$; bộ mã hóa thời gian LSTM kèm attention pooling nén cửa sổ 60 phiên từng mã; Transformer cross-section (không positional encoding) trao đổi thông tin giữa $K$ mã; skip connection ghép $[e_{i,t};\, c_{i,t}]$ trước đầu ra MLP và chuẩn hóa z-score.}
+	\caption[Kiến trúc mô hình xếp hạng Gated LSTM--Transformer]{Kiến trúc Gated LSTM--Transformer: Market Gate gán trọng số 34 feature theo trạng thái thị trường $q_t$; bộ mã hóa thời gian \acs{LSTM} kèm attention pooling nén cửa sổ 60 phiên từng mã; Transformer cross-section (không positional encoding) trao đổi thông tin giữa $K$ mã; skip connection ghép $[e_{i,t};\, c_{i,t}]$ trước đầu ra MLP và chuẩn hóa z-score.}
 	\label{fig:method-arch}
 \end{figure}
 
@@ -45,7 +45,7 @@ Khối thứ nhất, Market Gate (cổng theo trạng thái thị trường), gi
 \end{equation}
 trong đó $W_g \in \mathbb{R}^{F \times M}$ ($F = 34$) và nhiệt độ $\tau_g = 5{,}0$. Hệ số nhân $F$ bảo đảm tổng các trọng số bằng $F$, tức trung bình luôn bằng 1. Khối này chỉ bổ sung $34 \times (28 + 1) = 986$ tham số.
 
-Khối thứ hai nén cửa sổ 60 phiên của từng cổ phiếu thành một vector biểu diễn. Mọi cổ phiếu trong batch chia sẻ cùng bộ trọng số LSTM và được xử lý song song như các chuỗi độc lập. Mỗi hàng feature được chiếu tuyến tính sang không gian ẩn $H = 64$ chiều với kích hoạt GELU, rồi đi qua mạng LSTM 2 lớp có dropout giữa hai lớp. Về hình thức,
+Khối thứ hai nén cửa sổ 60 phiên của từng cổ phiếu thành một vector biểu diễn. Mọi cổ phiếu trong batch chia sẻ cùng bộ trọng số \acs{LSTM} và được xử lý song song như các chuỗi độc lập. Mỗi hàng feature được chiếu tuyến tính sang không gian ẩn $H = 64$ chiều với kích hoạt GELU, rồi đi qua mạng \acs{LSTM} 2 lớp có dropout giữa hai lớp. Về hình thức,
 \begin{equation}
 	u_{\ell} = \GELU\big(W_e \tilde{x}_{i,t,\ell} + b_e\big), \qquad
 	[\mathbf{h}_1, \dots, \mathbf{h}_L] = \mathrm{LSTM}(u_1, \dots, u_L).
@@ -75,7 +75,7 @@ Hai khối cuối tạo điểm xếp hạng và đưa điểm về một thang 
 \end{equation}
 Phép chuẩn hóa này đưa điểm dự báo của 14 fold về cùng một thang đo thống nhất trước khi chuyển sang bước xây dựng danh mục.
 
-Kiến trúc trên không phụ thuộc vào thứ tự sắp xếp các mã. Market Gate nhân chung $\alpha_t$ lên mọi mã, còn bộ mã hóa thời gian và MLP đầu ra áp dụng đồng nhất trên từng slot. Transformer không dùng positional encoding, và z-score đối xứng theo hoán vị. Do đó, toàn bộ kiến trúc thỏa tính permutation-equivariant $f(\mathbf{\Pi}X_t, \mathbf{\Pi}m_t, q_t) = \mathbf{\Pi} f(X_t, m_t, q_t)$ (Mệnh đề~\ref{prop:bg-equivariance}). Hệ quả là thứ tự các mã thay đổi giữa các kỳ làm mới universe không làm thay đổi điểm xếp hạng.
+Kiến trúc trên không phụ thuộc vào thứ tự sắp xếp các mã. Market Gate nhân chung $\alpha_t$ lên mọi mã, còn bộ mã hóa thời gian và MLP đầu ra áp dụng đồng nhất trên từng slot. Transformer không dùng positional encoding, và z-score đối xứng theo hoán vị. Do đó, toàn bộ kiến trúc thỏa tính đồng biến hoán vị $f(\mathbf{\Pi}X_t, \mathbf{\Pi}m_t, q_t) = \mathbf{\Pi} f(X_t, m_t, q_t)$ (Mệnh đề~\ref{prop:bg-equivariance}). Hệ quả là thứ tự các mã thay đổi giữa các kỳ làm mới universe không làm thay đổi điểm xếp hạng.
 
 \begin{table}[H]\centering\small
 	\caption{Siêu tham số chi tiết của kiến trúc Gated LSTM--Transformer và quy trình huấn luyện.}
@@ -83,19 +83,19 @@ Kiến trúc trên không phụ thuộc vào thứ tự sắp xếp các mã. Ma
 	\renewcommand{\arraystretch}{1.28}
 	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4.3cm} X @{}}
 		\toprule
-		\textbf{Phân hệ} & \textbf{Tham số} & \textbf{Giá trị và quy ước cài đặt} \\\midrule
-		\multicolumn{3}{@{}l}{\textit{Kiến trúc Gated LSTM--Transformer}} \\
-		Dữ liệu đầu vào & Số slot $K$ / Cửa sổ $L$ / Feature $F$ & $K = 1000$ mã, $L = 60$ phiên, $F = 34$ feature chuẩn hóa RankGauss \\
-		Market Gate & Trạng thái thị trường $M$ / Nhiệt độ $\tau_g$ & $q_t \in \mathbb{R}^{28}$, $\tau_g = 5{,}0$, $\alpha_t = F \cdot \softmax((W_g q_t + b_g)/\tau_g)$ \\
-		Bộ mã hóa thời gian & Linear + LSTM + Attention Pooling & Chiếu $34 \to 64$ (GELU), 2 lớp LSTM ($H=64$, dropout $0{,}25$), attention pooling dạng tích vô hướng \\
-		Bộ mã hóa cross-section & Pre-Norm Transformer & 2 lớp, $4$ head, FFN $128$, không dùng positional encoding, mask $\neg m_t$ \\
-		Đầu ra xếp hạng & Skip connection MLP & Nối $[e_{i,t};\, c_{i,t}]$ ($128 \to 64 \to 1$, dropout $0{,}25$), chuẩn hóa z-score theo ngày \\\midrule
-		\multicolumn{3}{@{}l}{\textit{Huấn luyện \& Kiểm chứng Walk-Forward}} \\
-		Hàm mục tiêu & Soft-Rank Spearman Loss & $\tau_{\text{soft}} = 0{,}1$; tối thiểu $20$ mã/ngày; trọng số suy giảm theo thời gian, chu kỳ bán rã $1500$ phiên \\
-		Lấy mẫu & Batch / Subsample & $16$ ngày/batch; lấy mẫu ngẫu nhiên $500$ mã khi train ($1000$ mã khi validation/test) \\
-		Tối ưu hóa & AdamW / Lịch tốc độ học & Tốc độ học $10^{-4}$, weight decay $5\cdot 10^{-4}$, $2$ epoch warmup, cắt gradient $1{,}0$ \\
-		Lịch dừng & Early stopping / SWA & Tối thiểu $5$ / tối đa $25$ epoch; giảm tốc độ học $\times 0{,}5$ khi $\bar S^{\text{val}}$ chững lại $3$ epoch; SWA trên 3 checkpoint có điểm validation $S^{\text{val}}$ cao nhất (từ epoch 5) \\
-		Kiểm chứng & 14-Fold Yearly Walk-Forward & Test $2011\text{--}2024$, Validation $1$ năm ($Y-1$), Purge $2/6$ phiên, Embargo $5$ phiên \\
+		\textbf{Phân hệ}        & \textbf{Tham số}                              & \textbf{Giá trị và quy ước cài đặt}                                                                                                                                                              \\\midrule
+		\multicolumn{3}{@{}l}{\textit{Kiến trúc Gated LSTM--Transformer}}                                                                                                                                                                                                          \\
+		Dữ liệu đầu vào         & Số slot $K$ / Cửa sổ $L$ / Feature $F$        & $K = 1000$ mã, $L = 60$ phiên, $F = 34$ feature chuẩn hóa RankGauss                                                                                                                              \\
+		Market Gate             & Trạng thái thị trường $M$ / Nhiệt độ $\tau_g$ & $q_t \in \mathbb{R}^{28}$, $\tau_g = 5{,}0$, $\alpha_t = F \cdot \softmax((W_g q_t + b_g)/\tau_g)$                                                                                               \\
+		Bộ mã hóa thời gian     & Linear + \acs{LSTM} + Attention Pooling             & Chiếu $34 \to 64$ (GELU), 2 lớp \acs{LSTM} ($H=64$, dropout $0{,}25$), attention pooling dạng tích vô hướng                                                                                            \\
+		Bộ mã hóa cross-section & Pre-Norm Transformer                          & 2 lớp, $4$ head, FFN $128$, không dùng positional encoding, mask $\neg m_t$                                                                                                                      \\
+		Đầu ra xếp hạng         & Skip connection MLP                           & Nối $[e_{i,t};\, c_{i,t}]$ ($128 \to 64 \to 1$, dropout $0{,}25$), chuẩn hóa z-score theo ngày                                                                                                   \\\midrule
+		\multicolumn{3}{@{}l}{\textit{Huấn luyện \& Kiểm chứng Walk-Forward}}                                                                                                                                                                                                      \\
+		Hàm mục tiêu            & Soft-Rank Spearman Loss                       & $\tau_{\text{soft}} = 0{,}1$; tối thiểu $20$ mã/ngày; trọng số suy giảm theo thời gian, chu kỳ bán rã $1500$ phiên                                                                               \\
+		Lấy mẫu                 & Batch / Subsample                             & $16$ ngày/batch; lấy mẫu ngẫu nhiên $500$ mã khi train ($1000$ mã khi validation/test)                                                                                                           \\
+		Tối ưu hóa              & AdamW / Lịch tốc độ học                       & Tốc độ học $10^{-4}$, weight decay $5\cdot 10^{-4}$, $2$ epoch warmup, cắt gradient $1{,}0$                                                                                                      \\
+		Lịch dừng               & Early stopping / SWA                          & Tối thiểu $5$ / tối đa $25$ epoch; giảm tốc độ học $\times 0{,}5$ khi $\bar S^{\text{val}}$ chững lại $3$ epoch; SWA trên 3 checkpoint có điểm validation $S^{\text{val}}$ cao nhất (từ epoch 5) \\
+		Kiểm chứng              & 14-Fold Yearly Walk-Forward                   & Test $2011\text{--}2024$, Validation $1$ năm ($Y-1$), Purge $2/6$ phiên, Embargo $5$ phiên                                                                                                       \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -151,15 +151,15 @@ Toàn bộ 14 cấu hình danh mục đều là các quy tắc định trước,
 
 Điểm dự báo thô của mô hình học sâu thường biến động nhanh qua từng phiên. Điểm này cũng có thể mang phơi nhiễm ẩn với nhóm ngành, thị trường chung (beta) hoặc các mã biến động giá mạnh. Vì vậy, trước khi phân bổ tỷ trọng cho từng chiến lược, hệ thống dùng năm khối xử lý độc lập. Mọi biến rủi ro trong các khối đều lấy đúng ở phiên liền trước $t-1$ để loại bỏ look-ahead bias. Biến thứ nhất là độ biến động trễ của từng cổ phiếu, $\sigma_{i,t-1} = \max\big(\mathrm{vol}_{20,i,t-1},\ \mathrm{vol}_{60,i,t-1},\ 0{,}005\big)$, trong đó giá trị thiếu ở một cửa sổ được bỏ qua; khi cả hai cửa sổ đều thiếu, giá trị được điền bằng trung vị cross-section hoặc $0{,}02$. Biến thứ hai là hệ số thị trường $\beta_{60,t-1}$.
 
-Khối thứ nhất xử lý việc điểm thô biến động nhanh qua từng phiên bằng cách làm mượt theo thời gian. Khối này áp dụng trung bình trượt hàm mũ nhân quả (EMA) theo~\eqref{eq:bg-ema} lên điểm dự báo thô, với chu kỳ bán rã $H_{\text{ema}} = 5$ phiên, tức $\gamma = 1 - 2^{-1/5} \approx 0{,}1294$. Điểm làm mượt được khởi tạo lại $\tilde{s}_{i,t} = s_{i,t}$ khi cổ phiếu mới gia nhập hoặc quay lại tập hoạt động. Trong hai cấu hình tổng hợp \cfg{Rank-Full} và \cfg{Top10-Full}, hệ thống làm mượt EMA bán rã 5 phiên trước rồi mới trung hòa ngành--beta--biến động. Thứ tự này ổn định thứ hạng qua nhiều ngày mà vẫn bảo toàn tính trung hòa nhân tố ở phiên hiện tại.
+Khối thứ nhất xử lý việc điểm thô biến động nhanh qua từng phiên bằng cách làm mượt theo thời gian. Khối này áp dụng trung bình trượt hàm mũ nhân quả (EMA) lên điểm dự báo thô, với chu kỳ bán rã $H_{\text{ema}} = 5$ phiên, tức $\gamma = 1 - 2^{-1/5} \approx 0{,}1294$. Điểm làm mượt được khởi tạo lại $\tilde{s}_{i,t} = s_{i,t}$ khi cổ phiếu mới gia nhập hoặc quay lại tập hoạt động. Trong hai cấu hình tổng hợp \cfg{Rank-Full} và \cfg{Top10-Full}, hệ thống làm mượt EMA bán rã 5 phiên trước rồi mới trung hòa ngành--beta--biến động. Thứ tự này ổn định thứ hạng qua nhiều ngày mà vẫn bảo toàn tính trung hòa nhân tố ở phiên hiện tại.
 
 Khối thứ hai loại bỏ phơi nhiễm ẩn của điểm dự báo bằng phép trung hòa ba nhân tố, gọi là trung hòa ngành--beta--biến động. Ba nhân tố gồm 12 nhóm ngành SIC point-in-time, hệ số thị trường $\beta_{60,t-1}$ và log biến động $\ln(\sigma_{i,t-1})$. Ảnh hưởng của chúng được loại khỏi điểm dự báo đồng thời bằng hồi quy OLS cross-section mỗi ngày. Trên tập mã hoạt động ngày $t$, ma trận thiết kế $\mathbf{X}_t \in \mathbb{R}^{n_t \times (G_t + 2)}$ gồm $G_t \le 12$ cột chỉ báo ngành (one-hot). Hai cột còn lại là beta và log biến động đã trừ trung bình, $b_c = \beta - \bar{\beta}$ và $\ell_c = \ln\sigma - \overline{\ln\sigma}$. Về hình thức,
-	\begin{equation}
-		\hat{\theta}_t = (\mathbf{X}_t^\top \mathbf{X}_t)^{+} \mathbf{X}_t^\top s_t, \qquad
-		s^{\perp}_t = \frac{s_t - \mathbf{X}_t \hat{\theta}_t}{\operatorname{std}(s_t - \mathbf{X}_t \hat{\theta}_t) + 10^{-8}}.
-		\label{eq:method-sbv}
-	\end{equation}
-Điểm sau trung hòa $s^{\perp}_t$ không tương quan tuyến tính với ngành, beta và log biến động trong ngày; danh mục dựng từ nó vẫn có thể còn phơi nhiễm beta nhỏ (mục~\ref{sec:bg-portfolio}).
+\begin{equation}
+	\hat{\theta}_t = (\mathbf{X}_t^\top \mathbf{X}_t)^{+} \mathbf{X}_t^\top s_t, \qquad
+	s^{\perp}_t = \frac{s_t - \mathbf{X}_t \hat{\theta}_t}{\operatorname{std}(s_t - \mathbf{X}_t \hat{\theta}_t) + 10^{-8}}.
+	\label{eq:method-sbv}
+\end{equation}
+Điểm sau trung hòa $s^{\perp}_t$ không tương quan tuyến tính với ngành, beta và log biến động trong ngày; danh mục dựng từ nó vẫn có thể còn phơi nhiễm beta nhỏ (mục~\ref{sec:bg-portfolio-costs}).
 
 Khối thứ ba cân bằng rủi ro theo nghịch đảo biến động: tỷ trọng từng mã được nhân thêm $1 / \sigma_{i,t-1}$. Nhờ đó, cổ phiếu ít biến động nhận vốn cao hơn, và rủi ro ở các mã dao động mạnh giảm xuống.
 
@@ -177,37 +177,36 @@ Mọi chiến lược đều là danh mục trung tính tiền với quy mô s�
 	\qquad w^+ = \max(w,0),\; w^- = \max(-w,0),
 	\label{eq:method-renorm}
 \end{equation}
-nên tổng tỷ trọng nhóm mua luôn bằng $+1$ và tổng tỷ trọng nhóm bán khống luôn bằng $-1$. Tổng quy mô sổ lệnh vì vậy cố định bằng $2$ đơn vị vốn, và phơi nhiễm tiền ròng bằng $0$.
+nên tổng tỷ trọng nhóm mua bằng $+1$ và tổng tỷ trọng nhóm bán khống bằng $-1$ tại thời điểm tái cân bằng. Riêng với các chiến lược giữ lệnh 5 phiên (\cfg{-Hold5} và \cfg{-Neutral-Hold5}), ràng buộc $+1$ / $-1$ này áp dụng tại phiên tái cân bằng ($t \bmod 5 = 0$), còn trong bốn phiên tiếp theo trọng số thay đổi tự nhiên theo diễn biến giá thị trường. Tổng quy mô sổ lệnh vì vậy cố định bằng $2$ đơn vị vốn tại mỗi kỳ tái cân bằng, và phơi nhiễm tiền ròng bằng $0$.
 
 Dựa trên cách chọn mã đầu tư, 14 chiến lược được chia thành hai nhóm đối chứng trực tiếp, mỗi nhóm thêm dần từng lớp xử lý theo cùng một trình tự (Bảng~\ref{tab:method-rules}). Nhóm \cfg{Rank} phân bổ vốn trên toàn bộ tập cổ phiếu hoạt động, khoảng 1.000 mã mỗi ngày, theo hạng tuyến tính $w_{i,t} \propto \rk(s_{i,t}) - \overline{\rk}_t$. Các cổ phiếu xếp hạng cao nhất nhận tỷ trọng mua lớn nhất, các cổ phiếu xếp hạng thấp nhất nhận tỷ trọng bán khống lớn nhất. Các mã gần trung vị có tỷ trọng xấp xỉ 0. Cách làm này trải rủi ro trên khoảng 1.000 mã; ở Chương~\ref{ch:experiments}, sụt giảm cực đại của \cfg{Rank-Raw} thấp hơn của \cfg{Top10-Raw} ở cả hai tầm dự báo. Đổi lại, biên lợi nhuận thô trên mỗi đồng vốn thấp hơn, do vốn trải cả vào vùng giữa phân phối.
 
 Nhóm \cfg{Top10} chỉ chọn hai nhóm cực trị mạnh nhất theo phân vị $p_{i,t}$. Danh mục mua nhóm $p_{i,t} > 0{,}90$, khoảng 100 mã đầu bảng, và bán khống nhóm $p_{i,t} \le 0{,}10$, khoảng 100 mã cuối bảng; các mã còn lại nhận tỷ trọng $0$. So với danh mục Rank toàn bảng, cách chọn Top 10\% dồn toàn bộ sức mua vào hai đuôi xếp hạng có khả năng phân tách cao nhất. Cách chọn này cho lợi suất gộp cao hơn khoảng 1,6--1,8 lần (Bảng~\ref{tab:exp-portfolio-summary}, Bảng~\ref{tab:exp-portfolio-t5}), nhưng đồng thời nhạy hơn với chi phí giao dịch và rủi ro tập trung.
 
 \begin{table}[H]\centering\footnotesize
-	\caption{Đặc tả chi tiết 14 chiến lược danh mục dùng Rank và Top 10\% cùng benchmark thị trường.}
+	\caption{Đặc tả chi tiết 14 chiến lược danh mục dùng nhóm Rank và nhóm Top 10\%.}
 	\label{tab:method-rules}
 	\renewcommand{\arraystretch}{1.14}
 	\setlength{\tabcolsep}{4pt}
 	\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.55cm} >{\raggedright\arraybackslash}p{2.35cm} X @{}}
 		\toprule
-		\textbf{Tên chiến lược} & \textbf{Nhóm xử lý} & \textbf{Cơ chế hoạt động (giải thích trực quan)} \\\midrule
-		\multicolumn{3}{@{}l}{\textit{Danh mục dùng Rank (trải vốn theo hạng trên toàn bộ khoảng 1.000 mã)}} \\
-		\cfg{Rank-Raw} & Cơ sở (Rank) & Chia tỷ trọng tỷ lệ thuận với hạng điểm thô, không kiểm soát biến động hay turnover. \\
-		\cfg{Rank-InvVol} & Rủi ro đơn & Nhân nghịch đảo biến động $1/\sigma_{t-1}$ lên trọng số hạng để giảm tỷ trọng các mã dao động mạnh. \\
-		\cfg{Rank-Neutral} & Nhân tố đơn & Trung hòa 12 ngành SIC, beta và $\ln(\text{vol})$ trước khi xếp hạng tuyến tính. \\
-		\cfg{Rank-NoTrade} & Đệm giao dịch & Giữ danh mục trôi tự nhiên, chỉ giao dịch các mã có chênh lệch tỷ trọng vượt ngưỡng 0,15\% (vùng không giao dịch). \\
-		\cfg{Rank-Hold5} & Giữ theo kỳ & Tái cân bằng 5 phiên một lần trên trọng số thô, giữ nguyên danh mục trong 4 phiên giữa. \\
-		\cfg{Rank-Neutral-Hold5} & Kết hợp Hold5 & Trung hòa ngành--beta--biến động + nghịch đảo biến động kèm chu kỳ giữ lệnh cố định 5 phiên. \\
-		\cfg{Rank-Full} & Đầy đủ (Rank) & Làm mượt điểm EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và lọc lệnh bằng vùng không giao dịch với ngưỡng tỷ trọng 0,15\%. \\\midrule
-		\multicolumn{3}{@{}l}{\textit{Danh mục chọn Top 10\% (tập trung vốn vào 10\% đầu và 10\% cuối)}} \\
-		\cfg{Top10-Raw} & Cơ sở (Top 10\%) & Mua đều top 10\% cao nhất, bán đều bottom 10\% thấp nhất từ điểm thô hằng ngày. \\
-		\cfg{Top10-InvVol} & Rủi ro đơn & Giữ ngưỡng chọn top/bottom 10\%, chia tỷ trọng trong mỗi nhóm theo $1/\sigma_{t-1}$. \\
-		\cfg{Top10-Neutral} & Nhân tố đơn & Trung hòa 12 ngành, beta và $\ln(\text{vol})$ trước khi cắt top/bottom 10\%. \\
-		\cfg{Top10-Buffer} & Đệm giao dịch & Đệm ngưỡng vào 10\% / thoát 20\% để các mã sát ranh giới không bị mua đi bán lại liên tục. \\
-		\cfg{Top10-Hold5} & Giữ theo kỳ & Chọn top/bottom 10\% thô và chỉ tái cân bằng định kỳ mỗi 5 phiên giao dịch. \\
-		\cfg{Top10-Neutral-Hold5} & Kết hợp Hold5 & Ghép trung hòa ngành--beta--biến động + nghịch đảo biến động trên nhóm top/bottom 10\% với chu kỳ giữ 5 phiên. \\
-		\cfg{Top10-Full} & Đầy đủ (Top 10\%) & Làm mượt EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và dùng vùng đệm 10/20. \\\midrule
-		\cfg{EW-Universe} & Mốc thị trường & Danh mục chỉ mua chia đều 100\% vốn vào toàn bộ mã hoạt động trong ngày; không tính chi phí giao dịch và turnover ghi bằng 0. \\
+		\textbf{Tên chiến lược}   & \textbf{Nhóm xử lý} & \textbf{Cơ chế hoạt động (giải thích trực quan)}                                                                                                                    \\\midrule
+		\multicolumn{3}{@{}l}{\textit{Danh mục dùng Rank (trải vốn theo hạng trên toàn bộ khoảng 1.000 mã)}}                                                                                                                  \\
+		\cfg{Rank-Raw}            & Cơ sở (Rank)        & Chia tỷ trọng tỷ lệ thuận với hạng điểm thô, không kiểm soát biến động hay turnover.                                                                                \\
+		\cfg{Rank-InvVol}         & Rủi ro đơn          & Nhân nghịch đảo biến động $1/\sigma_{t-1}$ lên trọng số hạng để giảm tỷ trọng các mã dao động mạnh.                                                                 \\
+		\cfg{Rank-Neutral}        & Nhân tố đơn         & Trung hòa 12 ngành SIC, beta và $\ln(\text{vol})$ trước khi xếp hạng tuyến tính.                                                                                    \\
+		\cfg{Rank-NoTrade}        & Đệm giao dịch       & Giữ danh mục trôi tự nhiên, chỉ giao dịch các mã có chênh lệch tỷ trọng vượt ngưỡng 0,15\% (vùng không giao dịch).                                                  \\
+		\cfg{Rank-Hold5}          & Giữ theo kỳ         & Tái cân bằng 5 phiên một lần trên trọng số thô, giữ nguyên danh mục trong 4 phiên giữa.                                                                             \\
+		\cfg{Rank-Neutral-Hold5}  & Kết hợp Hold5       & Trung hòa ngành--beta--biến động + nghịch đảo biến động kèm chu kỳ giữ lệnh cố định 5 phiên.                                                                        \\
+		\cfg{Rank-Full}           & Đầy đủ (Rank)       & Làm mượt điểm EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và lọc lệnh bằng vùng không giao dịch với ngưỡng tỷ trọng 0,15\%. \\\midrule
+		\multicolumn{3}{@{}l}{\textit{Danh mục chọn Top 10\% (tập trung vốn vào 10\% đầu và 10\% cuối)}}                                                                                                                      \\
+		\cfg{Top10-Raw}           & Cơ sở (Top 10\%)    & Mua đều top 10\% cao nhất, bán đều bottom 10\% thấp nhất từ điểm thô hằng ngày.                                                                                     \\
+		\cfg{Top10-InvVol}        & Rủi ro đơn          & Giữ ngưỡng chọn top/bottom 10\%, chia tỷ trọng trong mỗi nhóm theo $1/\sigma_{t-1}$.                                                                                \\
+		\cfg{Top10-Neutral}       & Nhân tố đơn         & Trung hòa 12 ngành, beta và $\ln(\text{vol})$ trước khi cắt top/bottom 10\%.                                                                                        \\
+		\cfg{Top10-Buffer}        & Đệm giao dịch       & Đệm ngưỡng vào 10\% / thoát 20\% để các mã sát ranh giới không bị mua đi bán lại liên tục.                                                                          \\
+		\cfg{Top10-Hold5}         & Giữ theo kỳ         & Chọn top/bottom 10\% thô và chỉ tái cân bằng định kỳ mỗi 5 phiên giao dịch.                                                                                         \\
+		\cfg{Top10-Neutral-Hold5} & Kết hợp Hold5       & Ghép trung hòa ngành--beta--biến động + nghịch đảo biến động trên nhóm top/bottom 10\% với chu kỳ giữ 5 phiên.                                                      \\
+		\cfg{Top10-Full}          & Đầy đủ (Top 10\%)   & Làm mượt EMA bán rã 5 phiên, trung hòa ngành--beta--biến động, cân bằng nghịch đảo biến động và dùng vùng đệm 10/20.                                                \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -217,18 +216,18 @@ Nhóm \cfg{Top10} chỉ chọn hai nhóm cực trị mạnh nhất theo phân v�
 
 Toàn bộ 14 chiến lược được đánh giá thống nhất trên mô hình cố định quy mô sổ lệnh (fixed book size, không tái đầu tư). Mỗi ngày, danh mục chuẩn hóa cố định $+1$ đơn vị ở nhóm mua và $-1$ đơn vị ở nhóm bán khống trên quy mô vốn không đổi. Lợi nhuận tích lũy không được tái đầu tư để phình to quy mô giao dịch. Chi phí của mỗi ngày tính trên phần thực sự giao dịch, tức chênh lệch giữa tỷ trọng mới và tỷ trọng đã trôi theo giá từ phiên trước. Về hình thức, tại ngày $t$, gọi $r^{\text{gross}}_t = \sum_i w_{i,t} R_{i,t}$ là lợi suất gộp trên sổ lệnh cố định và $w^{\text{drift}}_{i,t}$ là tỷ trọng trôi tương đối từ phiên $t-1$:
 \begin{align}
-	w^{\text{drift}}_{i,t} &= \frac{w_{i,t-1}(1 + R_{i,t-1})}{1 + r^{\text{gross}}_{t-1}}, &
-	D_t &= \sum_i \big|w_{i,t} - w^{\text{drift}}_{i,t}\big|, \nonumber \\
-	r^{\text{net}}_t(c) &= r^{\text{gross}}_t - \frac{c}{10^4}\,D_t,
+	w^{\text{drift}}_{i,t} & = \frac{w_{i,t-1}(1 + R_{i,t-1})}{1 + r^{\text{gross}}_{t-1}}, &
+	D_t                    & = \sum_i \big|w_{i,t} - w^{\text{drift}}_{i,t}\big|, \nonumber   \\
+	r^{\text{net}}_t(c)    & = r^{\text{gross}}_t - \frac{c}{10^4}\,D_t,
 	\label{eq:method-sim-pnl}
 \end{align}
-trong đó $R_{i,t}$ là lợi suất thực tế của cổ phiếu $i$ trong phiên $t$ và $D_t$ là tổng giá trị giao dịch hai chiều trên book cố định (ngày $t=0$ chưa có vị thế trôi). Mức phí mỗi chiều giao dịch là $c \in \{0, 2, 5\}$~bps, trong đó $c = 0$ cho lợi suất gộp.
+trong đó $R_{i,t}$ là lợi suất thực tế của cổ phiếu $i$ trong phiên $t$ và $D_t$ là tổng giá trị giao dịch hai chiều trên book cố định (ngày $t=0$ chưa có vị thế trôi). Trong tính toán lợi suất danh mục, các ô thiếu dữ liệu lợi suất hiếm gặp ($0{,}040\%$) được gán $0$ để không làm gián đoạn chuỗi, nhưng khi thống kê phân phối lợi suất cần phân biệt rõ các ô gán $0$ này với các quan sát có lợi suất thực sự bằng $0$. Mức phí mỗi chiều giao dịch là $c \in \{0, 2, 5\}$~bps, trong đó $c = 0$ cho lợi suất gộp.
 
 Từ chuỗi lợi suất hằng ngày $r_t$ trên book cố định, với $252$ phiên mỗi năm, hệ thống tính ba độ đo cốt lõi là turnover, Sharpe và lợi suất gộp năm hóa:
 \begin{align}
-	\mathrm{TO} &= \frac{1}{2T}\sum_{t} D_t \cdot 100\%, &
-	\mathrm{Sharpe} &= \frac{\overline{r}}{\operatorname{std}(r)}\sqrt{252}, &
-	\text{Gross return} &= 252\,\overline{r^{\text{gross}}}, \label{eq:method-sim-sh}
+	\mathrm{TO}         & = \frac{1}{2T}\sum_{t} D_t \cdot 100\%,                      &
+	\mathrm{Sharpe}     & = \frac{\overline{r}}{\operatorname{std}(r)}\sqrt{252},      &
+	\text{Gross return} & = 252\,\overline{r^{\text{gross}}}, \label{eq:method-sim-sh}
 \end{align}
 Hai độ đo bổ sung là biên lợi nhuận trên mỗi đồng giao dịch, ở mức gộp ($\mathrm{Margin}_{\text{gross}}$) và sau phí 5~bps ($\mathrm{Margin}_{\text{net5}}$):
 \begin{equation}
@@ -236,7 +235,7 @@ Hai độ đo bổ sung là biên lợi nhuận trên mỗi đồng giao dịch,
 	\mathrm{Margin}_{\text{net5}} = \frac{\sum_t r^{\text{net}}_t(5)}{\sum_t D_t} \cdot 10^4\ \text{(bps)}.
 	\label{eq:method-sim-margin}
 \end{equation}
-Để đặt cùng hệ quy chiếu đồ thị với \cfg{EW-Universe}, chuỗi lợi suất hằng ngày của sổ lệnh cố định được quy đổi trực tiếp thành đường chỉ số tích lũy chuẩn hóa $E_t = \prod_{\tau=1}^t \big(1 + \max(r_\tau, -0{,}99)\big)$. Từ đường này, hệ thống tính thêm hai chỉ tiêu tham khảo là $\text{Net CAGR} = (E_T^{252/T} - 1)\cdot 100\%$ và sụt giảm cực đại $\text{Max DD} = \max_{t \le T}\!\big(1 - E_t / \max_{\tau \le t} E_\tau\big)\cdot 100\%$.
+Để trực quan hóa đường tăng trưởng tích lũy, chuỗi lợi suất hằng ngày của sổ lệnh cố định được quy đổi trực tiếp thành đường chỉ số tích lũy chuẩn hóa $E_t = \prod_{\tau=1}^t \big(1 + \max(r_\tau, -0{,}99)\big)$. Từ đường này, hệ thống tính thêm hai chỉ tiêu tham khảo là $\text{Net CAGR} = (E_T^{252/T} - 1)\cdot 100\%$ và sụt giảm cực đại $\text{Max DD} = \max_{t \le T}\!\big(1 - E_t / \max_{\tau \le t} E_\tau\big)\cdot 100\%$.
 
 % =====================================================================
 \section{Kiến trúc hệ thống MLOps}\label{ch:system}
@@ -250,240 +249,240 @@ Hệ thống \ac{MLOps} có nhiệm vụ đưa quy trình nghiên cứu vào v�
 Giao dịch theo khung ngày chỉ cần xử lý theo lô một lần mỗi phiên, sau giờ đóng cửa thị trường Mỹ. Với đặc thù này, hệ thống được tổ chức theo mẫu FTI (Feature -- Training -- Batch Inference), gồm năm thành phần (A--E) tách biệt nhau (Hình~\ref{fig:sys-architecture}). Một lịch chạy kích hoạt chuỗi xử lý hằng ngày sau mỗi phiên; riêng việc retrain ở Component C chạy offline theo lịch riêng.
 
 \begin{figure}[H]
-\centering
-\definecolor{archink}{HTML}{1E293B}
-\definecolor{archmuted}{HTML}{64748B}
-\definecolor{archborder}{HTML}{475569}
-\definecolor{archnavy}{HTML}{1D4ED8}
-\definecolor{archice}{HTML}{EFF6FF}
-\definecolor{archsoft}{HTML}{F8FAFC}
-\definecolor{archdb}{HTML}{F1F5F9}
-\definecolor{archteal}{HTML}{0F766E}
-\definecolor{archsoftteal}{HTML}{F0FDFA}
+	\centering
+	\definecolor{archink}{HTML}{1E293B}
+	\definecolor{archmuted}{HTML}{64748B}
+	\definecolor{archborder}{HTML}{475569}
+	\definecolor{archnavy}{HTML}{1D4ED8}
+	\definecolor{archice}{HTML}{EFF6FF}
+	\definecolor{archsoft}{HTML}{F8FAFC}
+	\definecolor{archdb}{HTML}{F1F5F9}
+	\definecolor{archteal}{HTML}{0F766E}
+	\definecolor{archsoftteal}{HTML}{F0FDFA}
 
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    font=\sffamily\small,
-    % --- Styles (5 khung phan vung net lien tach biet) ---
-    zone/.style={
-        draw=archborder, solid, line width=0.95pt,
-        rounded corners=5pt, fill=white
-    },
-    zonetitle/.style={
-        font=\sffamily\bfseries\small, text=archink, fill=white,
-        inner xsep=5pt, inner ysep=1.5pt, anchor=west
-    },
-    svc/.style={
-        draw=archink, line width=0.9pt, rounded corners=3pt,
-        fill=white, align=center, text=archink,
-        minimum width=2.55cm, minimum height=1.15cm,
-        inner sep=4pt
-    },
-    svc_tall/.style={
-        svc, minimum height=1.32cm
-    },
-    svc_soft/.style={
-        svc, fill=archsoft
-    },
-    svc_dash/.style={
-        svc, dashed, fill=archsoft
-    },
-    endpoint/.style={
-        svc_tall, draw=archnavy, line width=1.15pt, fill=archice,
-        minimum width=2.80cm
-    },
-    frontend/.style={
-        svc_tall, draw=archteal, line width=1.05pt, fill=archsoftteal,
-        minimum width=3.30cm
-    },
-    db/.style={
-        cylinder, shape border rotate=90, aspect=0.14,
-        draw=archink, line width=0.9pt, fill=archdb,
-        align=center, text=archink,
-        minimum width=2.55cm, minimum height=1.15cm,
-        inner sep=4pt
-    },
-    sinkdb/.style={
-        cylinder, shape border rotate=90, aspect=0.05,
-        draw=archink, line width=0.95pt, fill=archdb,
-        align=center, text=archink,
-        minimum width=11.4cm, minimum height=1.18cm,
-        inner sep=4pt
-    },
-    % --- Arrows ---
-    flow/.style={
-        ->, draw=archink, line width=0.95pt, rounded corners=3pt
-    },
-    biflow/.style={
-        <->, draw=archink, line width=0.95pt, rounded corners=3pt
-    },
-    prod/.style={
-        ->, draw=archnavy, line width=1.05pt, rounded corners=3pt
-    },
-    biprod/.style={
-        <->, draw=archnavy, line width=1.05pt, rounded corners=3pt
-    },
-    deploy/.style={
-        ->, draw=archnavy, dashed, line width=1.0pt, rounded corners=3pt
-    },
-    ctrl/.style={
-        ->, draw=archmuted, dashed, line width=0.85pt, rounded corners=3pt
-    },
-    bridge/.style={
-        preaction={draw=white, line width=3.5pt}
-    },
-    elabel/.style={
-        font=\sffamily\footnotesize, text=archink, fill=white, inner sep=1.8pt
-    },
-    elabel_navy/.style={
-        font=\sffamily\footnotesize\bfseries, text=archnavy, fill=white, inner sep=1.8pt
-    },
-    elabel_muted/.style={
-        font=\sffamily\footnotesize, text=archmuted, fill=white, inner sep=1.8pt
-    }
-]
+	\resizebox{\textwidth}{!}{%
+		\begin{tikzpicture}[
+				>=Stealth,
+				font=\sffamily\small,
+				% --- Styles (5 khung phan vung net lien tach biet) ---
+				zone/.style={
+						draw=archborder, solid, line width=0.95pt,
+						rounded corners=5pt, fill=white
+					},
+				zonetitle/.style={
+						font=\sffamily\bfseries\small, text=archink, fill=white,
+						inner xsep=5pt, inner ysep=1.5pt, anchor=west
+					},
+				svc/.style={
+						draw=archink, line width=0.9pt, rounded corners=3pt,
+						fill=white, align=center, text=archink,
+						minimum width=2.55cm, minimum height=1.15cm,
+						inner sep=4pt
+					},
+				svc_tall/.style={
+						svc, minimum height=1.32cm
+					},
+				svc_soft/.style={
+						svc, fill=archsoft
+					},
+				svc_dash/.style={
+						svc, dashed, fill=archsoft
+					},
+				endpoint/.style={
+						svc_tall, draw=archnavy, line width=1.15pt, fill=archice,
+						minimum width=2.80cm
+					},
+				frontend/.style={
+						svc_tall, draw=archteal, line width=1.05pt, fill=archsoftteal,
+						minimum width=3.30cm
+					},
+				db/.style={
+						cylinder, shape border rotate=90, aspect=0.14,
+						draw=archink, line width=0.9pt, fill=archdb,
+						align=center, text=archink,
+						minimum width=2.55cm, minimum height=1.15cm,
+						inner sep=4pt
+					},
+				sinkdb/.style={
+						cylinder, shape border rotate=90, aspect=0.05,
+						draw=archink, line width=0.95pt, fill=archdb,
+						align=center, text=archink,
+						minimum width=11.4cm, minimum height=1.18cm,
+						inner sep=4pt
+					},
+				% --- Arrows ---
+				flow/.style={
+						->, draw=archink, line width=0.95pt, rounded corners=3pt
+					},
+				biflow/.style={
+						<->, draw=archink, line width=0.95pt, rounded corners=3pt
+					},
+				prod/.style={
+						->, draw=archnavy, line width=1.05pt, rounded corners=3pt
+					},
+				biprod/.style={
+						<->, draw=archnavy, line width=1.05pt, rounded corners=3pt
+					},
+				deploy/.style={
+						->, draw=archnavy, dashed, line width=1.0pt, rounded corners=3pt
+					},
+				ctrl/.style={
+						->, draw=archmuted, dashed, line width=0.85pt, rounded corners=3pt
+					},
+				bridge/.style={
+						preaction={draw=white, line width=3.5pt}
+					},
+				elabel/.style={
+						font=\sffamily\footnotesize, text=archink, fill=white, inner sep=1.8pt
+					},
+				elabel_navy/.style={
+						font=\sffamily\footnotesize\bfseries, text=archnavy, fill=white, inner sep=1.8pt
+					},
+				elabel_muted/.style={
+						font=\sffamily\footnotesize, text=archmuted, fill=white, inner sep=1.8pt
+					}
+			]
 
-% =========================================================================
-% 1. NAM KHUNG PHAN VUNG NET LIEN (A, B, C, D, E) - TANG KHOANG THOANG
-% =========================================================================
-\draw[zone] (0.0, 6.20) rectangle (7.3, 13.00);
-\node[zonetitle] at (0.30, 13.00) {A. Data Ingestion};
+			% =========================================================================
+			% 1. NAM KHUNG PHAN VUNG NET LIEN (A, B, C, D, E) - TANG KHOANG THOANG
+			% =========================================================================
+			\draw[zone] (0.0, 6.20) rectangle (7.3, 13.00);
+			\node[zonetitle] at (0.30, 13.00) {A. Data Ingestion};
 
-\draw[zone] (0.0, 1.50) rectangle (25.4, 4.30);
-\node[zonetitle] at (0.30, 1.50) {B. Data Warehouse (3-Layer Store \& Sink DB)};
+			\draw[zone] (0.0, 1.50) rectangle (25.4, 4.30);
+			\node[zonetitle] at (0.30, 1.50) {B. Data Warehouse (3-Layer Store \& Sink DB)};
 
-\draw[zone] (8.5, 10.10) rectangle (25.4, 13.00);
-\node[zonetitle] at (8.80, 13.00) {C. Model Lifecycle \& Annual Retraining};
+			\draw[zone] (8.5, 10.10) rectangle (25.4, 13.00);
+			\node[zonetitle] at (8.80, 13.00) {C. Model Lifecycle \& Annual Retraining};
 
-\draw[zone] (8.5, 6.20) rectangle (16.15, 9.05);
-\node[zonetitle] at (8.80, 9.05) {D. Model Serving \& Inference};
+			\draw[zone] (8.5, 6.20) rectangle (16.15, 9.05);
+			\node[zonetitle] at (8.80, 9.05) {D. Model Serving \& Inference};
 
-\draw[zone] (16.85, 6.20) rectangle (25.4, 9.05);
-\node[zonetitle] at (17.15, 9.05) {E. Strategy, Portfolio \& Presentation};
+			\draw[zone] (16.85, 6.20) rectangle (25.4, 9.05);
+			\node[zonetitle] at (17.15, 9.05) {E. Strategy, Portfolio \& Presentation};
 
-% =========================================================================
-% 2. ZONE A: DATA INGESTION
-% =========================================================================
-\node[svc] (massive_list) at (1.55, 11.55)
-    {\textbf{Massive API}\\[-1pt]{\scriptsize\color{archmuted}Daily Stock List}};
+			% =========================================================================
+			% 2. ZONE A: DATA INGESTION
+			% =========================================================================
+			\node[svc] (massive_list) at (1.55, 11.55)
+			{\textbf{Massive API}\\[-1pt]{\scriptsize\color{archmuted}Daily Stock List}};
 
-\node[svc] (yfinance) at (5.75, 11.55)
-    {\textbf{yfinance}\\[-1pt]{\scriptsize\color{archmuted}Primary API}};
+			\node[svc] (yfinance) at (5.75, 11.55)
+			{\textbf{yfinance}\\[-1pt]{\scriptsize\color{archmuted}Primary API}};
 
-\node[svc_soft] (crsp) at (1.55, 8.45)
-    {\textbf{CRSP}\\[-1pt]{\scriptsize\color{archmuted}2000--2024 Archive}};
+			\node[svc_soft] (crsp) at (1.55, 8.45)
+			{\textbf{CRSP}\\[-1pt]{\scriptsize\color{archmuted}2000--2024 Archive}};
 
-\node[svc_dash] (fallback) at (5.75, 8.45)
-    {\textbf{Massive \& Tiingo}\\[-1pt]{\scriptsize\color{archmuted}Fallback API}};
+			\node[svc_dash] (fallback) at (5.75, 8.45)
+			{\textbf{Massive \& Tiingo}\\[-1pt]{\scriptsize\color{archmuted}Fallback API}};
 
-% =========================================================================
-% 3. ZONE B: DATA WAREHOUSE (BRONZE-SILVER-GOLD + SINK DB)
-% =========================================================================
-\node[db] (bronze) at (2.0, 2.90)
-    {\textbf{Bronze}\\[-1pt]{\scriptsize\color{archmuted}Raw Data}};
+			% =========================================================================
+			% 3. ZONE B: DATA WAREHOUSE (BRONZE-SILVER-GOLD + SINK DB)
+			% =========================================================================
+			\node[db] (bronze) at (2.0, 2.90)
+			{\textbf{Bronze}\\[-1pt]{\scriptsize\color{archmuted}Raw Data}};
 
-\node[db] (silver) at (5.6, 2.90)
-    {\textbf{Silver}\\[-1pt]{\scriptsize\color{archmuted}Merged Prices}};
+			\node[db] (silver) at (5.6, 2.90)
+			{\textbf{Silver}\\[-1pt]{\scriptsize\color{archmuted}Merged Prices}};
 
-\node[db, minimum width=2.7cm] (gold) at (9.2, 2.90)
-    {\textbf{Gold}\\[-1pt]{\scriptsize\color{archmuted}Universe \& Features}};
+			\node[db, minimum width=2.7cm] (gold) at (9.2, 2.90)
+			{\textbf{Gold}\\[-1pt]{\scriptsize\color{archmuted}Universe \& Features}};
 
-\draw[draw=archborder, dashed, line width=0.7pt] (11.45, 1.80) -- (11.45, 4.00);
+			\draw[draw=archborder, dashed, line width=0.7pt] (11.45, 1.80) -- (11.45, 4.00);
 
-\node[sinkdb] (sink_db) at (18.4, 2.85)
-    {\textbf{Sink DB}\\[-1pt]{\scriptsize\color{archmuted}Scores, Signals \& Positions}};
+			\node[sinkdb] (sink_db) at (18.4, 2.85)
+			{\textbf{Sink DB}\\[-1pt]{\scriptsize\color{archmuted}Scores, Signals \& Positions}};
 
-% =========================================================================
-% 4. ZONE C: MODEL LIFECYCLE & ANNUAL RETRAINING
-% =========================================================================
-\node[svc, minimum width=3.35cm] (training) at (11.2, 11.55)
-    {\textbf{Annual Training}\\[-1pt]{\scriptsize\color{archmuted}Scheduled Retraining}};
+			% =========================================================================
+			% 4. ZONE C: MODEL LIFECYCLE & ANNUAL RETRAINING
+			% =========================================================================
+			\node[svc, minimum width=3.35cm] (training) at (11.2, 11.55)
+			{\textbf{Annual Training}\\[-1pt]{\scriptsize\color{archmuted}Scheduled Retraining}};
 
-\node[svc, minimum width=3.35cm] (eval_gate) at (16.9, 11.55)
-    {\textbf{Evaluation Gate}\\[-1pt]{\scriptsize\color{archmuted}Model Validation}};
+			\node[svc, minimum width=3.35cm] (eval_gate) at (16.9, 11.55)
+			{\textbf{Evaluation Gate}\\[-1pt]{\scriptsize\color{archmuted}Model Validation}};
 
-\node[svc_soft, minimum width=3.35cm] (registry) at (22.6, 11.55)
-    {\textbf{Model Registry}\\[-1pt]{\scriptsize\color{archmuted}Version \& Artifacts}};
+			\node[svc_soft, minimum width=3.35cm] (registry) at (22.6, 11.55)
+			{\textbf{Model Registry}\\[-1pt]{\scriptsize\color{archmuted}Version \& Artifacts}};
 
-% =========================================================================
-% 5. ZONE D: MODEL SERVING & INFERENCE
-% =========================================================================
-\node[endpoint] (endpoint) at (10.35, 7.60)
-    {\textbf{Model Endpoint}\\[-1pt]{\scriptsize\color{archnavy}Serving API}};
+			% =========================================================================
+			% 5. ZONE D: MODEL SERVING & INFERENCE
+			% =========================================================================
+			\node[endpoint] (endpoint) at (10.35, 7.60)
+			{\textbf{Model Endpoint}\\[-1pt]{\scriptsize\color{archnavy}Serving API}};
 
-\node[svc_tall, minimum width=2.95cm] (inference) at (14.25, 7.60)
-    {\textbf{Inference Service}\\[-1pt]{\scriptsize\color{archmuted}Daily Filter \& Scoring}};
+			\node[svc_tall, minimum width=2.95cm] (inference) at (14.25, 7.60)
+			{\textbf{Inference Service}\\[-1pt]{\scriptsize\color{archmuted}Daily Filter \& Scoring}};
 
-% =========================================================================
-% 6. ZONE E: STRATEGY, PORTFOLIO & PRESENTATION
-% =========================================================================
-\node[svc_tall, minimum width=3.45cm] (strategy_port) at (18.95, 7.60)
-    {\textbf{Strategy \& Portfolio}\\[-1pt]{\scriptsize\color{archmuted}Signals \& Position Sizing}};
+			% =========================================================================
+			% 6. ZONE E: STRATEGY, PORTFOLIO & PRESENTATION
+			% =========================================================================
+			\node[svc_tall, minimum width=3.45cm] (strategy_port) at (18.95, 7.60)
+			{\textbf{Strategy \& Portfolio}\\[-1pt]{\scriptsize\color{archmuted}Signals \& Position Sizing}};
 
-\node[frontend] (frontend) at (23.30, 7.60)
-    {\textbf{Frontend Dashboard}\\[-1pt]{\scriptsize\color{archteal}Analytics \& Monitor}};
+			\node[frontend] (frontend) at (23.30, 7.60)
+			{\textbf{Frontend Dashboard}\\[-1pt]{\scriptsize\color{archteal}Analytics \& Monitor}};
 
-% =========================================================================
-% 7. KET NOI (RONG RAI, KHONG OVERLAP CHỮ HAY VIEN)
-% =========================================================================
-% Zone A -> Bronze
-\draw[flow] (massive_list.east) -- node[elabel, above=2pt] {Stock List} (yfinance.west);
-\draw[ctrl] (yfinance.south) -- node[elabel_muted, right=3pt] {Missing} (fallback.north);
+			% =========================================================================
+			% 7. KET NOI (RONG RAI, KHONG OVERLAP CHỮ HAY VIEN)
+			% =========================================================================
+			% Zone A -> Bronze
+			\draw[flow] (massive_list.east) -- node[elabel, above=2pt] {Stock List} (yfinance.west);
+			\draw[ctrl] (yfinance.south) -- node[elabel_muted, right=3pt] {Missing} (fallback.north);
 
-\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
-    (crsp.south) -- (1.55, 6.85) -- (5.75, 6.85) -- (fallback.south);
-\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
-    ($(yfinance.south)+(-0.75, 0)$) -- (5.00, 10.05) -- (3.65, 10.05) -- (3.65, 6.85);
-\draw[flow] (2.0, 6.85) -- (bronze.north);
+			\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
+			(crsp.south) -- (1.55, 6.85) -- (5.75, 6.85) -- (fallback.south);
+			\draw[draw=archink, line width=0.95pt, rounded corners=3pt]
+			($(yfinance.south)+(-0.75, 0)$) -- (5.00, 10.05) -- (3.65, 10.05) -- (3.65, 6.85);
+			\draw[flow] (2.0, 6.85) -- (bronze.north);
 
-% Zone B: 3-Layer Warehouse
-\draw[flow] (bronze.east) -- (silver.west);
-\draw[flow] (silver.east) -- (gold.west);
+			% Zone B: 3-Layer Warehouse
+			\draw[flow] (bronze.east) -- (silver.west);
+			\draw[flow] (silver.east) -- (gold.west);
 
-% Gold -> Inference Service & Annual Training (khe x=7.90 rong 1.2cm)
-\draw[prod] (gold.north) -- (9.2, 4.95) -- (13.45, 4.95) -- (13.45, 6.94);
-\draw[flow] (9.2, 4.95) -- (7.90, 4.95) -- (7.90, 11.55) -- (training.west);
-\node[elabel, rotate=90] at (7.90, 8.60) {Training Data};
+			% Gold -> Inference Service & Annual Training (khe x=7.90 rong 1.2cm)
+			\draw[prod] (gold.north) -- (9.2, 4.95) -- (13.45, 4.95) -- (13.45, 6.94);
+			\draw[flow] (9.2, 4.95) -- (7.90, 4.95) -- (7.90, 11.55) -- (training.west);
+			\node[elabel, rotate=90] at (7.90, 8.60) {Training Data};
 
-% Zone D: Endpoint <-> Inference -> Sink DB (Scores)
-\draw[biprod] (endpoint.east) -- (inference.west);
-\draw[prod]   (14.85, 6.94) -- (14.85, 3.55);
-\node[elabel_navy] at (14.85, 5.25) {Scores};
+			% Zone D: Endpoint <-> Inference -> Sink DB (Scores)
+			\draw[biprod] (endpoint.east) -- (inference.west);
+			\draw[prod]   (14.85, 6.94) -- (14.85, 3.55);
+			\node[elabel_navy] at (14.85, 5.25) {Scores};
 
-% Silver -> Strategy & Portfolio (Market Prices)
-\draw[flow, bridge] (silver.north) -- (5.6, 5.72) -- (18.05, 5.72) -- (18.05, 6.94);
-\node[elabel] at (11.2, 5.72) {Market Prices};
+			% Silver -> Strategy & Portfolio (Market Prices)
+			\draw[flow, bridge] (silver.north) -- (5.6, 5.72) -- (18.05, 5.72) -- (18.05, 6.94);
+			\node[elabel] at (11.2, 5.72) {Market Prices};
 
-% Zone E <-> Sink DB
-\draw[biflow] (19.85, 6.94) -- (19.85, 3.55);
-\node[elabel] at (19.85, 5.25) {Signals \& Pos.};
+			% Zone E <-> Sink DB
+			\draw[biflow] (19.85, 6.94) -- (19.85, 3.55);
+			\node[elabel] at (19.85, 5.25) {Signals \& Pos.};
 
-\draw[flow] (23.30, 3.55) -- (23.30, 6.94);
-\node[elabel] at (23.30, 5.25) {Display};
+			\draw[flow] (23.30, 3.55) -- (23.30, 6.94);
+			\node[elabel] at (23.30, 5.25) {Display};
 
-% Zone C -> Deploy to Model Endpoint
-\draw[flow] (training.east) -- (eval_gate.west);
-\draw[flow] (eval_gate.east) -- (registry.west);
-\draw[deploy] (registry.south) -- (22.6, 9.55) -- (8.18, 9.55) -- (8.18, 7.60) -- (endpoint.west);
-\node[elabel_navy] at (16.4, 9.55) {Deploy Version};
+			% Zone C -> Deploy to Model Endpoint
+			\draw[flow] (training.east) -- (eval_gate.west);
+			\draw[flow] (eval_gate.east) -- (registry.west);
+			\draw[deploy] (registry.south) -- (22.6, 9.55) -- (8.18, 9.55) -- (8.18, 7.60) -- (endpoint.west);
+			\node[elabel_navy] at (16.4, 9.55) {Deploy Version};
 
-% =========================================================================
-% 8. CHU GIAI (LEGEND)
-% =========================================================================
-\draw[flow] (2.8, 0.85) -- (3.9, 0.85)
-    node[right=4pt, font=\sffamily\footnotesize, text=archink] {Data \& Downstream Flow};
+			% =========================================================================
+			% 8. CHU GIAI (LEGEND)
+			% =========================================================================
+			\draw[flow] (2.8, 0.85) -- (3.9, 0.85)
+			node[right=4pt, font=\sffamily\footnotesize, text=archink] {Data \& Downstream Flow};
 
-\draw[prod] (10.2, 0.85) -- (11.3, 0.85)
-    node[right=4pt, font=\sffamily\footnotesize, text=archnavy] {Daily Inference Path};
+			\draw[prod] (10.2, 0.85) -- (11.3, 0.85)
+			node[right=4pt, font=\sffamily\footnotesize, text=archnavy] {Daily Inference Path};
 
-\draw[ctrl] (17.6, 0.85) -- (18.7, 0.85)
-    node[right=4pt, font=\sffamily\footnotesize, text=archmuted] {Fallback \& Model Deployment};
+			\draw[ctrl] (17.6, 0.85) -- (18.7, 0.85)
+			node[right=4pt, font=\sffamily\footnotesize, text=archmuted] {Fallback \& Model Deployment};
 
-\end{tikzpicture}%
-}
-\caption[Kiến trúc hệ thống MLOps end-to-end đề xuất]{Kiến trúc hệ thống \ac{MLOps} end-to-end đề xuất gồm năm component: (A)~Data Ingestion từ Massive, yfinance, Tiingo và CRSP; (B)~Data Warehouse gồm ba lớp Bronze -- Silver -- Gold cùng Sink DB; (C)~Model Lifecycle \& Annual Retraining, chạy offline; (D)~Model Serving \& Inference ghi score vào Sink DB; (E)~Strategy, Portfolio \& Presentation.}
-\label{fig:sys-architecture}
+		\end{tikzpicture}%
+	}
+	\caption[Kiến trúc hệ thống MLOps end-to-end đề xuất]{Kiến trúc hệ thống \ac{MLOps} end-to-end đề xuất gồm năm component: (A)~Data Ingestion từ Massive, yfinance, Tiingo và CRSP; (B)~Data Warehouse gồm ba lớp Bronze -- Silver -- Gold cùng Sink DB; (C)~Model Lifecycle \& Annual Retraining, chạy offline; (D)~Model Serving \& Inference ghi score vào Sink DB; (E)~Strategy, Portfolio \& Presentation.}
+	\label{fig:sys-architecture}
 \end{figure}
 
 Phía dữ liệu gồm hai thành phần. Component A (Data Ingestion) kéo dữ liệu của phiên vừa đóng cửa từ các API giá và đổ nguyên trạng vào lớp Bronze của Component B (Data Warehouse), cùng với tập lịch sử \ac{CRSP} 2000--2024. Component B là lớp lưu trữ trung gian duy nhất và gồm hai phần. Phần thứ nhất là chuỗi xử lý ba lớp Bronze (thô) $\rightarrow$ Silver (giá đã ghép nguồn và kiểm tra) $\rightarrow$ Gold (universe và feature hằng ngày). Phần thứ hai là Sink DB lưu score, signal và position của mọi phiên đã chạy.
@@ -508,13 +507,13 @@ Component A nối dài bộ dữ liệu lịch sử \ac{CRSP} sang giai đoạn 
 	\renewcommand{\arraystretch}{1.18}
 	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 		\toprule
-		\textbf{API} & \textbf{Vai trò} & \textbf{Điểm mạnh} & \textbf{Điểm yếu} \\
+		\textbf{API}                           & \textbf{Vai trò}                  & \textbf{Điểm mạnh}                                                                                                            & \textbf{Điểm yếu}                                                                                                         \\
 		\midrule
-		\textbf{Massive} \newline (Polygon.io) & Danh sách mã trong ngày, nguồn bù & Dữ liệu theo chuẩn của sàn; lấy được giá của toàn thị trường trong một ngày bằng một lệnh gọi; có dữ liệu chia tách và cổ tức & Giới hạn tần suất gọi API và độ dài lịch sử; giá điều chỉnh mặc định không tính cổ tức \\
+		\textbf{Massive} \newline (Polygon.io) & Danh sách mã trong ngày, nguồn bù & Dữ liệu theo chuẩn của sàn; lấy được giá của toàn thị trường trong một ngày bằng một lệnh gọi; có dữ liệu chia tách và cổ tức & Giới hạn tần suất gọi API và độ dài lịch sử; giá điều chỉnh mặc định không tính cổ tức                                    \\
 		\midrule
-		\textbf{yfinance} & Nguồn giá chính & Tải được nhiều mã một lần, phủ tốt cổ phiếu Mỹ vốn hóa lớn đang niêm yết & API không chính thức, không cam kết dịch vụ, có thể bị chặn theo IP; thường thiếu mã vừa đổi ticker hoặc vừa hủy niêm yết \\
+		\textbf{yfinance}                      & Nguồn giá chính                   & Tải được nhiều mã một lần, phủ tốt cổ phiếu Mỹ vốn hóa lớn đang niêm yết                                                      & API không chính thức, không cam kết dịch vụ, có thể bị chặn theo IP; thường thiếu mã vừa đổi ticker hoặc vừa hủy niêm yết \\
 		\midrule
-		\textbf{Tiingo} & Nguồn bù & Lịch sử dài, có giá điều chỉnh theo cả chia tách và cổ tức & Giới hạn số lệnh gọi và số mã, chỉ đủ bù một số ít mã bị thiếu \\
+		\textbf{Tiingo}                        & Nguồn bù                          & Lịch sử dài, có giá điều chỉnh theo cả chia tách và cổ tức                                                                    & Giới hạn số lệnh gọi và số mã, chỉ đủ bù một số ít mã bị thiếu                                                            \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -543,11 +542,11 @@ Quy mô dữ liệu ở mức vừa, khoảng 1.000--3.000 mã trong 26 năm, t�
 	\renewcommand{\arraystretch}{1.16}
 	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 		\toprule
-		\textbf{Công nghệ} & \textbf{Điểm mạnh} & \textbf{Điểm yếu} \\
+		\textbf{Công nghệ}                                                         & \textbf{Điểm mạnh}                                                                                                                                                                                      & \textbf{Điểm yếu}                                                                                                                                                            \\
 		\midrule
-		\textbf{DuckDB + Parquet / MinIO + PostgreSQL} \newline \textit{(Đề xuất)} & DuckDB chạy trong cùng tiến trình trên Parquet, không cần dựng cụm, cùng công cụ với quy trình nghiên cứu; MinIO tương thích chuẩn S3; PostgreSQL hỗ trợ nhiều tiến trình đọc ghi đồng thời cho Sink DB & DuckDB bị giới hạn bởi bộ nhớ và ổ đĩa của một máy, không hợp với dữ liệu nhiều TB cần xử lý phân tán \\
+		\textbf{DuckDB + Parquet / MinIO + PostgreSQL} \newline \textit{(Đề xuất)} & DuckDB chạy trong cùng tiến trình trên Parquet, không cần dựng cụm, cùng công cụ với quy trình nghiên cứu; MinIO tương thích chuẩn S3; PostgreSQL hỗ trợ nhiều tiến trình đọc ghi đồng thời cho Sink DB & DuckDB bị giới hạn bởi bộ nhớ và ổ đĩa của một máy, không hợp với dữ liệu nhiều TB cần xử lý phân tán                                                                        \\
 		\midrule
-		\textbf{Apache Spark / BigQuery} & Mở rộng nhiều máy (Spark) hoặc quản trị tập trung, phân quyền trên đám mây (BigQuery) & Spark tốn thời gian khởi động cụm và chi phí trao đổi dữ liệu trên dữ liệu nhỏ; BigQuery đặt dữ liệu trên hạ tầng đám mây bên ngoài và khác công cụ của quy trình nghiên cứu \\
+		\textbf{Apache Spark / BigQuery}                                           & Mở rộng nhiều máy (Spark) hoặc quản trị tập trung, phân quyền trên đám mây (BigQuery)                                                                                                                   & Spark tốn thời gian khởi động cụm và chi phí trao đổi dữ liệu trên dữ liệu nhỏ; BigQuery đặt dữ liệu trên hạ tầng đám mây bên ngoài và khác công cụ của quy trình nghiên cứu \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -570,22 +569,22 @@ Tải inference theo lô cuối ngày chỉ chạy vài giây mỗi ngày và nh
 	\renewcommand{\arraystretch}{1.15}
 	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 		\toprule
-		\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Điểm mạnh} & \textbf{Điểm yếu} \\
+		\textbf{Thành phần}                                                            & \textbf{Công nghệ}                                                       & \textbf{Điểm mạnh}                                                                                                            & \textbf{Điểm yếu}                                                                                                              \\
 		\midrule
-		\multirow{2}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Registry}}} & \textbf{MLflow + MinIO / S3} \newline \textit{(Đề xuất)} & Mã nguồn mở, tự host nên kiểm soát được dữ liệu nghiên cứu; tách metadata khỏi nơi lưu artifact; hỗ trợ quản lý phiên bản & Phải tự vận hành máy chủ theo dõi và cơ sở dữ liệu đi kèm \\
+		\multirow{2}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Registry}}}           & \textbf{MLflow + MinIO / S3} \newline \textit{(Đề xuất)}                 & Mã nguồn mở, tự host nên kiểm soát được dữ liệu nghiên cứu; tách metadata khỏi nơi lưu artifact; hỗ trợ quản lý phiên bản     & Phải tự vận hành máy chủ theo dõi và cơ sở dữ liệu đi kèm                                                                      \\
 		\cmidrule(l){2-4}
-		& \textbf{Weights \& Biases} & Dịch vụ có sẵn, không cần dựng hạ tầng, giao diện so sánh thí nghiệm tốt & Mã nguồn đóng, dữ liệu thí nghiệm nằm trên máy chủ bên thứ ba \\
+		                                                                               & \textbf{Weights \& Biases}                                               & Dịch vụ có sẵn, không cần dựng hạ tầng, giao diện so sánh thí nghiệm tốt                                                      & Mã nguồn đóng, dữ liệu thí nghiệm nằm trên máy chủ bên thứ ba                                                                  \\
 		\midrule
-		\multirow{3}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Serving \& Hosting}}} & \textbf{FastAPI + PyTorch (Cloud Run)} \newline \textit{(Đề xuất chính)} & Scale-to-zero, không cần máy chủ chạy liên tục; container chuẩn OCI không khóa nền tảng; giữ được môi trường \ac{CPU} cố định & Có thời gian khởi động nguội khi image PyTorch lớn; phải tự làm healthcheck và logging \\
+		\multirow{3}{*}{\parbox{1.9cm}{\raggedright\textbf{Model Serving \& Hosting}}} & \textbf{FastAPI + PyTorch (Cloud Run)} \newline \textit{(Đề xuất chính)} & Scale-to-zero, không cần máy chủ chạy liên tục; container chuẩn OCI không khóa nền tảng; giữ được môi trường \ac{CPU} cố định & Có thời gian khởi động nguội khi image PyTorch lớn; phải tự làm healthcheck và logging                                         \\
 		\cmidrule(l){2-4}
-		& \textbf{Modal} \newline \textit{(Retrain offline)} & Scale-to-zero, cấp \ac{GPU} theo yêu cầu, khởi động container nhanh & Phụ thuộc vào SDK và hạ tầng riêng của nhà cung cấp \\
+		                                                                               & \textbf{Modal} \newline \textit{(Retrain offline)}                       & Scale-to-zero, cấp \ac{GPU} theo yêu cầu, khởi động container nhanh                                                           & Phụ thuộc vào SDK và hạ tầng riêng của nhà cung cấp                                                                            \\
 		\cmidrule(l){2-4}
-		& \textbf{NVIDIA Triton / BentoML} & Triton tối ưu hiệu năng, hỗ trợ dynamic batching và nhiều \ac{GPU}; BentoML đóng gói chuẩn OCI & Triton cấu hình phức tạp và cần máy chủ chạy liên tục, dư thừa cho inference theo lô; BentoML thêm một lớp cấu hình trung gian \\
+		                                                                               & \textbf{NVIDIA Triton / BentoML}                                         & Triton tối ưu hiệu năng, hỗ trợ dynamic batching và nhiều \ac{GPU}; BentoML đóng gói chuẩn OCI                                & Triton cấu hình phức tạp và cần máy chủ chạy liên tục, dư thừa cho inference theo lô; BentoML thêm một lớp cấu hình trung gian \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-Model Endpoint chạy mô hình bằng PyTorch trên \ac{CPU}, cùng khung và cùng phiên bản thư viện với lúc train, với số luồng cố định. Đây là điều kiện để score trả về từ endpoint có thể giống hệt từng bit với score của quy trình nghiên cứu trên cùng dữ liệu. Phương án ONNX Runtime cho gói triển khai nhẹ hơn và khởi động nhanh hơn, nhưng thêm một bước chuyển đổi có thể làm score lệch ở các bit cuối và cần kiểm chứng riêng cho \ac{LSTM} có mask, nên không được chọn.
+Model Endpoint chạy mô hình bằng PyTorch trên \ac{CPU}, cùng khung và cùng phiên bản thư viện với lúc train, để score trả về từ endpoint khớp với score của quy trình nghiên cứu trên cùng dữ liệu. Phương án ONNX Runtime cho gói triển khai nhẹ hơn và khởi động nhanh hơn, nhưng thêm một bước chuyển đổi mô hình có thể làm score lệch so với lúc train và cần kiểm chứng riêng cho \ac{LSTM} có mask, nên không được chọn.
 
 % ---------------------------------------------------------------------------
 \subsubsection{Strategy, Portfolio và Presentation (Component E)}\label{sec:sys-portfolio}
@@ -603,11 +602,11 @@ Frontend Dashboard đọc dữ liệu từ Sink DB để hiển thị bảng x�
 	\renewcommand{\arraystretch}{1.16}
 	\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
 		\toprule
-		\textbf{Công nghệ} & \textbf{Điểm mạnh} & \textbf{Điểm yếu} \\
+		\textbf{Công nghệ}                                           & \textbf{Điểm mạnh}                                                                                                & \textbf{Điểm yếu}                                                                                 \\
 		\midrule
-		\textbf{Plotly Dash / Streamlit} \newline \textit{(Đề xuất)} & Thuần Python, đọc trực tiếp Sink DB; Streamlit dựng nhanh; Dash kiểm soát tương tác rõ ràng cho biểu đồ tài chính & Streamlit chạy lại toàn bộ trang mỗi lần đổi bộ lọc; Dash cần tự cấu hình triển khai \\
+		\textbf{Plotly Dash / Streamlit} \newline \textit{(Đề xuất)} & Thuần Python, đọc trực tiếp Sink DB; Streamlit dựng nhanh; Dash kiểm soát tương tác rõ ràng cho biểu đồ tài chính & Streamlit chạy lại toàn bộ trang mỗi lần đổi bộ lọc; Dash cần tự cấu hình triển khai              \\
 		\midrule
-		\textbf{Grafana / React} & Grafana có sẵn biểu đồ chuỗi thời gian và cảnh báo trên PostgreSQL; React tùy biến giao diện tự do & Grafana kém linh hoạt cho phân tích danh mục; React tốn nhiều công sức ngoài trọng tâm của đề tài \\
+		\textbf{Grafana / React}                                     & Grafana có sẵn biểu đồ chuỗi thời gian và cảnh báo trên PostgreSQL; React tùy biến giao diện tự do                & Grafana kém linh hoạt cho phân tích danh mục; React tốn nhiều công sức ngoài trọng tâm của đề tài \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -615,15 +614,15 @@ Frontend Dashboard đọc dữ liệu từ Sink DB để hiển thị bảng x�
 % ---------------------------------------------------------------------------
 \subsection{Truy vết và kiểm định hệ thống}\label{sec:sys-validation}\label{sec:sys-testing-repro}
 
-Mỗi lần chạy hằng ngày ghi một manifest vào Sink DB, đủ để tái tạo lần chạy đó: phiên bản mã nguồn, config, phiên bản mô hình cùng mã băm weights, các phân vùng Bronze đã dùng, phiên bản thư viện, số luồng, thời gian từng bước và trạng thái. Score và position được ghi theo khóa gồm ngày quyết định, phiên bản mô hình và mã lần chạy. Chạy lại một ngày phải cho ra đúng kết quả cũ; khi dữ liệu nguồn được sửa muộn, lần chạy mới tạo một phiên bản mới được đánh dấu là hiện hành thay vì ghi đè bản cũ.
+Mỗi lần chạy hằng ngày ghi một manifest vào Sink DB, đủ để tái tạo lần chạy đó: phiên bản mã nguồn, config, phiên bản mô hình cùng mã băm weights, các phân vùng Bronze đã dùng, phiên bản thư viện, thời gian từng bước và trạng thái. Score và position được ghi theo khóa gồm ngày quyết định, phiên bản mô hình và mã lần chạy. Chạy lại một ngày phải cho ra đúng kết quả cũ; khi dữ liệu nguồn được sửa muộn, lần chạy mới tạo một phiên bản mới được đánh dấu là hiện hành thay vì ghi đè bản cũ.
 
 Kế hoạch kiểm định gồm ba nội dung, thực hiện trước khi hệ thống chạy trên dữ liệu thật:
 \begin{itemize}
-	\item \textbf{Không rò rỉ tương lai.} Phép thử look-ahead thay đổi dữ liệu từ mốc $t_0$ trở đi và xác nhận mọi score và position trước $t_0$ không đổi. Phép thử append-stability tính lớp Gold tại hai mốc kết thúc $T_1 < T_2$ và yêu cầu phần giao nhau không đổi: giống hệt từng bit khi không có mã mới vào danh sách tổng, và chỉ lệch ở mức sai số làm tròn khi có mã mới, vì các thống kê cross-section được tính lại trên tập thành viên lớn hơn.
-	\item \textbf{Nhất quán với quy trình nghiên cứu, ở hai mức.} Ở mức mã, trên cùng một bản dữ liệu và cùng môi trường chạy, feature ở Gold và score trả về từ Model Endpoint phải giống hệt từng bit với kết quả của quy trình nghiên cứu. Ở mức dữ liệu, score tính từ dữ liệu API và từ dữ liệu \ac{CRSP} trên khoảng thời gian cả hai nguồn cùng có dữ liệu chỉ cần lệch nhau trong một ngưỡng được chốt ở bước đặc tả. Phép kiểm ở mức mã được chạy lại mỗi khi một phiên bản mô hình mới được deploy.
+	\item \textbf{Không rò rỉ tương lai.} Phép thử look-ahead thay đổi dữ liệu từ mốc $t_0$ trở đi và xác nhận mọi score và position trước $t_0$ không đổi. Phép thử append-stability tính lớp Gold tại hai mốc kết thúc $T_1 < T_2$ và yêu cầu phần giao nhau không đổi, ngoài sai số làm tròn khi danh sách tổng có thêm mã mới, vì các thống kê cross-section khi đó được tính lại trên tập thành viên lớn hơn.
+	\item \textbf{Nhất quán với quy trình nghiên cứu, ở hai mức.} Ở mức mã, trên cùng một bản dữ liệu và cùng môi trường chạy, feature ở Gold và score trả về từ Model Endpoint phải khớp với kết quả của quy trình nghiên cứu. Ở mức dữ liệu, score tính từ dữ liệu API và từ dữ liệu \ac{CRSP} trên khoảng thời gian cả hai nguồn cùng có dữ liệu chỉ cần lệch nhau trong một ngưỡng được chốt ở bước đặc tả. Phép kiểm ở mức mã được chạy lại mỗi khi một phiên bản mô hình mới được deploy.
 	\item \textbf{Kịch bản biên và sự cố vận hành.} Do giới hạn bản quyền của dữ liệu lịch sử, bộ kiểm thử tự động chạy trên dữ liệu tổng hợp, mô phỏng mã niêm yết muộn, hủy niêm yết đột ngột, ngày chia tách cổ phiếu, khoảng trống giá, phiên khối lượng bằng 0 và thay đổi phân ngành. Các sự cố vận hành được kiểm riêng: nguồn dữ liệu chính lỗi, thiếu giá của một phần thành viên, ngày nghỉ lễ, chạy lại một ngày đã xong, và tiếp tục sau khi một bước lỗi giữa chừng.
 \end{itemize}
 
 \section*{Tóm tắt chương}
 
-Chương này trình bày cả phần phương pháp luận lẫn kiến trúc triển khai cho hệ thống xếp hạng cổ phiếu và xây dựng danh mục chịu phí. Mô hình xếp hạng Gated LSTM--Transformer gồm Market Gate, LSTM 2 lớp kèm attention pooling, Transformer cross-section không positional encoding, skip connection và z-score. Mô hình được huấn luyện trên hai tầm dự báo $t+1$ và $t+5$ bằng Soft-Rank Spearman Loss, SWA trên 3 checkpoint có điểm validation cao nhất và kiểm chứng walk-forward 14 fold (2011--2024). Tầng danh mục chuyển hóa điểm dự báo thành 14 chiến lược định trước dùng Rank và Top 10\%, trên mô hình cố định quy mô sổ lệnh. Các chiến lược ghép từ 5 khối xử lý nhân quả: nghịch đảo biến động, trung hòa ngành--beta--biến động, EMA bán rã 5 phiên, vùng đệm hoặc vùng không giao dịch, và giữ lệnh 5 phiên. Mục~\ref{ch:system} đề xuất kiến trúc \ac{MLOps} end-to-end xử lý theo lô sau mỗi phiên, gồm năm thành phần (A--E): Data Ingestion, Data Warehouse ba lớp gắn Sink DB với bước ghép dữ liệu API vào chuỗi \ac{CRSP}, Model Lifecycle chạy offline, Model Serving qua Model Endpoint, và Strategy/Dashboard. Mục này cũng phân tích lựa chọn tech stack, cách truy vết mỗi lần chạy và quy trình kiểm định, trong đó tính nhất quán với quy trình nghiên cứu được kiểm ở mức mã và mức dữ liệu. Chương~\ref{ch:experiments} tiếp theo trình bày kết quả thực nghiệm chi tiết trên hai tầm dự báo và đánh giá hiệu quả danh mục mô phỏng sau chi phí.
+Chương này trình bày cả phần phương pháp luận lẫn kiến trúc triển khai cho hệ thống xếp hạng cổ phiếu và xây dựng danh mục chịu phí. Mô hình xếp hạng Gated LSTM--Transformer gồm Market Gate, \acs{LSTM} 2 lớp kèm attention pooling, Transformer cross-section không positional encoding, skip connection và z-score. Mô hình được huấn luyện trên hai tầm dự báo $t+1$ và $t+5$ bằng Soft-Rank Spearman Loss, SWA trên 3 checkpoint có điểm validation cao nhất và kiểm chứng walk-forward 14 fold (2011--2024). Tầng danh mục chuyển hóa điểm dự báo thành 14 chiến lược định trước dùng Rank và Top 10\%, trên mô hình cố định quy mô sổ lệnh. Các chiến lược ghép từ 5 khối xử lý nhân quả: nghịch đảo biến động, trung hòa ngành--beta--biến động, EMA bán rã 5 phiên, vùng đệm hoặc vùng không giao dịch, và giữ lệnh 5 phiên. Mục~\ref{ch:system} đề xuất kiến trúc \ac{MLOps} end-to-end xử lý theo lô sau mỗi phiên, gồm năm thành phần (A--E): Data Ingestion, Data Warehouse ba lớp gắn Sink DB với bước ghép dữ liệu API vào chuỗi \ac{CRSP}, Model Lifecycle chạy offline, Model Serving qua Model Endpoint, và Strategy/Dashboard. Mục này cũng phân tích lựa chọn tech stack, cách truy vết mỗi lần chạy và quy trình kiểm định, trong đó tính nhất quán với quy trình nghiên cứu được kiểm ở mức mã và mức dữ liệu. Chương~\ref{ch:experiments} tiếp theo trình bày kết quả thực nghiệm chi tiết trên hai tầm dự báo và đánh giá hiệu quả danh mục mô phỏng sau chi phí.

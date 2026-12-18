@@ -49,9 +49,21 @@ Nếu phát hiện gian lận, Nhóm chịu hoàn toàn trách nhiệm trước 
 
 \newpage
 \frontchapter{Lời cảm ơn}
-Trước hết, nhóm xin gửi lời cảm ơn chân thành và sâu sắc đến hai Giảng viên hướng dẫn là TS.~Phạm An Vinh và TS.~Nguyễn An Khương. Trong suốt quá trình thực hiện Đồ án chuyên ngành, hai Thầy đã tận tình định hướng đề tài, đóng góp nhiều nhận xét chuyên môn về phương pháp nghiên cứu định lượng, kiến trúc hệ thống và cách trình bày khoa học, giúp nhóm tháo gỡ nhiều vướng mắc và từng bước hoàn thiện báo cáo.
+Trước hết, nhóm xin gửi lời cảm ơn sâu sắc nhất đến TS.~Phạm An Vinh vì những hướng dẫn chuyên môn ý nghĩa và định hướng tầm nhìn xuyên suốt đề tài. Kiến thức chuyên sâu của Thầy về tài chính định lượng cùng những góc nhìn thực tiễn đối với các chiến lược \eng{alpha} là nền tảng cốt lõi cho nghiên cứu này. Kinh nghiệm thực tế của Thầy đã giúp nhóm giải quyết các bài toán phức tạp trong mô hình hóa thị trường tài chính, nhận diện xu hướng thống kê và phân tích động học vi cấu trúc thị trường. Bên cạnh đó, sự giám sát chặt chẽ của Thầy đã nâng cao đáng kể độ chính xác của các phân tích định lượng, từ đánh giá thực nghiệm, thiết kế đặc trưng cho đến kiểm thử hồi cứu (\eng{backtesting}) các \eng{pipeline} xếp hạng cổ phiếu.
+
+\medskip
+
+Nhóm cũng xin bày tỏ lòng biết ơn chân thành đến giảng viên hướng dẫn TS.~Nguyễn An Khương. Sự hỗ trợ quý báu và định hướng học thuật kiên định của Thầy đã giúp nhóm mài giũa tư duy kỹ thuật và rèn luyện phương pháp tiếp cận chặt chẽ, có hệ thống trong cả nghiên cứu lẫn hiện thực kỹ thuật. Nhóm đặc biệt trân trọng việc Thầy đã tận tình cung cấp các tài liệu nền tảng và tài liệu chuyên ngành, đóng vai trò then chốt trong việc hình thành, tổ chức cấu trúc và hoàn thành các mục tiêu nghiên cứu của đề tài.
+
+\medskip
+
+Nhóm cũng xin gửi lời cảm ơn chân thành đến anh Nguyễn Dương Nhật (Học viên Thạc sĩ, \href{https://www.fau.de/}{FAU}) và chị Trương Nguyễn Duyên Anh (Sinh viên Cử nhân, \href{https://www.uni-augsburg.de/en/}{Universität Augsburg}) vì sự hỗ trợ quý báu trong việc tìm kiếm, thu thập và tổng hợp bộ dữ liệu sử dụng trong đề tài. Những nỗ lực chung của anh chị trong khâu thu thập, chuẩn bị dữ liệu và thiết kế kiến trúc đã tạo nên nền tảng kỹ thuật thiết yếu cho quá trình phân tích thực nghiệm và kiểm chứng các mô hình định lượng.
+
+\medskip
 
 Nhóm cũng xin trân trọng cảm ơn quý Thầy Cô trong Hội đồng đánh giá --- TS.~Nguyễn Quang Hùng, ThS.~Nguyễn Hữu Hiếu và ThS.~Trần Trương Tuấn Phát --- cùng tập thể quý Thầy Cô Khoa Khoa học và Kỹ thuật Máy tính, Trường Đại học Bách khoa -- ĐHQG TP.HCM đã trang bị nền tảng kiến thức vững chắc và dành thời gian đọc, nhận xét để nhóm tiếp tục nâng cao chất lượng đề tài cho giai đoạn Luận văn tốt nghiệp.
+
+\medskip
 
 Cuối cùng, nhóm xin cảm ơn gia đình và bạn bè đã luôn động viên, tạo điều kiện thuận lợi trong suốt thời gian học tập và nghiên cứu.
 
@@ -61,7 +73,7 @@ Chiến lược long--short theo cross-section xếp hạng cổ phiếu mỗi n
 
 Dữ liệu được dựng theo nguyên tắc point-in-time trên các cổ phiếu từng thuộc chỉ số Russell 1000 giai đoạn 2000--2024, kể cả các mã đã hủy niêm yết. Mô hình học sâu kết hợp diễn biến giá của từng cổ phiếu với sự so sánh giữa các cổ phiếu trong cùng ngày, điều chỉnh theo trạng thái thị trường, và được huấn luyện trực tiếp để xếp hạng cho hai tầm dự báo 1 ngày và 5 ngày. Tầng danh mục so sánh các cơ chế kiểm soát turnover dưới chi phí giao dịch. Toàn bộ quy trình được đánh giá out-of-sample theo từng năm trong giai đoạn 2011--2024. Đề tài cũng thiết kế kiến trúc \ac{MLOps} để vận hành quy trình hằng ngày trên dữ liệu mới.
 
-Tín hiệu của cả hai mô hình dương ở mọi năm kiểm tra. Ở tầng danh mục, chi phí giao dịch là yếu tố quyết định, và mức kiểm soát turnover cần thiết phụ thuộc vào độ bền của tín hiệu: tín hiệu 1 ngày đổi nhanh cần cả làm mượt lẫn lọc lệnh nhỏ, còn tín hiệu 5 ngày bền hơn chỉ cần một vùng đệm. Ở mức phí 5~\ac{bps}, danh mục tốt nhất đạt Sharpe ròng 0{,}734, cao hơn 0{,}687 của danh mục đồng tỷ trọng, với mức sụt giảm tối đa thấp hơn rõ rệt.
+Tín hiệu của cả hai mô hình dương ở mọi năm kiểm tra. Ở tầng danh mục, chi phí giao dịch là yếu tố quyết định, và mức kiểm soát turnover cần thiết phụ thuộc vào độ bền của tín hiệu: tín hiệu 1 ngày đổi nhanh cần cả làm mượt lẫn lọc lệnh nhỏ, còn tín hiệu 5 ngày bền hơn chỉ cần một vùng đệm. Ở mức phí 5~\ac{bps}, danh mục tốt nhất đạt Sharpe ròng 0{,}734 với mức sụt giảm tối đa chỉ 11{,}024\%.
 
 \vspace{0.5em}
 \noindent\textbf{Từ khóa:} xếp hạng cổ phiếu, học sâu, Transformer, \eng{learning-to-rank}, danh mục \eng{long--short}, chi phí giao dịch, \eng{point-in-time}, MLOps.
