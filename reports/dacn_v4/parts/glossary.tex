@@ -19,19 +19,17 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			\bottomrule
 			\endfoot
 			\multicolumn{3}{@{}l}{\textbf{Thuật ngữ giữ nguyên tiếng Anh}}                                                                                                                                                           \\
-			\midrule
 			\eng{ablation}                     & giữ nguyên                            & Thí nghiệm bỏ hoặc thay từng thành phần để đo đóng góp của thành phần đó.                                                                   \\
 			\eng{alpha}                        & giữ nguyên                            & Phần lợi suất vượt trội không giải thích được bởi rủi ro thị trường chung.                                                                  \\
 			\eng{append-stability}             & giữ nguyên                            & Kéo dài ngày kết thúc dữ liệu không làm đổi các giá trị quá khứ đã tính.                                                                    \\
 			\eng{attention pooling}            & giữ nguyên                            & Gộp chuỗi trạng thái ẩn thành một vector bằng trọng số chú ý học được.                                                                      \\
 			\eng{backtest}                     & giữ nguyên                            & Mô phỏng một chiến lược trên dữ liệu lịch sử để ước lượng hiệu quả.                                                                         \\
 			\eng{baseline}                     & giữ nguyên                            & Phương án tham chiếu đơn giản dùng để so sánh.                                                                                              \\
-			\eng{benchmark}                    & giữ nguyên                            & Chuẩn so sánh (chỉ số hoặc danh mục) để đánh giá hiệu quả tương đối.                                                                        \\
 			\eng{burn-in}                      & giữ nguyên                            & Các lần chạy trước ngày bắt đầu để trạng thái ban đầu ổn định.                                                                              \\
 			\eng{cell state}                   & giữ nguyên                            & Vector bộ nhớ dài hạn của \acs{LSTM}, cập nhật cộng tính.                                                                                   \\
 			\eng{cross-section}                & giữ nguyên                            & Tập các cổ phiếu được quan sát tại cùng một thời điểm.                                                                                      \\
+			\eng{dashboard}                    & giữ nguyên                            & Giao diện hiển thị bảng xếp hạng, danh mục và đường lợi suất cho người dùng. \\
 			\eng{drawdown}                     & giữ nguyên                            & Mức sụt giảm của giá trị danh mục so với đỉnh gần nhất trước đó.                                                                            \\
-			\eng{drift}                        & giữ nguyên                            & Sự thay đổi theo thời gian của phân phối dữ liệu đầu vào hoặc của quan hệ giữa feature và label, làm mô hình kém dần.                       \\
 			\eng{dropout}                      & giữ nguyên                            & Tắt ngẫu nhiên một phần nơ-ron khi huấn luyện để điều chuẩn.                                                                                \\
 			\eng{embargo}                      & giữ nguyên                            & Khoảng dữ liệu bỏ qua giữa các tập để chặn rò rỉ do tự tương quan.                                                                          \\
 			\eng{embedding}                    & giữ nguyên                            & Biểu diễn một đối tượng hoặc một chuỗi bằng vector số thực.                                                                                 \\
@@ -40,9 +38,10 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			\eng{feature}                      & giữ nguyên                            & Biến đầu vào của mô hình.                                                                                                                   \\
 			\eng{fold}                         & giữ nguyên                            & Một lần chia huấn luyện, kiểm định và kiểm tra trong lược đồ kiểm chứng.                                                                    \\
 			\eng{gating}                       & giữ nguyên                            & Cơ chế nhân trọng số (cổng) để khuếch đại hoặc làm yếu từng feature.                                                                        \\
+			\eng{gradient}                     & giữ nguyên                            & Vector đạo hàm của hàm loss theo tham số mô hình.                                                                                           \\
+			\eng{hard-to-borrow}               & giữ nguyên                            & Cổ phiếu khó vay để bán khống, thường có phí vay cao hoặc không vay được. \\
 			\eng{head}                         & giữ nguyên                            & Một nhánh chú ý riêng trong cơ chế chú ý nhiều đầu.                                                                                         \\
 			\eng{hidden state}                 & giữ nguyên                            & Vector đầu ra của mạng hồi quy tại mỗi bước.                                                                                                \\
-			\eng{gradient}                     & giữ nguyên                            & Vector đạo hàm của hàm loss theo tham số mô hình.                                                                                           \\
 			\eng{hysteresis}                   & giữ nguyên                            & Quy tắc vào và ra một nhóm theo hai ngưỡng khác nhau, nên trạng thái hiện tại phụ thuộc vào trạng thái trước đó.                            \\
 			\eng{inference}                    & giữ nguyên                            & Bước dùng mô hình đã train để tính điểm trên dữ liệu mới.                                                                                   \\
 			\eng{ingestion}                    & giữ nguyên                            & Bước kéo dữ liệu từ nguồn bên ngoài vào hệ thống lưu trữ.                                                                                   \\
@@ -61,6 +60,7 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			Model Registry                     & giữ nguyên                            & Kho lưu các phiên bản mô hình đã đăng ký cùng artifact và metadata, và đánh dấu phiên bản đang dùng cho inference.                          \\
 			\eng{momentum}                     & giữ nguyên                            & Hiện tượng cổ phiếu tăng (giảm) trong quá khứ có xu hướng tiếp tục tăng (giảm) trong kỳ kế tiếp.                                            \\
 			\eng{multi-head attention}         & giữ nguyên                            & Nhiều phép chú ý song song trên các không gian con rồi ghép lại.                                                                            \\
+			\eng{offline}                      & giữ nguyên                            & Chạy tách khỏi chuỗi xử lý hằng ngày, không ảnh hưởng tới bảng xếp hạng của phiên. \\
 			\eng{out-of-sample}                & giữ nguyên                            & Dữ liệu không được dùng trong huấn luyện hay lựa chọn mô hình.                                                                              \\
 			\eng{overfitting}                  & giữ nguyên                            & Mô hình khớp cả nhiễu của dữ liệu huấn luyện nên tổng quát hóa kém.                                                                         \\
 			\eng{permutahedron}                & giữ nguyên                            & Đa diện có các đỉnh là mọi hoán vị của một vector, dùng để xây dựng toán tử xếp hạng khả vi.                                                \\
@@ -71,9 +71,12 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			\eng{pre-norm}                     & giữ nguyên                            & Cách đặt chuẩn hóa theo lớp trước mỗi khối con của Transformer.                                                                             \\
 			\eng{purge}                        & giữ nguyên                            & Loại các mẫu huấn luyện có label chồng lấn thời gian với tập kế tiếp.                                                                       \\
 			RankGauss                          & giữ nguyên                            & Đổi giá trị thành hạng phân vị trong ngày rồi ánh xạ qua hàm phân phối ngược của phân phối chuẩn tắc.                                       \\
+			\eng{retrain}                      & giữ nguyên                            & Train lại mô hình trên dữ liệu mở rộng theo lịch định kỳ. \\
 			\eng{scaled dot-product attention} & giữ nguyên                            & Chú ý dựa trên tích vô hướng giữa truy vấn và khóa, chia cho căn bậc hai số chiều.                                                          \\
 			\eng{seed}                         & giữ nguyên                            & Giá trị khởi tạo của bộ sinh số ngẫu nhiên.                                                                                                 \\
 			\eng{self-attention}               & giữ nguyên                            & Cơ chế mỗi phần tử tổng hợp thông tin từ các phần tử khác theo độ tương đồng.                                                               \\
+			\eng{short squeeze}                & giữ nguyên                            & Giá tăng mạnh buộc bên bán khống mua lại để đóng vị thế, đẩy giá tăng thêm. \\
+			\eng{signal}                       & giữ nguyên                            & Tỷ trọng danh mục mục tiêu tính từ điểm dự báo của một phiên. \\
 			\eng{soft ranking}                 & giữ nguyên                            & Phép xấp xỉ khả vi của toán tử xếp hạng.                                                                                                    \\
 			\eng{softmax}                      & giữ nguyên                            & Biến một vector số thực thành phân phối xác suất tỷ lệ với hàm mũ của từng thành phần.                                                      \\
 			\eng{survivorship bias}            & giữ nguyên                            & Sai lệch do chỉ giữ lại các mã còn tồn tại tới cuối giai đoạn.                                                                              \\
@@ -85,9 +88,8 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			\eng{walk-forward}                 & giữ nguyên                            & Lược đồ huấn luyện trên quá khứ, kiểm tra trên giai đoạn kế tiếp rồi trượt tới.                                                             \\
 			\eng{weight decay}                 & giữ nguyên                            & Phạt độ lớn tham số khi cập nhật để điều chuẩn.                                                                                             \\
 			\eng{z-score}                      & giữ nguyên                            & Giá trị đã trừ trung bình và chia cho độ lệch chuẩn.                                                                                        \\
-			\midrule
+			\addlinespace
 			\multicolumn{3}{@{}l}{\textbf{Thuật ngữ dịch sang tiếng Việt}}                                                                                                                                                           \\
-			\midrule
 			attention                          & cơ chế chú ý                          & Tổng hợp thông tin từ nhiều phần tử theo trọng số học được.                                                                                 \\
 			beta-neutral                       & trung tính beta                       & Danh mục có tổng tỷ trọng nhân beta bằng 0, không phụ thuộc tuyến tính vào lợi suất thị trường.                                             \\
 			breadth                            & độ rộng                               & Số cược gần độc lập mỗi năm trong \eng{Fundamental Law of Active Management}.                                                               \\
@@ -109,13 +111,12 @@ Bảng dưới đây liệt kê các thuật ngữ chuyên ngành dùng trong b�
 			key / query / value                & khóa / truy vấn / giá trị             & Ba phép chiếu của token trong cơ chế chú ý.                                                                                                 \\
 			learning rate                      & tốc độ học                            & Hệ số nhân của bước cập nhật tham số theo gradient.                                                                                         \\
 			listwise / pairwise / pointwise    & theo danh sách / theo cặp / theo điểm & Ba họ hàm loss của learning-to-rank.                                                                                                        \\
-			market impact                      & tác động giá                          & Biến động giá bất lợi do chính lệnh giao dịch gây ra.                                                                                       \\
+			market impact                      & tác động thị trường                   & Biến động giá bất lợi do chính lệnh giao dịch gây ra.                                                                                       \\
 			market regime                      & trạng thái thị trường                 & Trạng thái chung của thị trường trong một giai đoạn, mô tả bằng các chuỗi như biến động, độ phân tán và độ rộng.                            \\
 			metadata                           & siêu dữ liệu                          & Thông tin mô tả một đối tượng dữ liệu hoặc một lần chạy, như thời điểm, phiên bản và tham số.                                               \\
 			multiple testing                   & đa kiểm định                          & Thử nhiều cấu hình trên cùng dữ liệu, làm tăng xác suất kết quả tốt do ngẫu nhiên.                                                          \\
 			no-trade region                    & vùng không giao dịch                  & Vùng tỷ trọng mà trong đó giữ nguyên vị thế tối ưu hơn giao dịch.                                                                           \\
 			normalization                      & chuẩn hóa                             & Phép biến đổi đưa giá trị về một thang đo chung.                                                                                            \\
-			overlapping tranches               & lớp gối đầu                           & Các phần danh mục lập ở các ngày khác nhau và nắm giữ chồng lấn.                                                                            \\
 			portfolio                          & danh mục                              & Tập các vị thế cùng tỷ trọng nắm giữ.                                                                                                       \\
 			provenance                         & nguồn gốc                             & Thông tin truy một kết quả về mã, cấu hình, dữ liệu và môi trường đã sinh ra nó.                                                            \\
 			recurrent neural network           & mạng hồi quy                          & Mạng nơ-ron xử lý chuỗi bằng cách cập nhật trạng thái ẩn qua từng bước thời gian.                                                           \\

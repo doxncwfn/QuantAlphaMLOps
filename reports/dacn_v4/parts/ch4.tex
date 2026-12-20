@@ -9,7 +9,7 @@ Chương này biến lịch sử giá thô thành input và label cho mô hình 
 % =====================================================================
 \section{Nguồn dữ liệu}\label{sec:data-sources}
 
-Đề tài dùng giá ngày giai đoạn 2000--2024 của mọi cổ phiếu từng thuộc chỉ số Russell 1000, trích từ cơ sở dữ liệu \ac{CRSP} qua hệ thống \ac{WRDS}. Russell 1000 gồm khoảng 1.000 cổ phiếu vốn hóa lớn nhất trong Russell 3000E và chiếm 90--95\% vốn hóa có thể đầu tư của thị trường cổ phiếu Mỹ~\cite{ftserussell2026}. So với S\&P 500, thành viên của Russell 1000 được xác định cơ học theo vốn hóa, nên tránh được sai lệch chọn lọc do ủy ban S\&P 500 xét thêm lợi nhuận GAAP~\cite{chang2015,bendavid2019}. Lịch tái cơ cấu của chỉ số được công bố trước, diễn ra vào tháng 6 hằng năm (mỗi nửa năm kể từ 2026), và tác động thanh khoản của nó đã được nghiên cứu rộng rãi~\cite{ftserussell2026,madhavan2003,petajisto2011,cremers2009,appel2016}. So với Russell 3000, việc bỏ khoảng 2.000 mã vốn hóa nhỏ giúp tránh chi phí tác động giá và ràng buộc bán khống cao~\cite{patatoukas2022}. Tập còn lại vẫn đủ rộng cho bài toán xếp hạng: 1.000 mã tạo ra $\binom{1000}{2} = 499.500$ cặp so sánh mỗi ngày, gấp khoảng bốn lần S\&P 500.
+Đề tài dùng giá ngày giai đoạn 2000--2024 của mọi cổ phiếu từng thuộc chỉ số Russell 1000, trích từ cơ sở dữ liệu \ac{CRSP} qua hệ thống \ac{WRDS}. Russell 1000 gồm khoảng 1.000 cổ phiếu vốn hóa lớn nhất trong Russell 3000E và chiếm 90--95\% vốn hóa có thể đầu tư của thị trường cổ phiếu Mỹ~\cite{ftserussell2026}. So với S\&P 500, thành viên của Russell 1000 được xác định cơ học theo vốn hóa, nên tránh được sai lệch chọn lọc do ủy ban S\&P 500 xét thêm lợi nhuận GAAP~\cite{chang2015,bendavid2019}. Lịch tái cơ cấu của chỉ số được công bố trước, diễn ra vào tháng 6 hằng năm (mỗi nửa năm kể từ 2026), và tác động thanh khoản của nó đã được nghiên cứu rộng rãi~\cite{ftserussell2026,madhavan2003,petajisto2011,cremers2009,appel2016}. So với Russell 3000, việc bỏ khoảng 2.000 mã vốn hóa nhỏ giúp tránh chi phí tác động thị trường và ràng buộc bán khống cao~\cite{patatoukas2022}. Tập còn lại vẫn đủ rộng cho bài toán xếp hạng: 1.000 mã tạo ra $\binom{1000}{2} = 499.500$ cặp so sánh mỗi ngày, gấp khoảng bốn lần S\&P 500.
 
 Danh sách thành viên hiện tại của chỉ số chỉ gồm những công ty còn tồn tại, nên dùng nó cho quá khứ sẽ gây survivorship bias~\cite{Brown1992,Elton1996}. Đề tài vì vậy hợp danh sách Russell 1000 của mọi năm thành một \emph{danh sách tổng}, rồi trích \emph{toàn bộ lịch sử giao dịch} của các mã trong đó, kể cả giai đoạn trước khi vào và sau khi rời chỉ số. Nhờ vậy, các mã đã bị thâu tóm, phá sản hoặc hủy niêm yết vẫn có mặt trong dữ liệu ở đúng những năm chúng còn giao dịch. Danh sách tổng chưa phải tập cổ phiếu mà mô hình xếp hạng: mỗi ngày, một bộ lọc thanh khoản chỉ dùng thông tin quá khứ chọn ra từ đó một \emph{universe giao dịch} gồm $K = 1000$ mã (mục~\ref{sec:data-filter}).
 
@@ -52,15 +52,15 @@ và phần còn lại của chương viết gọn $R_{i,d} \equiv R^{\text{tổn
 		\midrule
 		\multicolumn{2}{@{}l}{\textit{Quy mô}}                                                         \\
 		Số dòng giá--khối lượng                                                 & 10.160.300           \\
-		Số mã có giao dịch                                                      & 2.927                \\
+		Số mã có giao dịch (trong 2.931 mã của danh sách tổng)                  & 2.927                \\
 		Số phiên giao dịch                                                      & 6.163                \\
-		\midrule
+		\addlinespace
 		\multicolumn{2}{@{}l}{\textit{Hủy niêm yết}}                                                   \\
 		Tổng số sự kiện                                                         & 1.443                \\
 		\quad sáp nhập / loại khỏi sàn / chuyển sàn / thanh lý                  & 1.170 / 221 / 45 / 7 \\
 		\quad thuộc tập thành viên Russell 1000 giai đoạn 2000--2024            & 1.313                \\
 		\quad có $R^{\text{dl}}$ dạng số / khuyết (giữ nguyên trạng thái thiếu) & 1.426 / 17           \\
-		\midrule
+		\addlinespace
 		\multicolumn{2}{@{}l}{\textit{Tỷ lệ giá trị thiếu}}                                            \\
 		Giá đóng cửa                                                            & 0,60\%               \\
 		Khối lượng                                                              & 0,60\%               \\
@@ -105,7 +105,7 @@ Trên universe của từng phiên, mỗi cổ phiếu được biểu diễn b�
 
 \subsection{Feature của cổ phiếu}\label{sec:data-feature-list}
 
-Mọi feature được tính từ năm chuỗi giá--khối lượng và lợi suất tổng của từng mã, qua hai dạng lợi suất log. Về hình thức, với một mã cố định tại phiên $s$, gọi $O_s, H_s, \mathrm{Lo}_s, C_s, V_s$ là giá mở, cao nhất, thấp nhất, đóng cửa và khối lượng chưa điều chỉnh, $P_s$ là giá đóng cửa điều chỉnh và $R_s$ là lợi suất tổng~\eqref{eq:data-dlret}. Hai dạng lợi suất log là
+Mọi feature được tính từ năm chuỗi giá--khối lượng chưa điều chỉnh, giá đóng cửa điều chỉnh và lợi suất tổng của từng mã, qua hai dạng lợi suất log. Về hình thức, với một mã cố định tại phiên $s$, gọi $O_s, H_s, \mathrm{Lo}_s, C_s, V_s$ là giá mở, cao nhất, thấp nhất, đóng cửa và khối lượng chưa điều chỉnh, $P_s$ là giá đóng cửa điều chỉnh và $R_s$ là lợi suất tổng~\eqref{eq:data-dlret}. Hai dạng lợi suất log là
 \begin{equation}
 	\ell_s = \ln\big(1 + \max(R_s, -0{,}9999)\big), \qquad
 	\ell^{c}_s = \clip\big(\ell_s,\ \ln 0{,}8,\ \ln 1{,}2\big).
@@ -113,7 +113,7 @@ Mọi feature được tính từ năm chuỗi giá--khối lượng và lợi s
 \end{equation}
 Cửa sổ trượt đếm theo hàng của bảng giá và cần đủ $n$ giá trị hợp lệ, nên thiếu một hàng làm giá trị của cả cửa sổ bị thiếu. $\mathrm{mean}_n$ và $\mathrm{std}_n$ là trung bình và độ lệch chuẩn mẫu trên $n$ hàng kết thúc tại $s$; tương quan ($\Corr_n$), hiệp phương sai ($\Cov_n$), phương sai ($\Var_n$) và mô-men trung tâm bậc ba ($m_{3,n}$) dùng công thức tổng thể (chia $n$); $\max_n, \min_n$ là cực trị trên $n$ hàng; $\Delta P_s = P_s - P_{s-1}$, $x^{+} = \max(x, 0)$ và $x^{-} = \max(-x, 0)$.
 
-Ba mươi bốn feature thuộc năm nhóm tín hiệu quen thuộc trong nghiên cứu lợi suất theo cross-section (Bảng~\ref{tab:data-features}): đảo chiều ngắn hạn và momentum trung hạn~\cite{JegadeeshTitman1993,Carhart1997}, biến động và rủi ro hệ thống, trong đó có biến động Parkinson~\cite{Parkinson1980}, thanh khoản theo Amihud~\cite{Amihud2002}, và cấu trúc giá trong phiên~\cite{Gu2020}. Chỉ hai feature là lợi suất log ngày và skewness dùng lợi suất đã cắt $\ell^c$. Các feature biến động (trừ Parkinson), Amihud illiquidity, Sharpe ratio trượt, beta, idiosyncratic volatility và max return dùng $\ell$, để giữ nguyên tín hiệu từ các phiên biến động mạnh. Feature momentum 252 phiên cần 252 hàng lịch sử, nên một mã mới niêm yết bị che bởi mask trong khoảng một năm đầu.
+Ba mươi bốn feature chia thành năm nhóm trong Bảng~\ref{tab:data-features}: giá và momentum ngắn hạn, biến động, giá và khối lượng, momentum chậm và chất lượng, cùng rủi ro, đuôi phân phối và vi cấu trúc. Các nhóm này dựng từ những tín hiệu quen thuộc trong nghiên cứu lợi suất theo cross-section: đảo chiều ngắn hạn và momentum trung hạn~\cite{JegadeeshTitman1993,Carhart1997}, biến động Parkinson~\cite{Parkinson1980}, thanh khoản theo Amihud~\cite{Amihud2002} và cấu trúc giá trong phiên~\cite{Gu2020}. Chỉ hai feature là lợi suất log ngày và skewness dùng lợi suất đã cắt $\ell^c$. Các feature biến động (trừ Parkinson), Amihud illiquidity, Sharpe ratio trượt, beta, idiosyncratic volatility và max return dùng $\ell$, để giữ nguyên tín hiệu từ các phiên biến động mạnh. Feature momentum 252 phiên cần 252 hàng lịch sử, nên một mã mới niêm yết bị che bởi mask trong khoảng một năm đầu.
 
 	{
 		\footnotesize
@@ -144,14 +144,14 @@ Ba mươi bốn feature thuộc năm nhóm tín hiệu quen thuộc trong nghiê
 			10           & Distance to high 20 phiên         & $P_s / \max_{20}(P) - 1$                                                                                         & 20              \\
 			11           & Distance to low 20 phiên          & $P_s / \min_{20}(P) - 1$                                                                                         & 20              \\
 			12           & RSI                               & $100\, a / (a + b + 10^{-12})$, $a = \mathrm{mean}_{14}(\Delta P^{+})$, $b = \mathrm{mean}_{14}(\Delta P^{-})$   & 14              \\
-			\midrule
+			\addlinespace
 			\multicolumn{4}{@{}l}{\textit{Biến động (5)}}                                                                                                                                         \\*
 			13           & Volatility 5 phiên                & $\mathrm{std}_5(\ell)$                                                                                           & 5               \\
 			14           & Volatility 20 phiên               & $\mathrm{std}_{20}(\ell)$                                                                                        & 20              \\
 			15           & Volatility 60 phiên               & $\mathrm{std}_{60}(\ell)$                                                                                        & 60              \\
 			16           & Volatility ratio                  & $\mathrm{std}_5(\ell) \,/\, \big(\mathrm{std}_{60}(\ell) + 10^{-8}\big)$                                         & 5, 60           \\
 			17           & Parkinson volatility              & $\sqrt{\mathrm{mean}_{20}(u^2) / (4 \ln 2)}$, $u = \ln \max\big(H / \max(\mathrm{Lo}, 10^{-6}),\, 1\big)$        & 20              \\
-			\midrule
+			\addlinespace
 			\multicolumn{4}{@{}l}{\textit{Giá và khối lượng (6)}}                                                                                                                                 \\*
 			18           & Volume ratio                      & $V_s / (\mathrm{mean}_{20}(V) + 10^{-9})$                                                                        & 20              \\
 			19           & Dollar volume (log)               & $\ln\big(1 + \mathrm{mean}_{20}(C V)^{+}\big)$                                                                   & 20              \\
@@ -159,12 +159,12 @@ Ba mươi bốn feature thuộc năm nhóm tín hiệu quen thuộc trong nghiê
 			21           & Price--volume correlation         & $\Corr_{20}\big(P,\ \ln(1 + V^{+})\big)$                                                                         & 20              \\
 			22           & Close location value              & $\mathrm{CLV}_s = \dfrac{(C_s - \mathrm{Lo}_s) - (H_s - C_s)}{H_s - \mathrm{Lo}_s + 10^{-8}}$                    & 1               \\
 			23           & Chaikin money flow                & $\clip\!\left(\dfrac{\mathrm{mean}_{20}(\mathrm{CLV} \cdot V)}{\mathrm{mean}_{20}(V) + 10^{-8}},\ -1,\ 1\right)$ & 20              \\
-			\midrule
+			\addlinespace
 			\multicolumn{4}{@{}l}{\textit{Momentum chậm và chất lượng (3)}}                                                                                                                       \\*
 			24           & Momentum 120--20 phiên            & $P_{s-20} / P_{s-120} - 1$                                                                                       & 120             \\
 			25           & Momentum 252--20 phiên            & $P_{s-20} / P_{s-252} - 1$                                                                                       & 252             \\
 			26           & Sharpe ratio trượt                & $\mathrm{mean}_{60}(\ell) / (\mathrm{std}_{60}(\ell) + 10^{-8})$                                                 & 60              \\
-			\midrule
+			\addlinespace
 			\multicolumn{4}{@{}l}{\textit{Rủi ro, đuôi phân phối và vi cấu trúc (8)}}                                                                                                             \\*
 			27           & Beta                              & $\beta_{i,s}$, xem~\eqref{eq:data-beta}                                                                          & 60              \\
 			28           & Idiosyncratic volatility          & $\sigma^{\text{idio}}_{i,s}$, xem~\eqref{eq:data-idio}                                                           & 20              \\
@@ -194,7 +194,7 @@ Giá trị thô của một feature có phân phối lệch và nhiều outlier,
 	u(x)           & = \clip\!\left(\frac{\mathrm{lo}(x) + \mathrm{hi}(x)}{2\, n_{\text{ref}}},\ \frac{0{,}5}{n_{\text{ref}}},\ 1 - \frac{0{,}5}{n_{\text{ref}}}\right), \nonumber \\
 	z(x)           & = \Phi^{-1}\big(u(x)\big) = \sqrt{2}\,\erfinv\big(2u(x) - 1\big), \label{eq:data-rankgauss}
 \end{align}
-còn giá trị thiếu nhận $z = 0$, tức trung vị. Phép biến đổi này kéo outlier về một thang hữu hạn, cụ thể là $\pm 3{,}29$ khi $n = 1000$, mà vẫn giữ nguyên thứ tự (Hình~\ref{fig:data-rankgauss}). Các giá trị trùng nhau nhận cùng hạng, và vì $z$ chỉ phụ thuộc $\mathcal{M}_s$ nên phép chuẩn hóa giữ được append-stability. Trường hợp biên xảy ra trước lần làm mới universe đầu tiên của giai đoạn burn-in, khi $|\mathcal{M}_s| < 2$: cận dưới $n_{\text{ref}} \ge 2$ gán $u = 0{,}25$, tức $z \approx -0{,}674$, cho các ô không thiếu, còn mã ngoài universe có giá trị lớn hơn ở ngày chỉ có một thành viên nhận $z = 0$. Trường hợp này chỉ xuất hiện trong giai đoạn burn-in, trước giai đoạn test 2011--2024.
+còn giá trị thiếu nhận $z = 0$, tức trung vị. Phép biến đổi này kéo outlier về một thang hữu hạn, cụ thể là $\pm 3{,}29$ khi $n = 1000$, mà vẫn giữ nguyên thứ tự (Hình~\ref{fig:data-rankgauss}). Các giá trị trùng nhau nhận cùng hạng, và vì $z$ chỉ phụ thuộc $\mathcal{M}_s$ nên phép chuẩn hóa giữ được append-stability. Ngày có ít hơn 20 mã có giá trị trong $\mathcal{M}_s$ thì mọi ô nhận $z = 0$. Trường hợp này chỉ xuất hiện trong giai đoạn burn-in, trước giai đoạn test 2011--2024.
 
 \begin{figure}[H]\centering
 	\input{images/tikz/data_rankgauss}
@@ -258,19 +258,17 @@ Theo quy ước này, input và label hoàn toàn tách biệt về thời gian 
 		Cửa sổ input $X_t$ và mask $m_t$                & các hàng $t-60, \dots, t-1$                               & \ref{sec:data-labels}       \\
 		Label 1 ngày $y^{(1)}_{i,t}$                    & phiên $t$ (đóng cửa $t-1$ tới đóng cửa $t$)               & \ref{sec:data-labels}       \\
 		Label 5 ngày $R^{(5)}_{i,t}$                    & các phiên $t, \dots, t+4$                                 & \ref{sec:data-labels}       \\
-		Phân ngành SIC                                  & bản ghi có ngày hiệu lực $\le t$                          & \ref{sec:method-factor-opt} \\
+		Phân ngành SIC                                  & bản ghi point-in-time theo ngày hiệu lực                  & \ref{sec:method-factor-opt} \\
 		Trọng số danh mục $w_t$                         & điểm tại $t$, lợi suất đến phiên $t-1$                    & \ref{sec:method-portfolio}  \\
 		Lợi suất danh mục ngày $t$                      & $\sum_i w_{i,t} R_{i,t}$                                  & \ref{sec:method-simulation} \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-Quy ước trên dựa vào hai giả định thực thi. Giả định thứ nhất là độ trễ vào lệnh bằng 0: hệ thống chấm điểm và vào lệnh ngay tại đóng cửa $t-1$, thay vì trễ một phiên sang đóng cửa $t$. Giả định thứ hai là phân ngành SIC có hiệu lực ngay trong ngày thay đổi.
-
 % =====================================================================
 \section{Mẫu train}\label{sec:data-labels}
 
-Mỗi mẫu train ứng với một ngày quyết định và gồm bốn thành phần: cửa sổ input của $K$ slot, vector trạng thái thị trường, mask cho biết slot nào hợp lệ, và label. Đề tài dùng hai label lợi suất thô cho hai tầm dự báo, ngắn hạn 1 phiên ($t+1$) và trung hạn 5 phiên ($t+5$), cùng tính từ chuỗi lợi suất tổng~\eqref{eq:data-dlret}, và mỗi tầm dự báo có một mô hình riêng. Tên gọi $t+1$ và $t+5$ đếm từ mốc đóng cửa $t-1$: label $t+1$ là lợi suất của phiên kế tiếp sau mốc đó, tức phiên $t$, còn label $t+5$ gộp các phiên $t, \dots, t+4$.
+Mỗi mẫu train ứng với một ngày quyết định và gồm bốn thành phần: cửa sổ input của $K$ slot, vector trạng thái thị trường, mask cho biết slot nào hợp lệ, và label. Đề tài dùng hai label lợi suất thô cho hai tầm dự báo, ngắn hạn 1 phiên ($t+1$) và trung hạn 5 phiên ($t+5$), cùng tính từ chuỗi lợi suất tổng~\eqref{eq:data-dlret}, và mỗi tầm dự báo có một mô hình riêng.
 
 Label 1 ngày của mã $i$ tại ngày $t$ là lợi suất tổng của chính phiên $t$, từ đóng cửa phiên $t-1$ tới đóng cửa phiên $t$, còn label 5 ngày gộp năm phiên $t, \dots, t+4$. Về hình thức,
 \begin{align}
@@ -283,7 +281,7 @@ Label 1 ngày của mã $i$ tại ngày $t$ là lợi suất tổng của chính
 \end{align}
 Label 5 ngày bị thiếu nếu bất kỳ phiên thành phần nào bị thiếu, nên một phiên thiếu ở $d$ làm $R^{(5)}_{i,t}$ thiếu trên cả đoạn $t \in [d-4, d+1]$. Lợi suất hủy niêm yết $R^{\text{dl}}$ đã nằm sẵn trong phiên cuối~\eqref{eq:data-dlret}, nên ở cả hai tầm dự báo, chỉ các label kết thúc đúng tại phiên cuối của cổ phiếu chứa $R^{\text{dl}}$; mọi cửa sổ vượt quá ngày hủy niêm yết đều mang giá trị thiếu.
 
-Phần input của mẫu là cửa sổ 60 phiên của mọi slot, kèm mask đánh dấu slot nào đủ dữ liệu để dùng. Một ngày $t$ được đưa vào tập mẫu khi $t \ge L = 60$ và universe tại $t$ có ít nhất một slot hợp lệ. Mẫu của ngày $t$ gồm tensor input $X_t \in \mathbb{R}^{K \times L \times F}$ ($K=1000$, $L=60$, $F=34$) trên đoạn $[t-60, t-1]$, vector $q_t \in \mathbb{R}^{28}$, mask $m_t \in \{0,1\}^K$ và các label tương ứng. Một hàng của cửa sổ được tính là \emph{thiếu dữ liệu} nếu khuyết ít nhất một trong 34 feature thô. Về hình thức, mask của slot $i$ là
+Phần input của mẫu là cửa sổ 60 phiên của mọi slot, kèm mask đánh dấu slot nào đủ dữ liệu để dùng. Một ngày $t$ được đưa vào tập mẫu khi $t \ge L = 60$ và universe tại $t$ có ít nhất 20 slot chứa mã, trong đó ít nhất 20 slot có cửa sổ $[t-60, t-1]$ không quá 2 hàng thiếu dữ liệu. Mẫu của ngày $t$ gồm tensor input $X_t \in \mathbb{R}^{K \times L \times F}$ ($K=1000$, $L=60$, $F=34$) trên đoạn $[t-60, t-1]$, vector $q_t \in \mathbb{R}^{28}$, mask $m_t \in \{0,1\}^K$ và các label tương ứng. Một hàng của cửa sổ được tính là \emph{thiếu dữ liệu} nếu khuyết ít nhất một trong 34 feature thô. Về hình thức, mask của slot $i$ là
 \begin{equation}
 	m_{i,t} =
 	\begin{cases}

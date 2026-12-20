@@ -129,7 +129,7 @@
 % =========================================================================
 \node[topic, anchor=north] (qam) at (0.00, -11.42) {
 	\textbf{Đề tài.}
-	Xếp hạng bằng Gated LSTM--Transformer (cổng theo trạng thái thị trường, chú ý giữa các mã theo cross-section), train bằng hàm loss Spearman dựa trên hạng mềm; 14 chiến lược long--short trung tính tiền ghép từ nghịch đảo biến động, trung hòa ngành--beta--biến động, làm mượt EMA, cơ chế đệm và giữ lệnh 5 phiên, đánh giá ở mức ròng với phí 2 và 5~bps; pipeline point-in-time có purge, embargo và khả năng tái lập (Chương~\ref{ch:data}, Chương~\ref{ch:method})
+	Xếp hạng bằng Gated LSTM--Transformer (cổng theo trạng thái thị trường, chú ý giữa các mã theo cross-section), train bằng hàm loss Spearman dựa trên hạng mềm; 14 chiến lược long--short trung tính tiền ghép từ nghịch đảo biến động, trung hòa ngành--beta--biến động, làm mượt EMA, cơ chế đệm và giữ lệnh 5 phiên, đánh giá ở mức ròng với phí 2 và 5~bps; pipeline point-in-time có purge và embargo (Chương~\ref{ch:data}, Chương~\ref{ch:method}); thiết kế kiến trúc MLOps năm thành phần xử lý theo lô (mục~\ref{ch:system})
 };
 
 \draw[arr] (-6.30, -10.85) -- (-6.30, -11.42);

@@ -19,7 +19,7 @@ Lợi suất của một cổ phiếu gồm hai phần: phần do cả thị tr�
 trong đó $\alpha_{i,t}$ là alpha, $r_{m,t}$ là lợi suất thị trường, $\beta_i$ là độ nhạy của cổ phiếu với thị trường và $\varepsilon_{i,t}$ là nhiễu riêng. Điểm then chốt của phân rã này là $r_{m,t}$ chung cho mọi mã trong cùng một ngày. Khi các mã được so sánh với nhau trong một ngày, ảnh hưởng của biến động chung giảm đi, và thứ tự giữa các mã phản ánh chủ yếu khác biệt về alpha cùng nhiễu riêng. Đây là lý do tín hiệu alpha được biểu diễn dưới dạng một vector điểm $s_t \in \mathbb{R}^{K}$, trong đó điểm cao hơn biểu thị lợi suất kỳ vọng cao hơn so với các mã còn lại trong ngày. Hệ quả kéo theo là điểm của hai ngày khác nhau không so sánh trực tiếp được, nên mọi độ đo và hàm loss đều được tính trong từng ngày rồi mới lấy trung bình theo thời gian. Mô hình một nhân tố là một phép đơn giản hóa, và mục~\ref{sec:bg-portfolio-eval} dùng mô hình nhiều nhân tố để tách alpha của danh mục khỏi các nguồn rủi ro khác.
 \glossentry{alpha}{}
 
-Để đánh giá một tín hiệu xếp hạng, cần một thước đo cho biết thứ hạng dự báo khớp với thứ hạng của lợi suất thực tế đến đâu. Thước đo chuẩn là hệ số thông tin (\ac{IC}), chính là đại lượng $\mathrm{IC}$ trong~\eqref{eq:intro-grinold}. Đề tài dùng \ac{IC} theo hạng, tức tương quan Spearman thay vì tương quan Pearson, vì hai lý do. Thứ nhất, danh mục long--short chỉ phụ thuộc vào thứ tự của các mã, nên thước đo cũng chỉ nên phụ thuộc vào thứ tự. Thứ hai, tương quan hạng ít nhạy với các lợi suất cực trị, vốn thường gặp ở cổ phiếu riêng lẻ. Về hình thức, gọi $\mathcal{V}_t$ là tập mã hợp lệ của ngày $t$ (có đủ điểm và lợi suất) với $n_t = |\mathcal{V}_t|$. Tương quan Pearson trên $\mathcal{V}_t$ giữa hai vector $a, b$ là
+Để đánh giá một tín hiệu xếp hạng, cần một thước đo cho biết thứ hạng dự báo khớp với thứ hạng của lợi suất thực tế đến đâu. Thước đo chuẩn là hệ số thông tin (\acs{IC}), chính là đại lượng $\mathrm{IC}$ trong~\eqref{eq:intro-grinold}. Đề tài dùng \ac{IC} theo hạng, tức tương quan Spearman thay vì tương quan Pearson, vì hai lý do. Thứ nhất, danh mục long--short chỉ phụ thuộc vào thứ tự của các mã, nên thước đo cũng chỉ nên phụ thuộc vào thứ tự. Thứ hai, tương quan hạng ít nhạy với các lợi suất cực trị, vốn thường gặp ở cổ phiếu riêng lẻ. Về hình thức, gọi $\mathcal{V}_t$ là tập mã hợp lệ của ngày $t$ (có đủ điểm và lợi suất) với $n_t = |\mathcal{V}_t|$. Tương quan Pearson trên $\mathcal{V}_t$ giữa hai vector $a, b$ là
 \begin{equation}
 	\Corr_{\mathcal{V}_t}(a,b) = \frac{\sum_{i\in\mathcal{V}_t}(a_i-\bar a)(b_i-\bar b)}{\sqrt{\sum_{i\in\mathcal{V}_t}(a_i-\bar a)^2}\;\sqrt{\sum_{i\in\mathcal{V}_t}(b_i-\bar b)^2}},
 	\label{eq:bg-masked-corr}
@@ -76,12 +76,12 @@ Thành phần thứ hai là khoảng purge, chặn rò rỉ label~\cite{LopezdeP
 	P = h_{\max} + 1,
 	\label{eq:bg-purge}
 \end{equation}
-với $h_{\max}$ là tầm dự báo dài nhất. Khi đó, tập train kết thúc ở hàng $v - P - 1$ và label của hàng này kết thúc chậm nhất ở hàng $v - 3$, tức trước tập kế tiếp hai phiên. Purge chỉ xử lý chồng lấn của label, còn lợi suất của các ngày sát nhau vẫn tương quan với nhau do đặc điểm thứ nhất. Khoảng embargo vì thế chừa thêm $E$ hàng trước tập test để giảm phụ thuộc giữa phần cuối tập validation và phần đầu tập test. Với tập test của fold $k$ bắt đầu ở hàng $p_k$ và tập validation dài $N_{\text{val}}$ hàng, ba tập được xác định bởi
+với $h_{\max}$ là tầm dự báo dài nhất. Khi đó, tập train kết thúc ở hàng $v - P - 1$ và label của hàng này kết thúc chậm nhất ở hàng $v - 3$, tức trước tập kế tiếp hai phiên. Purge chỉ xử lý chồng lấn của label, còn lợi suất của các ngày sát nhau vẫn tương quan với nhau do đặc điểm thứ nhất. Khoảng embargo vì thế chừa thêm $E$ hàng trước tập test để giảm phụ thuộc giữa phần cuối tập validation và phần đầu tập test. Với tập test của fold $k$ bắt đầu ở hàng $p_k$ và tập validation bắt đầu ở hàng $v_k$, ba tập được xác định bởi
 \begin{equation}
 	\begin{aligned}
 		e_k                          & = p_k - P - E,                                     \\
-		\mathcal{I}^{\text{val}}_k   & = \big[\max(0, e_k - N_{\text{val}}),\ e_k\big),   \\
-		\mathcal{I}^{\text{train}}_k & = \big[0,\ \max(0, e_k - N_{\text{val}}) - P\big),
+		\mathcal{I}^{\text{val}}_k   & = \big[v_k,\ e_k\big),   \\
+		\mathcal{I}^{\text{train}}_k & = \big[0,\ v_k - P\big),
 	\end{aligned}
 	\label{eq:bg-wf-split}
 \end{equation}
@@ -243,7 +243,7 @@ với phía label dùng hạng cứng vì không cần đạo hàm. Khi $\tau \t
 % =====================================================================
 \section{Xây dựng danh mục chịu phí}\label{sec:bg-portfolio-costs}
 
-Tầng danh mục chuyển vector điểm thành tỷ trọng nắm giữ, và hiệu quả của tầng này chỉ có ý nghĩa sau chi phí giao dịch. Mục này trình bày từ quy tắc long--short theo thứ hạng và phân vị, bổ sung các ràng buộc trung tính theo ngành--beta cùng quy tắc nghịch đảo độ biến động (inverse volatility). Tiếp theo, mục trình bày ba cơ chế trực tiếp kiểm soát turnover --- làm mượt tín hiệu theo hàm mũ, vùng đệm giao dịch và giữ lệnh định kỳ --- trước khi mô tả mô hình chi phí tuyến tính trên quy mô vốn cố định. Các nội dung này là nền tảng cho mục~\ref{sec:method-portfolio} và mục~\ref{sec:method-simulation}.
+Tầng danh mục chuyển vector điểm thành tỷ trọng nắm giữ, và hiệu quả của tầng này chỉ có ý nghĩa sau chi phí giao dịch. Mục này trình bày từ quy tắc long--short theo thứ hạng và phân vị, bổ sung phép trung hòa ngành--beta--biến động cùng quy tắc nghịch đảo độ biến động (inverse volatility). Tiếp theo, mục trình bày ba cơ chế trực tiếp kiểm soát turnover --- làm mượt tín hiệu theo hàm mũ, cơ chế đệm và giữ lệnh định kỳ --- trước khi mô tả mô hình chi phí tuyến tính trên quy mô vốn cố định. Các nội dung này là nền tảng cho mục~\ref{sec:method-portfolio} và mục~\ref{sec:method-simulation}.
 
 % ---------------------------------------------------------------------
 \subsection{Chiến lược long--short và ràng buộc trung tính}
@@ -273,7 +273,7 @@ Một cách tiếp cận khác ở tầng tín hiệu là loại phần điểm 
 	\tilde s_{i,t} = s_{i,t} - \frac{\widehat{\Cov}_t(s,\beta)}{\widehat{\Var}_t(\beta)}\,\big(\beta_{i,t} - \bar\beta_t\big),
 	\label{eq:bg-beta-neutral-score}
 \end{equation}
-trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành, beta và độ biến động (\eng{Sector-Beta-Volatility Neutralization -- SBVNeu}), tức hồi quy tuyến tính (OLS) điểm số trên biến chỉ báo ngành, beta và log độ biến động theo cross-section rồi lấy phần dư chuẩn hóa, giúp danh mục không đặt cược ròng vào một ngành hay nhân tố thị trường đơn lẻ (Hình~\ref{fig:bg-ls-neutral}, chi tiết triển khai ở mục~\ref{sec:method-portfolio}).
+trong đó $\widehat{\Cov}_t$ và $\widehat{\Var}_t$ tính theo cross-section của ngày $t$, còn $\bar\beta_t$ là beta trung bình trong ngày. Điểm $\tilde s_t$ không tương quan với beta trong ngày, nhưng danh mục chọn theo phân vị từ điểm này không bảo đảm $\beta_t^{\top}w_t = 0$ chính xác. Một biến thể chặt hơn là trung hòa đồng thời theo ngành, beta và độ biến động (\eng{Sector-Beta-Volatility Neutralization}), tức hồi quy tuyến tính (OLS) điểm số trên biến chỉ báo ngành, beta và log độ biến động theo cross-section rồi lấy phần dư chuẩn hóa, giúp danh mục không đặt cược ròng vào một ngành hay nhân tố thị trường đơn lẻ (Hình~\ref{fig:bg-ls-neutral}, chi tiết triển khai ở mục~\ref{sec:method-portfolio}).
 \glossentry{sector neutrality}{trung hòa ngành}
 
 \begin{figure}[H]
@@ -307,17 +307,22 @@ trong đó $u_{i,t}$ là tín hiệu đã chọn lọc (thứ hạng tuyến tí
 
 Các quy tắc trên xác định danh mục mục tiêu mà không xét danh mục đang nắm giữ, nên khi tín hiệu dao động nhỏ giữa hai phiên liên tiếp, chi phí giao dịch có thể bào mòn phần lớn lợi nhuận gộp (mục~\ref{sec:bg-signal-oos}). Thay vì dùng các bài toán tối ưu lồi vốn nhạy với sai số ước lượng ma trận hiệp phương sai, hệ thống sử dụng ba cơ chế kiểm soát turnover trực tiếp và minh bạch:
 \begin{enumerate}
-	\item \textbf{Làm mượt tín hiệu theo hàm mũ (EMA):} Thay thế điểm thô $s_t$ bằng trung bình trượt hàm mũ $\tilde{s}_{i,t} = \alpha_{\text{ema}}\, s_{i,t} + (1 - \alpha_{\text{ema}})\,\tilde{s}_{i,t-1}$ với $\alpha_{\text{ema}} \in (0, 1]$, giúp lọc nhiễu biến động từng phiên trước khi xếp hạng.
-	\item \textbf{Vùng đệm giao dịch (Buffer / Hysteresis):} Với chiến lược Top-$q$, mã chỉ được mở vị thế mới khi lọt vào ngưỡng chọn chặt (ví dụ Top-$10\%$), nhưng vẫn được giữ nguyên vị thế nếu còn nằm trong ngưỡng nới lỏng (ví dụ Top-$20\%$). Tương tự trên chiến lược xếp hạng liên tục, tỷ trọng chỉ cập nhật khi thay đổi vượt một dải chết $\delta$. Cơ chế này tạo ra vùng không giao dịch tự nhiên, triệt tiêu các lệnh đảo chiều nhỏ quanh ranh giới xếp hạng.
-	\item \textbf{Giữ lệnh định kỳ (Periodic Holding):} Chỉ tái cân bằng danh mục sau mỗi $H$ phiên giao dịch (ví dụ $H = 5$ phiên) và để tỷ trọng trôi tự nhiên theo giá thị trường trong $H - 1$ phiên còn lại, giúp cắt giảm trực tiếp tần suất giao dịch.
+	\item \textbf{Làm mượt tín hiệu theo hàm mũ (\acs{EMA}):} Thay thế điểm thô $s_t$ bằng trung bình trượt hàm mũ
+	      \begin{equation}
+		      \tilde{s}_{i,t} = \gamma\, s_{i,t} + (1 - \gamma)\,\tilde{s}_{i,t-1}, \qquad \gamma \in (0, 1],
+		      \label{eq:bg-ema}
+	      \end{equation}
+	      giúp lọc nhiễu biến động từng phiên trước khi xếp hạng.
+	\item \textbf{Cơ chế đệm (Buffer / Hysteresis):} Với chiến lược Top-$q$, cơ chế đệm là một vùng đệm: mã chỉ được mở vị thế mới khi lọt vào ngưỡng chọn chặt (ví dụ Top-$10\%$), nhưng vẫn được giữ nguyên vị thế nếu còn nằm trong ngưỡng nới lỏng (ví dụ Top-$20\%$). Với chiến lược xếp hạng liên tục, cơ chế đệm là một vùng không giao dịch: tỷ trọng chỉ cập nhật khi thay đổi vượt ngưỡng $\delta$. Cả hai dạng đều giảm các lệnh đảo chiều nhỏ quanh ranh giới xếp hạng.
+	\item \textbf{Giữ lệnh định kỳ (Periodic Holding):} Chỉ tái cân bằng danh mục sau mỗi $H_{\text{hold}}$ phiên giao dịch (ví dụ $H_{\text{hold}} = 5$ phiên) và để tỷ trọng trôi tự nhiên theo giá thị trường trong $H_{\text{hold}} - 1$ phiên còn lại, giúp cắt giảm trực tiếp tần suất giao dịch.
 \end{enumerate}
-Hình~\ref{fig:bg-turnover-controls} minh họa hai cơ chế phản ứng liên tục theo từng phiên (làm mượt EMA và vùng đệm giao dịch) giúp triệt tiêu các lệnh đảo chiều nhỏ quanh biên xếp hạng.
+Hình~\ref{fig:bg-turnover-controls} minh họa hai cơ chế phản ứng liên tục theo từng phiên (làm mượt EMA và cơ chế đệm) giúp giảm các lệnh đảo chiều nhỏ quanh biên xếp hạng.
 \glossentry{no-trade region}{vùng không giao dịch}
 
 \begin{figure}[H]
 	\centering
 	\resizebox{0.85\textwidth}{!}{\input{images/tikz/bg_turnover_controls}}
-	\caption[Các cơ chế kiểm soát turnover]{Minh họa hai cơ chế kiểm soát \eng{turnover} theo từng phiên: làm mượt EMA và vùng đệm giao dịch.}
+	\caption[Các cơ chế kiểm soát turnover]{Minh họa hai cơ chế kiểm soát \eng{turnover} theo từng phiên: làm mượt EMA và cơ chế đệm.}
 	\label{fig:bg-turnover-controls}
 \end{figure}
 
@@ -349,7 +354,7 @@ Do đó, với cùng lợi suất gộp và cùng biến động, danh mục có
 % =====================================================================
 \section{Đánh giá hiệu quả danh mục}\label{sec:bg-portfolio-eval}
 
-Mô hình chi phí ở mục~\ref{sec:bg-portfolio-costs} cho mỗi danh mục một chuỗi lợi suất ngày $r_1, \dots, r_T$, và việc đánh giá chuỗi này đi qua ba câu hỏi nối tiếp. Câu hỏi thứ nhất là lợi suất trên mỗi đơn vị rủi ro lớn đến đâu, đo bằng tỷ số Sharpe sau khi hiệu chỉnh tự tương quan. Câu hỏi thứ hai là chênh lệch Sharpe giữa hai chiến lược có vượt mức nhiễu của mẫu hay không, trả lời bằng kiểm định Ledoit--Wolf. Câu hỏi thứ ba là lợi suất đến từ năng lực xếp hạng hay chỉ từ việc nắm giữ các nhân tố đã biết, trả lời bằng hồi quy sáu nhân tố. Ba thống kê này được định nghĩa cụ thể ở Phụ lục~\ref{ch:app-metrics} và dùng để đọc kết quả ở Chương~\ref{ch:experiments}.
+Mô hình chi phí ở mục~\ref{sec:bg-portfolio-costs} cho mỗi danh mục một chuỗi lợi suất ngày $r_1, \dots, r_T$, và việc đánh giá chuỗi này đi qua ba câu hỏi nối tiếp. Câu hỏi thứ nhất là lợi suất trên mỗi đơn vị rủi ro lớn đến đâu, đo bằng tỷ số Sharpe sau khi hiệu chỉnh tự tương quan. Câu hỏi thứ hai là chênh lệch Sharpe giữa hai chiến lược có vượt mức nhiễu của mẫu hay không, trả lời bằng kiểm định Ledoit--Wolf. Câu hỏi thứ ba là lợi suất đến từ năng lực xếp hạng hay chỉ từ việc nắm giữ các nhân tố đã biết, trả lời bằng hồi quy sáu nhân tố. Tham số tính toán cụ thể của ba thống kê này nằm ở Phụ lục~\ref{ch:app-metrics}. Chương~\ref{ch:experiments} báo cáo tỷ số Sharpe ròng; Sharpe hiệu chỉnh \acs{HAC}, kiểm định Ledoit--Wolf và hồi quy sáu nhân tố được thực hiện ở giai đoạn 2 (hạng mục N5a--N5b, mục~\ref{sec:concl-phase2}).
 
 % ---------------------------------------------------------------------
 \subsection{Tỷ số Sharpe và hiệu chỉnh tự tương quan}
@@ -388,15 +393,15 @@ với $\hat{\Psi}$ là ước lượng \ac{HAC} (nhân Bartlett) của ma trận
 % ---------------------------------------------------------------------
 \subsection{Alpha theo mô hình sáu nhân tố}
 
-Một danh mục có Sharpe dương vẫn có thể chỉ hưởng phần bù của các nhân tố đã biết, chẳng hạn khi nhóm mua nghiêng về cổ phiếu quy mô nhỏ. Hồi quy theo mô hình nhân tố tách lợi suất danh mục thành phần do các nhân tố giải thích và phần còn lại, tức alpha của danh mục. Cách làm này mở rộng phân rã một nhân tố~\eqref{eq:bg-one-factor} sang nhiều nhân tố. Đề tài hồi quy lợi suất vượt trội của danh mục lên năm nhân tố Fama--French~\cite{FamaFrench2015} và nhân tố động lượng Carhart~\cite{Carhart1997}. Về hình thức, phương trình hồi quy là
+Một danh mục có Sharpe dương vẫn có thể chỉ hưởng phần bù của các nhân tố đã biết, chẳng hạn khi nhóm mua nghiêng về cổ phiếu quy mô nhỏ. Hồi quy theo mô hình nhân tố tách lợi suất danh mục thành phần do các nhân tố giải thích và phần còn lại, tức alpha của danh mục. Cách làm này mở rộng phân rã một nhân tố~\eqref{eq:bg-one-factor} sang nhiều nhân tố. Vì danh mục long--short tự tài trợ, lợi suất $r_t$ của nó đã là lợi suất vượt trội và được hồi quy trực tiếp, không trừ lãi suất phi rủi ro, lên năm nhân tố Fama--French~\cite{FamaFrench2015} và nhân tố động lượng Carhart~\cite{Carhart1997}. Về hình thức, phương trình hồi quy là
 \begin{equation}
 	\begin{split}
-		r_t - r_{f,t} = \alpha & + \beta_{\text{MKT}}\mathrm{MKT}_t + \beta_{\text{SMB}}\mathrm{SMB}_t + \beta_{\text{HML}}\mathrm{HML}_t                  \\
+		r_t = \alpha & + \beta_{\text{MKT}}\mathrm{MKT}_t + \beta_{\text{SMB}}\mathrm{SMB}_t + \beta_{\text{HML}}\mathrm{HML}_t                  \\
 		                       & + \beta_{\text{RMW}}\mathrm{RMW}_t + \beta_{\text{CMA}}\mathrm{CMA}_t + \beta_{\text{UMD}}\mathrm{UMD}_t + \varepsilon_t,
 	\end{split}
 	\label{eq:bg-ff6}
 \end{equation}
-trong đó $r_{f,t}$ là lãi suất phi rủi ro ngày. Sáu nhân tố MKT, SMB, HML, RMW, CMA, UMD lần lượt là thị trường (lợi suất vượt trội), quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng. Hệ số chặn $\alpha$ là lợi suất ngày mà sáu nhân tố không giải thích được, năm hóa bằng $252\alpha$.
+trong đó sáu nhân tố MKT, SMB, HML, RMW, CMA, UMD lần lượt là thị trường (lợi suất vượt trội), quy mô, giá trị, khả năng sinh lời, đầu tư và động lượng. Hệ số chặn $\alpha$ là lợi suất ngày mà sáu nhân tố không giải thích được, năm hóa bằng $252\alpha$.
 
 Kiểm định giả thuyết $\alpha = 0$ cần sai số chuẩn của $\hat\alpha$, trong khi sai số chuẩn thông thường của bình phương tối thiểu giả định phần dư độc lập và cùng phương sai. Phần dư $\varepsilon_t$ của chuỗi lợi suất ngày có thể tự tương quan và có phương sai thay đổi, nên đề tài dùng ước lượng Newey--West~\cite{NeweyWest1987}. Ước lượng này là dạng \ac{HAC} của ma trận hiệp phương sai hệ số hồi quy, với cùng trọng số Bartlett và $\bar{k}$ độ trễ. Về hình thức,
 \begin{equation}
@@ -406,8 +411,8 @@ Kiểm định giả thuyết $\alpha = 0$ cần sai số chuẩn của $\hat\al
 	\end{gathered}
 	\label{eq:bg-newey-west}
 \end{equation}
-với $\hat\theta$ là vector hệ số hồi quy, $z_t$ là vector hồi quy (hằng số và sáu nhân tố) và $Z$ là ma trận có các hàng $z_t^{\top}$. Như vậy, cả ba thống kê của mục này đều dùng trọng số Bartlett để tính đến tự tương quan của chuỗi lợi suất ngày. Hồi quy này được thực hiện ở giai đoạn 2 (hạng mục N5, mục~\ref{sec:concl-phase2}).
+với $\hat\theta$ là vector hệ số hồi quy, $z_t$ là vector hồi quy (hằng số và sáu nhân tố) và $Z$ là ma trận có các hàng $z_t^{\top}$. Như vậy, cả ba thống kê của mục này đều dùng trọng số Bartlett để tính đến tự tương quan của chuỗi lợi suất ngày. Hồi quy này được thực hiện ở giai đoạn 2 (hạng mục N5a, mục~\ref{sec:concl-phase2}).
 
 \section*{Tóm tắt chương}
 
-Chương này đặt nền lý thuyết cho hai tầng bài toán. Ở tầng tín hiệu, \ac{IC} theo hạng và \ac{ICIR} đo chất lượng xếp hạng hằng ngày. Lược đồ walk-forward kèm purge $P = h_{\max} + 1$ và embargo chặn rò rỉ label. Mô hình xếp hạng xử lý ba trục của dữ liệu bằng ba khối: cổng feature theo trạng thái thị trường, \ac{LSTM} với attention pooling theo trục thời gian, và self-attention permutation-equivariant theo trục cross-section. Hàm loss Spearman dựa trên soft ranking cho phép tối ưu trực tiếp tương quan hạng. Ở tầng danh mục, các ràng buộc trung tính ngành--beta, phân bổ nghịch đảo độ biến động và các cơ chế kiểm soát turnover (làm mượt EMA, vùng đệm, giữ lệnh định kỳ) kết hợp với mô hình chi phí tuyến tính trên quy mô vốn cố định làm nền cho đánh giá hiệu quả ở Chương~\ref{ch:experiments}.
+Chương này đặt nền lý thuyết cho hai tầng bài toán. Ở tầng tín hiệu, \ac{IC} theo hạng và \ac{ICIR} đo chất lượng xếp hạng hằng ngày. Trong lược đồ walk-forward, purge $P = h_{\max} + 1$ chặn rò rỉ label, còn embargo giảm phụ thuộc chuỗi giữa tập validation và tập test. Mô hình xếp hạng xử lý ba trục của dữ liệu bằng ba khối: cổng feature theo trạng thái thị trường, \ac{LSTM} với attention pooling theo trục thời gian, và self-attention permutation-equivariant theo trục cross-section. Hàm loss Spearman dựa trên soft ranking cho phép tối ưu trực tiếp tương quan hạng. Ở tầng danh mục, phép trung hòa ngành--beta--biến động, phân bổ nghịch đảo độ biến động và các cơ chế kiểm soát turnover (làm mượt EMA, cơ chế đệm, giữ lệnh định kỳ) kết hợp với mô hình chi phí tuyến tính trên quy mô vốn cố định làm nền cho đánh giá hiệu quả ở Chương~\ref{ch:experiments}.

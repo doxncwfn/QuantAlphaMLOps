@@ -1,10 +1,11 @@
 % Gantt giai đoạn 2. In trắng đen: mức ưu tiên phân biệt bằng kiểu tô, không bằng màu.
 % Bắt buộc = lưới chéo, khi tiến độ cho phép = gạch chéo, sau cùng = chấm, việc chung = nền trắng viền đậm.
+% Đường đứt nét đánh dấu cuối tuần của các mốc M1--M5.
 % Trục là 15 tuần làm việc; hai tuần nghỉ Tết (01/02--14/02/2027) là một khe trống giữa tuần 3 và tuần 4,
 % thanh nào đi qua khe được cắt làm hai.
 \begin{tikzpicture}[x=0.62cm, y=0.5cm, font=\small]
 	\def\gap{1.2}
-	\def\bottom{-23.5}
+	\def\bottom{-25.5}
 	% Vẽ một thanh từ hoành độ #1 tới #2 ở tung độ #3, kiểu tô theo \sty
 	\def\drawbar#1#2#3{%
 		\ifnum\pdfstrcmp{\sty}{must}=0 \draw[pattern=crosshatch] (#1,#3-0.33) rectangle (#2,#3+0.33);\fi
@@ -20,42 +21,48 @@
 		}
 	\draw[gray!50] (15+\gap, 0.3) -- (15+\gap, \bottom);
 	\draw[gray!50] (3, 0.3) -- (3, \bottom);
+	% Ngày thứ Hai đầu tuần, ghi ở các tuần lẻ
 	\node[font=\scriptsize] at (0.5, 1.6) {11/01};
-	\node[font=\scriptsize] at (3+\gap+0.5, 1.6) {15/02};
-	\node[font=\scriptsize] at (7+\gap+0.5, 1.6) {15/03};
-	\node[font=\scriptsize] at (11+\gap+0.5, 1.6) {12/04};
+	\node[font=\scriptsize] at (2.5, 1.6) {25/01};
+	\node[font=\scriptsize] at (4+\gap+0.5, 1.6) {22/02};
+	\node[font=\scriptsize] at (6+\gap+0.5, 1.6) {08/03};
+	\node[font=\scriptsize] at (8+\gap+0.5, 1.6) {22/03};
+	\node[font=\scriptsize] at (10+\gap+0.5, 1.6) {05/04};
+	\node[font=\scriptsize] at (12+\gap+0.5, 1.6) {19/04};
 	\node[font=\scriptsize] at (14+\gap+0.5, 1.6) {03/05};
 	\node[font=\scriptsize] at (3+\gap/2, 0.75) {Tết};
 	\node[anchor=east, font=\small\bfseries] at (-0.2, 0.75) {Tuần};
-	\draw[thick] (-8, 0.3) -- (15+\gap, 0.3);
+	\draw[thick] (-11.8, 0.3) -- (15+\gap, 0.3);
 	% Tên nhóm (in đậm) và đường kẻ ngang chạy suốt cột nhãn lẫn biểu đồ để tách các nhóm
 	\node[anchor=east, font=\small\bfseries] at (-0.2, -0.5) {Phần hệ thống};
 	\node[anchor=east, font=\small\bfseries] at (-0.2, -11.7) {Phần nghiên cứu};
-	\node[anchor=east, font=\small\bfseries] at (-0.2, -20.9) {Việc chung};
-	\draw[thick] (-8, -11.1) -- (15+\gap, -11.1);
-	\draw[thick] (-8, -20.3) -- (15+\gap, -20.3);
-	% Hạng mục: tung độ / tên / tuần đầu / tuần cuối / kiểu (khớp Bảng tab:concl-plan)
+	\node[anchor=east, font=\small\bfseries] at (-0.2, -21.9) {Việc chung};
+	\draw[thick] (-11.8, -11.1) -- (15+\gap, -11.1);
+	\draw[thick] (-11.8, -21.3) -- (15+\gap, -21.3);
+	% Hạng mục: tung độ / tên [người phụ trách] / tuần đầu / tuần cuối / kiểu (khớp Bảng tab:concl-plan)
 	\foreach \y/\name/\s/\e/\sty in {
-			-1.5/{S1. Đặc tả}/1/1/must,
-			-2.5/{S2. Ingestion, nạp bù}/1/3/must,
-			-3.5/{S3. Ghép dữ liệu API, CRSP}/2/4/must,
-			-4.5/{S4. Kiểm tra Silver, Gold}/4/5/must,
-			-5.5/{S5. Inference}/5/6/must,
-			-6.5/{S6. Vận hành liên tục}/7/9/must,
-			-7.5/{S7. Model registry}/10/10/should,
-			-8.5/{S8. Signal danh mục}/10/11/should,
-			-9.5/{S9. Dashboard}/10/11/could,
-			-10.5/{S10. Đánh giá hệ thống}/10/11/must,
-			-12.7/{N1. Độ ổn định theo seed}/1/3/must,
-			-13.7/{N2. Hiệu quả theo giai đoạn}/3/5/must,
-			-14.7/{N3. Giai đoạn mô hình kém}/6/8/must,
-			-15.7/{N4. Tín hiệu theo nhóm}/9/10/must,
-			-16.7/{N5. Kiểm định}/5/11/must,
-			-17.7/{N6. Dữ liệu mới}/10/11/must,
-			-18.7/{N7. Giải thích mô hình}/11/11/could,
-			-19.7/{N8. Baseline nhẹ}/1/2/must,
-			-21.9/{W. Viết luận văn}/12/13/common,
-			-22.9/{B. Dự phòng, bảo vệ}/14/15/common} {
+			-1.5/{S1. Đặc tả [Hào]}/1/1/must,
+			-2.5/{S2. Ingestion, nạp bù [Hào]}/1/3/must,
+			-3.5/{S3. Ghép dữ liệu API, CRSP [Hào]}/2/4/must,
+			-4.5/{S4. Kiểm tra Silver, Gold [Cường]}/4/5/must,
+			-5.5/{S5. Inference [Hiếu]}/5/6/must,
+			-6.5/{S6. Vận hành liên tục [Hào, Hiếu]}/7/9/must,
+			-7.5/{S7. Model registry [Cường]}/7/8/should,
+			-8.5/{S8. Signal danh mục [Hiếu]}/10/11/should,
+			-9.5/{S9. Dashboard [Hào]}/10/11/could,
+			-10.5/{S10. Đánh giá hệ thống [Cường, Hiếu]}/10/11/must,
+			-12.7/{N1. Độ ổn định theo seed [Cường]}/1/3/must,
+			-13.7/{N2. Hiệu quả theo giai đoạn [Hiếu]}/4/5/must,
+			-14.7/{N3. Giai đoạn mô hình kém [Cường]}/6/8/must,
+			-15.7/{N4. Tín hiệu theo nhóm [Cường]}/9/10/must,
+			-16.7/{N5a. Kiểm định, độ nhạy chi phí [Hiếu]}/6/7/must,
+			-17.7/{N5b. Kiểm định khẳng định cuối [Hiếu]}/10/11/must,
+			-18.7/{N6. Dữ liệu mới [Hào]}/7/9/must,
+			-19.7/{N7. Giải thích mô hình [Cường]}/11/11/could,
+			-20.7/{N8. So sánh mô hình học máy [Hiếu]}/1/3/must,
+			-22.9/{P. Báo cáo tiến độ tuần [Cả nhóm]}/1/15/common,
+			-23.9/{W. Viết luận văn [Cả nhóm]}/12/13/common,
+			-24.9/{B. Dự phòng, bảo vệ [Cả nhóm]}/14/15/common} {
 			\node[anchor=east] at (-0.2, \y) {\name};
 			\ifnum\s<4
 				\ifnum\e>3
@@ -68,17 +75,18 @@
 				\drawbar{\s-1+\gap+0.06}{\e+\gap-0.06}{\y}
 			\fi
 		}
-	% Mốc kiểm soát ở cuối tuần
-	\foreach \w/\lab in {5/M1, 6/M2, 11/M3, 15/M4} {
+	% Mốc kiểm soát ở cuối tuần: đường đứt nét qua toàn bộ biểu đồ và hình thoi bên dưới
+	\foreach \w/\lab in {5/M1, 6/M2, 9/M3, 11/M4, 15/M5} {
 			\pgfmathsetmacro{\xm}{\w+\gap}
-			\fill (\xm, -23.9) -- ++(0.2,-0.3) -- ++(-0.2,-0.3) -- ++(-0.2,0.3) -- cycle;
-			\node[below, font=\scriptsize] at (\xm, -24.5) {\lab};
+			\draw[thick, dashed] (\xm, 0.3) -- (\xm, \bottom);
+			\fill (\xm, -25.9) -- ++(0.2,-0.3) -- ++(-0.2,-0.3) -- ++(-0.2,0.3) -- cycle;
+			\node[below, font=\scriptsize] at (\xm, -26.5) {\lab};
 		}
-	% Chú giải, các mục cách nhau đủ rộng để chữ không chạm ô kế tiếp
-	\begin{scope}[shift={(-6,-27)}]
+	% Chú giải hai hàng, các mục cách nhau đủ rộng để chữ không chạm ô kế tiếp
+	\begin{scope}[shift={(-7,-29)}]
 		\draw[pattern=crosshatch] (0,0) rectangle (0.9,0.6); \node[anchor=west] at (1.05,0.3) {Bắt buộc};
-		\draw[pattern=north east lines] (5,0) rectangle (5.9,0.6); \node[anchor=west] at (6.05,0.3) {Khi tiến độ cho phép};
-		\draw[pattern=dots] (13,0) rectangle (13.9,0.6); \node[anchor=west] at (14.05,0.3) {Sau cùng};
-		\draw[very thick, fill=white] (18,0) rectangle (18.9,0.6); \node[anchor=west] at (19.05,0.3) {Việc chung};
+		\draw[pattern=north east lines] (11,0) rectangle (11.9,0.6); \node[anchor=west] at (12.05,0.3) {Khi tiến độ cho phép};
+		\draw[pattern=dots] (0,-1.2) rectangle (0.9,-0.6); \node[anchor=west] at (1.05,-0.9) {Sau cùng, cắt đầu tiên nếu trễ};
+		\draw[very thick, fill=white] (11,-1.2) rectangle (11.9,-0.6); \node[anchor=west] at (12.05,-0.9) {Việc chung};
 	\end{scope}
 \end{tikzpicture}

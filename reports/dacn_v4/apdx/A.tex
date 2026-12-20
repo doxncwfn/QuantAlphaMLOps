@@ -4,11 +4,11 @@
 }
 \part{Độ đo và giao thức kiểm chứng}\label{ch:app-metrics}
 
-Phụ lục này đặc tả giao thức kiểm chứng và các độ đo mà Chương~\ref{ch:experiments} dùng. Mục~\ref{sec:app-wf} trình bày lý do chọn kiểm chứng \eng{walk-forward} và cách chia \eng{fold} của đề tài. Mục~\ref{sec:app-signal-metrics} và mục~\ref{sec:app-portfolio-metrics} định nghĩa các độ đo tín hiệu và độ đo danh mục. Mục~\ref{sec:app-tests} định nghĩa các kiểm định thống kê dự kiến dùng ở giai đoạn 2 (hạng mục N5, mục~\ref{sec:concl-phase2}).
+Phụ lục này đặc tả giao thức kiểm chứng và các độ đo mà Chương~\ref{ch:experiments} dùng. Mục~\ref{sec:app-wf} trình bày lý do chọn kiểm chứng \eng{walk-forward} và cách chia \eng{fold} của đề tài. Mục~\ref{sec:app-signal-metrics} và mục~\ref{sec:app-portfolio-metrics} định nghĩa các độ đo tín hiệu và độ đo danh mục. Mục~\ref{sec:app-tests} định nghĩa các kiểm định thống kê dự kiến dùng ở giai đoạn 2 (hạng mục N5a--N5b, mục~\ref{sec:concl-phase2}).
 
 \section{Kiểm chứng walk-forward}\label{sec:app-wf}
 
-Kiểm chứng chéo ngẫu nhiên không dùng được cho dữ liệu của đề tài, vì dữ liệu có cấu trúc bảng: nhiều cổ phiếu theo chiều \eng{cross-section}, quan sát qua nhiều phiên theo thời gian. Trên dữ liệu như vậy, hai loại rò rỉ dễ phát sinh. Rò rỉ theo thời gian dùng thông tin tương lai để dự báo hiện tại, còn rò rỉ theo \eng{cross-section} chuẩn hóa bằng thống kê gộp chứa cả giai đoạn kiểm tra. Kiểm chứng chéo $k$ phần (\ac{CV}) chia ngẫu nhiên làm vỡ thứ tự thời gian. Cách chia theo nhóm mã giữ được \eng{cross-section} nhưng vẫn vi phạm thứ tự thời gian (Bảng~\ref{tab:app-validation}). Trong tài chính, nhãn kỳ hạn dài chồng lấn nhau và tỷ số tín hiệu trên nhiễu thấp, nên các vi phạm này cho kết quả kiểm chứng tốt một cách giả tạo~\cite{LopezdePrado2018}.
+Mục~\ref{sec:bg-leakage} đã nêu các dạng rò rỉ trên dữ liệu tài chính. Dữ liệu của đề tài có cấu trúc bảng: nhiều cổ phiếu theo chiều \eng{cross-section}, quan sát qua nhiều phiên theo thời gian. Kiểm chứng chéo $k$ phần (\acs{CV}) chia ngẫu nhiên làm vỡ thứ tự thời gian, còn cách chia theo nhóm mã giữ được \eng{cross-section} nhưng vẫn vi phạm thứ tự thời gian (Bảng~\ref{tab:app-validation}). Trong tài chính, label kỳ hạn dài chồng lấn nhau và tỷ số tín hiệu trên nhiễu thấp, nên các vi phạm này cho kết quả kiểm chứng tốt một cách giả tạo~\cite{LopezdePrado2018}.
 
 \begin{table}[H]
 	\centering
@@ -27,21 +27,21 @@ Kiểm chứng chéo ngẫu nhiên không dùng được cho dữ liệu của �
 	\end{tabularx}
 \end{table}
 
-Kiểm chứng \eng{walk-forward} (đánh giá với gốc trượt) giải quyết vấn đề thứ tự thời gian: tập huấn luyện luôn đứng trước tập kiểm tra~\cite{pardo2008evaluation, Tashman2000}. Với cửa sổ mở rộng, mô hình tại $t$ chỉ huấn luyện trên dữ liệu từ đầu đến $t-1$, phản ánh đúng quy trình huấn luyện lại định kỳ khi triển khai~\cite{hyndman2021forecasting}. Nếu dùng chung một tập kiểm định cho cả chọn tham số lẫn báo cáo kết quả, kết quả sẽ lạc quan hơn thực tế do \eng{overfitting}~\cite{cawley2010overfitting}; lược đồ lồng nhau tách hai vai trò này. Vòng trong chọn cấu hình chỉ trên cửa sổ huấn luyện của vòng ngoài, còn vòng ngoài huấn luyện lại với cấu hình đã chọn và đánh giá trên khối tương lai. Gọi $\mathcal{C}$ là tập cấu hình ứng viên và $T^{(k)}_{\mathrm{test}}$ là điểm bắt đầu khối kiểm tra thứ $k$; vòng trong chọn
+Lược đồ \eng{walk-forward} mở rộng ở mục~\ref{sec:bg-walk-forward} giữ tập huấn luyện luôn đứng trước tập kiểm tra~\cite{pardo2008evaluation, Tashman2000} và phản ánh quy trình huấn luyện lại định kỳ khi triển khai~\cite{hyndman2021forecasting}. Nếu dùng chung một tập validation cho cả chọn tham số lẫn báo cáo kết quả, kết quả sẽ lạc quan hơn thực tế do \eng{overfitting}~\cite{cawley2010overfitting}; lược đồ lồng nhau tách hai vai trò này. Vòng trong chọn cấu hình chỉ trên cửa sổ huấn luyện của vòng ngoài, còn vòng ngoài huấn luyện lại với cấu hình đã chọn và đánh giá trên khối tương lai. Gọi $\mathcal{C}$ là tập cấu hình ứng viên và $T^{(k)}_{\mathrm{test}}$ là điểm bắt đầu khối kiểm tra thứ $k$; vòng trong chọn
 \begin{equation}
 	\vartheta^{(k)}_{\mathrm{opt}} = \arg\max_{\vartheta \in \mathcal{C}} \frac{1}{J} \sum_{j=1}^{J} S\big(f_{\vartheta}(\mathcal{D}^{(j)}_{\mathrm{train}}),\ \mathcal{D}^{(j)}_{\mathrm{val}}\big),
 	\qquad \mathcal{D}^{(j)}_{\mathrm{val}} \subset \{ t < T^{(k)}_{\mathrm{test}} \},
 	\label{eq:app-nested}
 \end{equation}
-trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm kiểm định tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Vì tham số mô hình đã cố định trong cấu hình thí nghiệm, vòng trong của đề tài chỉ chọn \eng{epoch} và quyết định dừng sớm trên tập kiểm định của từng \eng{fold}.
+trong đó $f_{\vartheta}(\mathcal{D})$ là mô hình huấn luyện trên $\mathcal{D}$ với cấu hình $\vartheta$ và $S$ là điểm validation tính theo \eng{cross-section}. Vòng ngoài sau đó huấn luyện mô hình với $\vartheta^{(k)}_{\mathrm{opt}}$ trên toàn bộ dữ liệu trước $T^{(k)}_{\mathrm{test}}$. Vì tham số mô hình đã cố định trong cấu hình thí nghiệm, vòng trong của đề tài chỉ chọn \eng{epoch} và quyết định dừng sớm trên tập validation của từng \eng{fold}.
 
-Cách chia \eng{fold} của đề tài đếm mọi khoảng theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu và $t \ge L$ với $L = 60$. Các ngày quyết định giai đoạn kiểm tra 2011--2024 được chia thành 14 khối theo năm lịch liên tiếp. Tập huấn luyện của mỗi \eng{fold} mở rộng từ ngày quyết định đầu tiên (năm 2000), và tập kiểm định của mỗi năm kiểm tra $Y$ là đúng 1 năm lịch liền trước ($Y-1$). Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian. Ba tập của mỗi \eng{fold} xác định theo~\eqref{eq:bg-wf-split} với hai khoảng đệm có cơ sở ở mục~\ref{sec:bg-walk-forward}. Số phiên \eng{purge} là $P = h + 1$ theo~\eqref{eq:bg-purge}, tức 2 phiên với nhãn 1 ngày ($t+1$) và 6 phiên với nhãn 5 ngày ($t+5$), còn \eng{embargo} là $E = 5$ phiên. Khi đó $P$ phiên ngăn cách huấn luyện với kiểm định, và $P + E$ phiên ngăn cách kiểm định với kiểm tra (Hình~\ref{fig:bg-purge-embargo}).
+Cách chia 14 \eng{fold} của đề tài (năm kiểm tra 2011--2024, validation là năm liền trước, $P = h + 1$ và $E = 5$) được trình bày ở mục~\ref{sec:method-training}. Mọi khoảng trong cách chia này được đếm theo vị trí trong danh sách ngày quyết định, không theo ngày lịch. Ngày quyết định là hàng $t$ mà \eng{universe} đã bắt đầu, $t \ge L$ với $L = 60$, và có ít nhất 20 slot chứa mã có cửa sổ không quá 2 hàng thiếu dữ liệu. Thứ tự các ngày chỉ được xáo trộn bên trong tập huấn luyện của một \eng{fold}, không bao giờ qua ranh giới thời gian.
 
 \section{Độ đo tín hiệu}\label{sec:app-signal-metrics}
 
-Mọi độ đo tín hiệu được tính trong từng ngày rồi mới lấy trung bình theo ngày, để cổ phiếu của các ngày khác nhau không bao giờ bị gộp chung. Tại ngày $t$, gọi $\mathcal{V}_t$ là tập mã có điểm số và có nhãn, $n_t = \lvert \mathcal{V}_t \rvert$; ngày $t$ chỉ được tính khi $n_t \ge 20$.
+Mọi độ đo tín hiệu được tính trong từng ngày rồi mới lấy trung bình theo ngày, để cổ phiếu của các ngày khác nhau không bao giờ bị gộp chung. Tại ngày $t$, gọi $\mathcal{V}_t$ là tập mã có điểm số và có label, $n_t = \lvert \mathcal{V}_t \rvert$; ngày $t$ chỉ được tính khi $n_t \ge 20$.
 
-\ac{IC} tại ngày $t$ là tương quan hạng~\eqref{eq:bg-rank-ic} giữa điểm số và nhãn trên $\mathcal{V}_t$. Trên một tập $\mathcal{T}$ gồm $n$ ngày (một \eng{fold} hoặc toàn giai đoạn), các độ đo tổng hợp là
+\ac{IC} tại ngày $t$ là tương quan hạng~\eqref{eq:bg-rank-ic} giữa điểm số và label trên $\mathcal{V}_t$. Trên một tập $\mathcal{T}$ gồm $n$ ngày (một \eng{fold} hoặc toàn giai đoạn), các độ đo tổng hợp là
 \begin{equation}
 	\overline{\mathrm{IC}} = \frac{1}{n} \sum_{t \in \mathcal{T}} \mathrm{IC}_t, \qquad
 	\mathrm{ICIR} = \frac{\overline{\mathrm{IC}}}{\mathrm{std}(\mathrm{IC})}, \qquad
@@ -49,24 +49,19 @@ Mọi độ đo tín hiệu được tính trong từng ngày rồi mới lấy 
 	p_{+} = \frac{1}{n} \sum_{t \in \mathcal{T}} \mathbf{1}[\mathrm{IC}_t > 0],
 	\label{eq:app-icir}
 \end{equation}
-trong đó $\mathrm{std}$ là độ lệch chuẩn mẫu và $p_{+}$ là tỷ lệ ngày có \ac{IC} dương. Trong các bảng ở Chương~\ref{ch:experiments}, \ac{ICIR} được quy về năm bằng cách nhân thêm $\sqrt{252}$, cùng một hệ số cho cả hai tầm dự báo. Thống kê $t_{\mathrm{IC}}$ giả định các $\mathrm{IC}_t$ độc lập. Giả định này không đúng với nhãn 5 ngày: nhãn của các ngày liền nhau chồng lấn, nên các $\mathrm{IC}_t$ liền nhau tương quan với nhau.
+trong đó $\mathrm{std}$ là độ lệch chuẩn mẫu và $p_{+}$ là tỷ lệ ngày có \ac{IC} dương. Trong các bảng ở Chương~\ref{ch:experiments}, \ac{ICIR} được quy về năm bằng cách nhân thêm $\sqrt{252}$, cùng một hệ số cho cả hai tầm dự báo. Chương~\ref{ch:experiments} báo cáo $\overline{\mathrm{IC}}$, \ac{ICIR} và số fold có \ac{IC} dương; $t_{\mathrm{IC}}$ và $p_{+}$ được báo cáo ở giai đoạn 2 cùng các kiểm định ở mục~\ref{sec:app-tests} (hạng mục N5a). Thống kê $t_{\mathrm{IC}}$ giả định các $\mathrm{IC}_t$ độc lập. Giả định này không đúng với label 5 ngày: label của các ngày liền nhau chồng lấn, nên các $\mathrm{IC}_t$ liền nhau tương quan với nhau.
 
 \begin{definition}[\ac{IC} đuôi]
 	Với ngưỡng $q_{\text{tail}} = 0{,}05$, \ac{IC} đuôi tại ngày $t$ là \ac{IC} hạng tính riêng trên các mã có phân vị dự báo $(\rk(s_{i,t}) + 0{,}5)/n_t$ không nhỏ hơn $1 - q_{\text{tail}}$ hoặc không lớn hơn $q_{\text{tail}}$. Ngày $t$ chỉ được tính khi có ít nhất 6 mã ở đuôi.
 \end{definition}
 
-\ac{IC} đuôi đo chất lượng xếp hạng ở hai đầu phân phối dự báo, nơi danh mục \eng{long--short} đặt vị thế. Vì vậy, điểm chọn \eng{epoch} trên tập kiểm định cộng thêm \ac{IC} đuôi: điểm này là $\overline{\mathrm{IC}} + 0{,}5 \cdot \overline{\mathrm{IC}}_{\text{đuôi}}$ (mục~\ref{sec:method-training}). Cả \ac{IC} và \ac{IC} đuôi tính hạng bằng phép sắp xếp không ổn định, nên các giá trị trùng nhau, ví dụ các lợi suất bằng 0, nhận hạng khác nhau tùy ý thay vì hạng trung bình.
+\ac{IC} đuôi đo chất lượng xếp hạng ở hai đầu phân phối dự báo, nơi danh mục \eng{long--short} đặt vị thế. Vì vậy, điểm chọn \eng{epoch} trên tập validation cộng thêm \ac{IC} đuôi: điểm này là $\overline{\mathrm{IC}} + 0{,}5 \cdot \overline{\mathrm{IC}}_{\text{đuôi}}$ (mục~\ref{sec:method-training}). Trong bước chọn epoch, cả \ac{IC} và \ac{IC} đuôi tính hạng bằng phép sắp xếp không ổn định, nên các giá trị trùng nhau, ví dụ các lợi suất bằng 0, nhận hạng khác nhau tùy ý thay vì hạng trung bình.
 
 Tỷ lệ trúng nhóm 10\% đầu là tỷ lệ mã nằm trong 10\% điểm dự báo cao nhất của một ngày cũng thuộc 10\% lợi suất thực tế cao nhất của ngày đó; tỷ lệ trúng nhóm 10\% cuối định nghĩa tương tự cho 10\% thấp nhất. Nếu điểm dự báo không có thông tin, cả hai tỷ lệ đều xấp xỉ 10\%.
 
 \section{Độ đo danh mục}\label{sec:app-portfolio-metrics}
 
-Gọi $w_t$ là vector tỷ trọng tại ngày $t$, $R_t$ là vector lợi suất ngày của các mã, và $w^{\text{d}}_t$ là danh mục của ngày trước sau khi trôi theo giá~\eqref{eq:bg-drift}. Lợi suất gộp là $g_t = w_t^\top R_t$. Giá trị giao dịch hai chiều là $\mathrm{traded}_t = \lVert w_t - w^{\text{d}}_t \rVert_1$, và lợi suất ròng ở chi phí $c$~\ac{bps} mỗi chiều là
-\begin{equation}
-	r^{(c)}_t = g_t - c \cdot 10^{-4} \cdot \mathrm{traded}_t,
-	\label{eq:app-net}
-\end{equation}
-trên quy mô vốn cố định, không tái đầu tư, với chi phí tuyến tính $c \in \{0, 2, 5\}$~\ac{bps} mỗi chiều ($c = 0$ cho lợi suất gộp). Các độ đo ở Bảng~\ref{tab:app-portfolio-metrics} tính trên $T$ ngày của giai đoạn \eng{out-of-sample}, với lợi suất ngày $r_t$.
+Các độ đo danh mục tính trên chuỗi lợi suất ngày của bộ mô phỏng cố định quy mô vốn ở mục~\ref{sec:method-simulation}: lợi suất gộp $r^{\text{gross}}_t$, tổng giá trị giao dịch hai chiều $D_t$ và lợi suất ròng $r^{\text{net}}_t(c)$ ở mức phí $c$~\ac{bps} mỗi chiều theo~\eqref{eq:method-sim-pnl}, với $c \in \{0, 2, 5\}$ ($c = 0$ cho lợi suất gộp). Các độ đo ở Bảng~\ref{tab:app-portfolio-metrics} tính trên $T$ ngày của giai đoạn \eng{out-of-sample}, với lợi suất ngày $r_t$.
 
 \begin{table}[H]
 	\centering
@@ -78,27 +73,27 @@ trên quy mô vốn cố định, không tái đầu tư, với chi phí tuyến
 		\toprule
 		\textbf{Độ đo}                & \textbf{Định nghĩa}                                                                                                                                                                 \\
 		\midrule
-		Tỷ số Sharpe                  & $\mathrm{SR} = \sqrt{252}\; \bar{r} / \mathrm{std}(r)$; Sharpe gộp dùng $g_t$, Sharpe ròng dùng $r^{(c)}_t$ với $c = 2$ hoặc $5$                                                    \\
-		Sharpe \ac{HAC}~\cite{Lo2002} & $\mathrm{SR}_{\mathrm{HAC}} = \mathrm{SR} \big/ \sqrt{\max\big(1 + 2 \sum_{k=1}^{5} (1 - k/6)\, \hat{\rho}_k,\ 0{,}25\big)}$, với $\hat{\rho}_k$ là tự tương quan bậc $k$ của $r_t$ \\
+		Tỷ số Sharpe                  & theo~\eqref{eq:bg-sharpe}; Sharpe gộp dùng $r^{\text{gross}}_t$, Sharpe ròng dùng $r^{\text{net}}_t(c)$ với $c = 2$ hoặc $5$                                                    \\
+		Sharpe \ac{HAC}~\cite{Lo2002} & theo~\eqref{eq:bg-sharpe-hac} với độ trễ tối đa $\bar k = 5$ và cận dưới $\delta = 0{,}25$ \\
 		Giá trị tài sản ròng          & $\mathrm{NAV}_t = \prod_{s \le t} \big(1 + \max(r_s, -0{,}99)\big)$, như đường $E_t$ ở mục~\ref{sec:method-simulation}                                                                                                                                        \\
 		\acs{CAGR}                    & $\mathrm{NAV}_T^{\,252/T} - 1$                                                                                                                                                      \\
 		\eng{Drawdown} tối đa         & $\max_t \big(1 - \mathrm{NAV}_t / \max_{s \le t} \mathrm{NAV}_s\big)$                                                                                                               \\
-		\eng{Turnover} một chiều      & theo ngày $\tfrac{1}{2}\, \overline{\mathrm{traded}}$; theo năm $\tfrac{1}{2}\, \overline{\mathrm{traded}} \cdot 252$                                                               \\
+		\eng{Turnover} một chiều      & theo ngày $\tfrac{1}{2}\, \overline{D}$ dạng tỷ lệ, còn~\eqref{eq:method-sim-sh} báo cáo cùng đại lượng theo \%; theo năm $\tfrac{1}{2}\, \overline{D} \cdot 252$                                                               \\
 		Biên gộp và biên ròng         & lợi suất gộp và lợi suất ròng trung bình trên mỗi đơn vị giá trị giao dịch, tính bằng \ac{bps}~\eqref{eq:method-sim-margin}; biên ròng ở mức phí $c$ bằng biên gộp trừ $c$, nên chiến lược hòa vốn khi biên gộp bằng mức phí \\
 		\bottomrule
 	\end{tabular}
 \end{table}
 
-Theo~\eqref{eq:app-net}, Sharpe ròng giảm gần tuyến tính theo $c$: với \eng{turnover} một chiều $\mathrm{TO}$ và biến động năm $\sigma_{\mathrm{ann}}$, mỗi \ac{bps} chi phí làm Sharpe năm giảm khoảng $\kappa = 252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO} / \sigma_{\mathrm{ann}}$.
+Theo~\eqref{eq:method-sim-pnl}, Sharpe ròng giảm gần tuyến tính theo $c$: với \eng{turnover} một chiều theo ngày $\mathrm{TO}$ viết dưới dạng tỷ lệ (không theo \%) và biến động năm $\sigma_{\mathrm{ann}}$, mỗi \ac{bps} chi phí làm Sharpe năm giảm khoảng $\kappa = 252 \cdot 2 \cdot 10^{-4}\, \mathrm{TO} / \sigma_{\mathrm{ann}}$.
 
 \section{Kiểm định thống kê}\label{sec:app-tests}
 
-Các kiểm định dưới đây được dự kiến dùng ở giai đoạn 2 để đánh giá ý nghĩa thống kê của các kết quả ở Chương~\ref{ch:experiments}.
+Các kiểm định dưới đây được dự kiến dùng ở giai đoạn 2 để đánh giá ý nghĩa thống kê của các kết quả ở Chương~\ref{ch:experiments}. Sharpe \acs{HAC}, kiểm định Ledoit--Wolf và hồi quy sáu nhân tố đã được định nghĩa ở mục~\ref{sec:bg-portfolio-eval}; mục này chỉ nêu tham số của chúng và định nghĩa các kiểm định còn lại.
 
-Kiểm định Ledoit--Wolf so sánh Sharpe của hai chuỗi lợi suất trên cùng các ngày, với giả thuyết $H_0: \mathrm{SR}_A = \mathrm{SR}_B$. Thống kê $\Delta\widehat{\mathrm{SR}}$ là hàm của bốn mô-men $(\bar r_A, \bar r_B, \overline{r_A^2}, \overline{r_B^2})$. Sai số chuẩn tính bằng phương pháp delta với ma trận hiệp phương sai \ac{HAC} của bốn mô-men (nhân Bartlett, 5 bậc trễ), cho thống kê $z$ và giá trị $p$~\cite{LedoitWolf2008}.
+Kiểm định Ledoit--Wolf~\cite{LedoitWolf2008} theo~\eqref{eq:bg-lw-delta}--\eqref{eq:bg-lw-se} so sánh hai chuỗi lợi suất trên cùng các ngày, với ma trận $\hat\Psi$ ước lượng bằng nhân Bartlett và $\bar k = 5$ bậc trễ.
 
 
-Tỷ số Sharpe đã hiệu chỉnh (\ac{DSR}) xử lý việc chọn cấu hình tốt nhất trong nhiều cấu hình: nó là xác suất Sharpe thật lớn hơn mức Sharpe cao nhất kỳ vọng khi thử $N$ cấu hình không có kỹ năng~\cite{BaileyLopezDePrado2014},
+Tỷ số Sharpe đã hiệu chỉnh (\acs{DSR}) xử lý việc chọn cấu hình tốt nhất trong nhiều cấu hình: nó là xác suất Sharpe thật lớn hơn mức Sharpe cao nhất kỳ vọng khi thử $N$ cấu hình không có kỹ năng~\cite{BaileyLopezDePrado2014},
 \begin{equation}
 	\mathrm{DSR} = \Phi\!\left( \frac{(\widehat{\mathrm{SR}} - \mathrm{SR}_0)\sqrt{T - 1}}{\sqrt{1 - \hat\gamma_3\, \widehat{\mathrm{SR}} + \frac{\hat\gamma_4 - 1}{4}\, \widehat{\mathrm{SR}}^2}} \right),
 	\label{eq:app-dsr}
@@ -107,8 +102,8 @@ Tỷ số Sharpe đã hiệu chỉnh (\ac{DSR}) xử lý việc chọn cấu hì
 	\mathrm{SR}_0 = \sqrt{\Var[\widehat{\mathrm{SR}}_n]}\left( (1 - \gamma)\, \Phi^{-1}\!\Big(1 - \frac{1}{N}\Big) + \gamma\, \Phi^{-1}\!\Big(1 - \frac{1}{N e}\Big) \right),
 	\label{eq:app-dsr0}
 \end{equation}
-trong đó $\widehat{\mathrm{SR}}$ tính theo ngày (không quy về năm), $\hat\gamma_3$ và $\hat\gamma_4$ là độ lệch và độ nhọn của lợi suất. Đại lượng $\Var[\widehat{\mathrm{SR}}_n]$ là phương sai của Sharpe qua $N$ cấu hình đã thử, $\gamma \approx 0{,}5772$ là hằng số Euler--Mascheroni và $\Phi$ là hàm phân phối chuẩn tắc. Đề tài lấy $N = 28$, tổng số cấu hình được báo cáo ở Chương~\ref{ch:experiments} (14 chiến lược trên hai mô hình).
+trong đó $\widehat{\mathrm{SR}}$ tính theo ngày (không quy về năm), $\hat\gamma_3$ và $\hat\gamma_4$ là độ lệch và độ nhọn của lợi suất. Đại lượng $\Var[\widehat{\mathrm{SR}}_n]$ là phương sai của Sharpe qua $N$ cấu hình đã thử, $\gamma \approx 0{,}5772$ là hằng số Euler--Mascheroni và $\Phi$ là hàm phân phối chuẩn tắc. Đề tài lấy $N = 28$, số cấu hình của mô hình đề xuất được báo cáo ở Chương~\ref{ch:experiments} (14 chiến lược trên hai tầm dự báo), vì kết quả cần hiệu chỉnh được chọn ra từ chính các cấu hình này; cấu hình của hai mô hình học máy là mốc so sánh, không phải ứng viên để chọn. Để kiểm tra độ nhạy, \acs{DSR} được tính thêm với $N = 84$ khi cộng cả 56 cấu hình của hai mô hình học máy (2 mô hình $\times$ 2 tầm dự báo $\times$ 14 chiến lược).
 
 Kiểm định chênh lệch \ac{IC} giữa hai nhóm ngày, chẳng hạn giai đoạn tốt và giai đoạn kém, dùng thống kê $t$ của hiệu hai \ac{IC} trung bình với sai số chuẩn \ac{HAC}, để tính đến tự tương quan của chuỗi $\mathrm{IC}_t$. Khi thực hiện nhiều kiểm định cùng lúc, giá trị $p$ được hiệu chỉnh theo Holm~\cite{Holm1979}.
 
-Phân rã theo nhân tố hồi quy lợi suất vượt lãi suất phi rủi ro của danh mục trên sáu nhân tố: thị trường, quy mô, giá trị, khả năng sinh lời, đầu tư~\cite{FamaFrench2015} và động lượng~\cite{Carhart1997}. Hệ số chặn là \eng{alpha} theo ngày; sai số chuẩn tính theo Newey và West~\cite{NeweyWest1987} với 5 bậc trễ.
+Hồi quy sáu nhân tố~\eqref{eq:bg-ff6} dùng chuỗi nhân tố theo ngày; sai số chuẩn của \eng{alpha} tính theo Newey--West~\eqref{eq:bg-newey-west} với $\bar k = 5$ bậc trễ.

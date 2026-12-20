@@ -107,7 +107,6 @@
 | $\zeta_i$ | điểm vùng chết (*deadzone*) |
 | $\mathbf{E}_t$ ($\mathbf{E}$ ở Ch.2) | ma trận token đầu vào Transformer; $\mathbf{E}_{\text{pos}}$ là *positional encoding* |
 | $E$ | số phiên *embargo* |
-| $N_{\text{val}}$ | độ dài tập kiểm định ($N_{\text{val}} = 400$); không dùng $V$ |
 | $V$ | khối lượng giao dịch, chỉ ở Ch.4 và Phụ lục A |
 | $\tilde U$, $\varsigma_j$ | ma trận tải và giá trị kỳ dị của PCA ($\varsigma_j^2$ là giá trị riêng); $U$ là ma trận tải đã nhân hệ số |
 | $\lambda_1$, $\lambda_{2,i}$ | hệ số phạt L1 và phạt bậc hai; không dùng $\lambda_j$ cho giá trị riêng |

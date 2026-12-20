@@ -1,0 +1,39 @@
+% Rank IC out-of-sample theo 14 fold năm của hai mô hình (cột "Test IC" của Bảng tab:exp-ic-fold).
+% In trắng đen: t+1 = gạch chéo, t+5 = lưới chéo; trung bình t+1 = nét đứt, t+5 = nét chấm. Màu chỉ là phụ.
+\begin{tikzpicture}
+	\begin{axis}[
+			width=\linewidth, height=6.6cm,
+			ybar=0.6pt, bar width=6.2pt,
+			xmin=2010.4, xmax=2024.6,
+			ymin=0, ymax=0.06,
+			xtick={2011,...,2024},
+			x tick label style={font=\footnotesize, /pgf/number format/1000 sep={}},
+			ytick={0,0.01,0.02,0.03,0.04,0.05,0.06},
+			scaled y ticks=false,
+			yticklabel style={font=\footnotesize, /pgf/number format/.cd, fixed, fixed zerofill, precision=2, use comma},
+			xlabel={Năm kiểm tra (fold walk-forward)}, ylabel={Rank IC out-of-sample},
+			ymajorgrids, grid style={gray!22},
+			axis x line*=bottom, axis y line*=left,
+			legend columns=2, transpose legend,
+			legend style={
+				at={(0.5,1.03)}, anchor=south, font=\footnotesize,
+				draw=none, /tikz/every even column/.append style={column sep=1.2em}
+			},
+			area legend,
+		]
+		\addplot[draw=blue!72!black, pattern=north east lines, pattern color=blue!72!black]
+			coordinates {(2011,0.0372) (2012,0.0266) (2013,0.0238) (2014,0.0358) (2015,0.0417) (2016,0.0159) (2017,0.0211)
+					(2018,0.0135) (2019,0.0178) (2020,0.0422) (2021,0.0266) (2022,0.0363) (2023,0.0128) (2024,0.0415)};
+		\addlegendentry{Mô hình $t+1$}
+		\addplot[draw=red!72!black, pattern=crosshatch, pattern color=red!72!black]
+			coordinates {(2011,0.0552) (2012,0.0272) (2013,0.0327) (2014,0.0300) (2015,0.0361) (2016,0.0024) (2017,0.0203)
+					(2018,0.0145) (2019,0.0342) (2020,0.0461) (2021,0.0179) (2022,0.0488) (2023,0.0016) (2024,0.0533)};
+		\addlegendentry{Mô hình $t+5$}
+		\addlegendimage{line legend, thick, dashed, blue!72!black}
+		\addlegendentry{Trung bình $t+1$ ($0{,}0281$)}
+		\addlegendimage{line legend, thick, dotted, red!72!black}
+		\addlegendentry{Trung bình $t+5$ ($0{,}0300$)}
+		\draw[thick, dashed, blue!72!black] (axis cs:2010.4,0.0281) -- (axis cs:2024.6,0.0281);
+		\draw[thick, dotted, red!72!black] (axis cs:2010.4,0.0300) -- (axis cs:2024.6,0.0300);
+	\end{axis}
+\end{tikzpicture}

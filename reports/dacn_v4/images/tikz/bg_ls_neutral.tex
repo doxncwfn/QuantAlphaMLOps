@@ -41,9 +41,9 @@
 			\node[anchor=north, font=\scriptsize] at (\x, 6.05) {\lbl};
 		}
 
-	\node[align=center] at (2.0, 8.45) {\textbf{Short $\mathcal{B}_t$}\\{\scriptsize $p_{i,t} \le q$}};
-	\node[font=\scriptsize] at (6.8, 9.05) {Trung lập ($w_{i,t} = 0$)};
-	\node[align=center] at (11.6, 8.45) {\textbf{Long $\mathcal{L}_t$}\\{\scriptsize $p_{i,t} > 1-q$}};
+	\node[align=center] at (2.0, 8.45) {\textbf{Nhóm bán khống $\mathcal{B}_t$}\\{\scriptsize $p_{i,t} \le q$}};
+	\node[font=\scriptsize] at (6.8, 9.05) {Không nắm giữ ($w_{i,t} = 0$)};
+	\node[align=center] at (11.6, 8.45) {\textbf{Nhóm mua $\mathcal{L}_t$}\\{\scriptsize $p_{i,t} > 1-q$}};
 
 	% 2. BIỂU ĐỒ TỶ TRỌNG CÓ DẤU w_{i,t} (6 CỘT MỖI ĐUÔI)
 	\draw[thick] (0.8, 4.0) -- (12.8, 4.0);
@@ -66,7 +66,7 @@
 
 	% 3. CÁC TẦNG RÀNG BUỘC TRUNG TÍNH (TỐI GIẢN)
 	\node[block, fill=black!5, minimum width=6.6cm] (dn) at (6.8, 1.65) {
-		\textbf{Dollar-neutral}\\[2pt]
+		\textbf{Trung tính tiền}\\[2pt]
 		$\mathbf{1}^\top w_t = 0, \qquad \|w_t\|_1 = 2$
 	};
 
@@ -74,7 +74,7 @@
 	\draw[->, thick] (11.6, 4.00) |- (dn.east);
 
 	\node[block, dashed, fill=white, minimum width=7.8cm] (sbv) at (6.8, -0.05) {
-		\textbf{SBVNeu} \quad $\cdot$ \quad $\beta_t^\top w_t = 0$ \quad $\cdot$ \quad Trung tính ngành \& biến động
+		Trung hòa ngành--beta--biến động (OLS theo cross-section) \quad $\Rightarrow$ \quad $\beta_t^\top w_t \approx 0$
 	};
 
 	\draw[->, thick] (dn.south) -- (sbv.north);
